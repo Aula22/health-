@@ -476,3 +476,9 @@ html.intro-open { overflow: hidden; }
 /* Long web addresses and unbroken words wrap instead of forcing sideways scrolling on small screens (WCAG 1.4.10). */
 main { overflow-wrap: break-word; }
 .legal p, .hint { overflow-wrap: anywhere; }
+
+/* The read-only copy (tools/export_static.py adds this notice to every page of the copy; the full site never shows it). */
+.static-banner { background: var(--ga-pale-green); border-bottom: 1px solid var(--ga-border); color: var(--ga-text); font-size: .9375rem; }
+.static-banner p { margin: 0; padding: .625rem 0; }
+.static-notice-links { margin: 0; padding-left: 1.25rem; }
+.static-notice-links li { margin: .25rem 0; }

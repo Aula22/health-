@@ -1,0 +1,86 @@
+# Global Awareness on one server: MariaDB + the application + Caddy (automatic HTTPS).
+# Not run during development (no Docker daemon in the workspace): `docker compose config` was used to check the file's structure only.
+# Start:  cp deploy/.env.example deploy/.env  (fill it in)  then  docker compose --env-file deploy/.env up -d --build
+name: global-awareness
+
+x-app-env: &app-env
+  GA_ENVIRONMENT: production
+  GA_PUBLIC_BASE_URL: https://${GA_DOMAIN:?set GA_DOMAIN in deploy/.env}
+  GA_TRUSTED_PROXY: 172.28.0.10
+  GA_SMTP_HOST: ${GA_SMTP_HOST:-}
+  GA_SMTP_PORT: ${GA_SMTP_PORT:-587}
+  GA_SMTP_USER: ${GA_SMTP_USER:-}
+  GA_SMTP_PASSWORD: ${GA_SMTP_PASSWORD:-}
+  GA_SMTP_FROM: ${GA_SMTP_FROM:-}
+  GA_SMTP_SECURITY: ${GA_SMTP_SECURITY:-starttls}
+
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set it in deploy/.env}
+      MARIADB_DATABASE: global_awareness
+      GA_OWNER_PASSWORD: ${GA_OWNER_PASSWORD:?set it in deploy/.env}
+      GA_APP_PASSWORD: ${GA_APP_PASSWORD:?set it in deploy/.env}
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./deploy/mariadb-init.sh:/docker-entrypoint-initdb.d/10-users.sh:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [backend]            # not published on any port: only the other containers can reach it
+
+  migrate:                         # builds or updates the tables (as the owner), then loads the countries and source list; exits when done
+    build: .
+    image: global-awareness:local
+    restart: "no"
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      GA_DATABASE_URL: mysql+pymysql://ga_owner:${GA_OWNER_PASSWORD}@db:3306/global_awareness?charset=utf8mb4
+    command: ["sh", "-c", "alembic upgrade head && python -m app.cli seed"]
+    networks: [backend]
+
+  app:
+    image: global-awareness:local
+    restart: unless-stopped
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    environment:
+      <<: *app-env
+      GA_DATABASE_URL: mysql+pymysql://ga_app:${GA_APP_PASSWORD}@db:3306/global_awareness?charset=utf8mb4
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [backend, edge]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    ports: ["80:80", "443:443"]
+    environment:
+      GA_DOMAIN: ${GA_DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      edge:
+        ipv4_address: 172.28.0.10  # the one address the application trusts for X-Forwarded-For
+
+networks:
+  backend: {}
+  edge:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  db-data: {}
+  caddy-data: {}
+  caddy-config: {}

@@ -142,3 +142,19 @@ def test_the_whole_journey_works_without_any_schema_privilege(databases, mailbox
         assert s.query(models.User).filter(models.User.display_name == "Ada Lovelace Reader").count() == 0
         assert s.query(models.User).filter(models.User.status == "deleted").count() == 2
         assert s.query(models.ModerationAction).count() >= 2
+
+
+def test_the_deployment_check_accepts_the_application_user_and_warns_about_the_owner(databases):
+    from app import deployment
+
+    owner, application = databases
+    assert deployment.database_privilege_problems(application) == []
+    warned = deployment.database_privilege_problems(owner)
+    assert len(warned) == 1 and warned[0].level == "warning" and "ALL PRIVILEGES" in warned[0].message
+    root = create_engine(ROOT_URL, isolation_level="AUTOCOMMIT")
+    with root.connect() as c:      # one extra schema right on the application account is noticed too
+        c.execute(text(f"GRANT CREATE ON {DB}.* TO '{APP_USER}'@'{HOST}'"))
+    root.dispose()
+    careless = make_engine(_url(APP_USER, APP_PW, DB))
+    assert "CREATE" in deployment.database_privilege_problems(careless)[0].message
+    careless.dispose()

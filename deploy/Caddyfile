@@ -1,0 +1,16 @@
+# Caddy obtains and renews the HTTPS certificate by itself. GA_DOMAIN is the site's address, for example www.example.org
+# (its DNS record must point at this server, and ports 80 and 443 must be open).
+{$GA_DOMAIN} {
+	encode zstd gzip   # the application already compresses; Caddy only handles what it does not
+
+	# Caddy sets X-Forwarded-For to the real visitor address. The application trusts it only from this proxy's own address.
+	reverse_proxy app:8000 {
+		header_up Host {host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

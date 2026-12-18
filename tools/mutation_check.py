@@ -1,4 +1,4 @@
-"""Deliberate-breakage ("mutation") checks for the account and community code.
+"""Deliberate-breakage ("mutation") checks for the account and community code, the hardening, the deployment checks and the public site build.
 
 Each entry breaks ONE rule in a throw-away copy of `backend/` (the real files are never touched) and runs the tests that
 are supposed to protect that rule. A mutation is CAUGHT when at least one of those tests fails, and SURVIVED when they
@@ -25,8 +25,10 @@ COMMUNITY = ["tests/test_community_api.py", "tests/test_community_database.py"]
 MODERATION = ["tests/test_moderation_api.py", "tests/test_community_api.py"]
 ADMIN = ["tests/test_admin_api.py"]
 SCREEN = ["tests/test_screening.py", "tests/test_community_api.py"]
+DEPLOY = ["tests/test_deployment.py"]
 RETENTION = ["tests/test_retention.py"]
 HARDENING = ["tests/test_security.py", "tests/test_low_bandwidth.py"]
+PUBLIC = ["tests/test_static_export.py"]       # the public website built by tools/export_static.py
 ALL_ACCOUNT_SIDE = ACCOUNTS + COMMUNITY + MODERATION + ADMIN
 
 # (id, file under backend/, text to find (exactly once), replacement, tests that must notice)
@@ -123,6 +125,36 @@ MUTATIONS: list[tuple[str, str, str, str, list[str]]] = [
     ("purge-keeps-spent-links", "app/accounts.py", "(EmailToken.expires_at <= now) | (EmailToken.used_at.is_not(None))", "(EmailToken.expires_at <= now)", RETENTION),
     ("purge-removes-live-links", "app/accounts.py", "(EmailToken.expires_at <= now) | (EmailToken.used_at.is_not(None))", "(EmailToken.expires_at <= now + dt.timedelta(days=30))", RETENTION),
     ("export-leaves-out-appeals", "app/accounts.py", '"appeals_you_made": [{"id": a.appeal_id,', '"appeals_you_made": [] and [{"id": a.appeal_id,', ["tests/test_accounts_api.py"]),
+    # ---- deployment check (Phase 7) ----------------------------------------------------------------------
+    ('check-allows-sqlite', 'app/deployment.py', 'if url.get_backend_name() == "sqlite":', 'if False:', DEPLOY),
+    ('check-allows-root-database-user', 'app/deployment.py', 'elif url.username.lower() == "root":', 'elif False:', DEPLOY),
+    ('check-allows-passwordless-database', 'app/deployment.py', 'if not url.password:', 'if False:', DEPLOY),
+    ('check-allows-http-address', 'app/deployment.py', 'elif base.scheme != "https" or (base.hostname or "") in LOCAL_HOSTS:', 'elif False:', DEPLOY),
+    ('check-allows-fast-password-hash', 'app/deployment.py', 'if settings.insecure_fast_password_hash:', 'if False:', DEPLOY),
+    ('check-allows-insecure-cookie', 'app/deployment.py', 'if settings.cookie_secure is False:', 'if False:', DEPLOY),
+    ('check-allows-wildcard-cors', 'app/deployment.py', 'if origin == "*" or urlparse(origin).scheme != "https":', 'if False:', DEPLOY),
+    ('check-allows-unencrypted-mail-password', 'app/deployment.py', 'elif settings.smtp_security == "none" and (settings.smtp_user or settings.smtp_password) and (settings.smtp_host not in LOCAL_HOSTS):', 'elif False:', DEPLOY),
+    ('check-allows-development-mode', 'app/deployment.py', 'if not settings.is_production:', 'if False:', DEPLOY),
+    ('check-never-stops-the-start', 'app/cli.py', '    if errors:\n        sys.exit(', '    if False:\n        sys.exit(', DEPLOY),
+    ('public-keeps-the-sign-in-link', '../tools/export_static.py', '<li class="nav-account">', '<li class="nav-accountX">', PUBLIC),
+    ('public-keeps-the-community-link', '../tools/export_static.py', '<li><a href="community\\.html"', '<li><a href="communityX\\.html"', PUBLIC),
+    ('public-keeps-the-guidelines-link', '../tools/export_static.py', ' · <a href="guidelines\\.html"', ' · <a href="guidelinesX\\.html"', PUBLIC),
+    ('public-keeps-the-login-page', '../tools/export_static.py', 'REMOVED_PAGES = ("login", "register",', 'REMOVED_PAGES = ("register",', PUBLIC),
+    ('public-keeps-the-community-pages', '../tools/export_static.py', 'for name in REMOVED_PAGES:\n        (out / f"{name}.html")', 'for name in ():\n        (out / f"{name}.html")', PUBLIC),
+    ('public-keeps-the-account-scripts', '../tools/export_static.py', 'for script in SERVER_ONLY_SCRIPTS:', 'for script in ():', PUBLIC),
+    ('public-keeps-the-forms-script', '../tools/export_static.py', '(out / "js" / FORMS_SCRIPT).unlink(missing_ok=True)', 'pass', PUBLIC),
+    ('public-keeps-the-account-privacy-policy', '../tools/export_static.py', 'if name == "privacy.html":\n        replacement', 'if False:\n        replacement', PUBLIC),
+    ('public-keeps-the-account-terms', '../tools/export_static.py', 'elif name == "terms.html":\n        replacement', 'elif False:\n        replacement', PUBLIC),
+    ('public-keeps-the-report-form', '../tools/export_static.py', 'if name == "help.html":', 'if False:', PUBLIC),
+    ('public-sitemap-leaves-out-the-countries', '../tools/export_static.py', 'addresses += [f"{site_url}/country.html?code={c[\'iso2\']}" for c in countries]', 'addresses += []', PUBLIC),
+    ('public-search-results-are-indexed', '../tools/export_static.py', 'NOT_INDEXED_PAGES = ("search.html", "compare.html", "404.html")', 'NOT_INDEXED_PAGES = ("compare.html", "404.html")', PUBLIC),
+    ('public-country-page-gets-one-address', '../tools/export_static.py', 'INDEXED_PAGES = ("index.html", "explore.html", "issues.html", "help.html", "about.html", "privacy.html", "terms.html")', 'INDEXED_PAGES = ("index.html", "explore.html", "issues.html", "help.html", "about.html", "privacy.html", "terms.html", "country.html")', PUBLIC),
+    ('public-robots-hides-the-sitemap', '../tools/export_static.py', 'Allow: /\\n\\nSitemap: {site_url}/sitemap.xml\\n"', 'Allow: /\\n"', PUBLIC),
+    ('public-404-uses-relative-addresses', '../tools/export_static.py', 'if name == "404.html" and site_url:     # a missing page', 'if False and site_url:     # a missing page', PUBLIC),
+    ('public-date-is-wiped-by-the-translation', '../tools/export_static.py', '<p class="footer-built">{esc(', '<p class="footer-built" data-i18n="static.built">{esc(', PUBLIC),
+    ('public-build-ignores-missing-files', '../tools/export_static.py', 'if problems:\n        raise ExportError("links to files', 'if False:\n        raise ExportError("links to files', PUBLIC),
+    ('public-site-address-unchecked', '../tools/export_static.py', 'if not re.fullmatch(r"https?://[A-Za-z0-9.-]+(:\\d+)?(/[A-Za-z0-9._~-]+)*", site_url):', 'if False:', PUBLIC),
+    ('public-repository-address-unchecked', '../tools/export_static.py', 'if not re.fullmatch(r"https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo_url):', 'if False:', PUBLIC),
 ]
 
 
@@ -132,6 +164,7 @@ def copy_backend(destination: Path) -> None:
     for name in ("frontend", "data", "docs"):
         if (ROOT / name).exists():
             (destination / name).symlink_to(ROOT / name, target_is_directory=True)
+    shutil.copytree(ROOT / "tools", destination / "tools", ignore=shutil.ignore_patterns("__pycache__", "node_modules"))   # a copy: tools/export_static.py can be broken here
 
 
 def run_one(mutation) -> str:
@@ -150,7 +183,7 @@ def run_one(mutation) -> str:
         out = done.stdout + done.stderr
         if done.returncode == 0:
             return "SURVIVED"
-        if " failed" in out or "FAILED" in out:
+        if " failed" in out or "FAILED" in out or "ExportError" in out:       # (the build refusing to finish is the site's own check catching it)
             return "caught"
         return "BROKEN (the copy did not run properly): " + (out.strip().splitlines() or ["no output"])[-1]
 

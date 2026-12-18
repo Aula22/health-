@@ -1,8 +1,8 @@
 @echo off
-rem Windows: double-click this file to start Global Awareness. Needs Python 3.12 or newer from python.org
+rem Windows: double-click this file to build Global Awareness and show it in your browser. Needs Python 3.12 or newer from python.org
 rem (tick "Add python.exe to PATH" in its installer) and an internet connection the first time.
 rem NOT TESTED ON WINDOWS: it was written but could only be run on Linux. If it fails, please tell us the message.
-cd /d "%~dp0backend"
+cd /d "%~dp0"
 set PORT=8000
 where py >nul 2>nul
 if %errorlevel%==0 (set PY=py -3) else (set PY=python)
@@ -12,15 +12,13 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist .venv\Scripts\python.exe %PY% -m venv .venv
-call .venv\Scripts\activate.bat
+if not exist backend\.venv\Scripts\python.exe %PY% -m venv backend\.venv
+call backend\.venv\Scripts\activate.bat
 python -m pip install --quiet --upgrade pip
-python -m pip install --quiet -r requirements.txt
-python -m app.cli init-db
-python -m app.cli seed
-python -m app.cli org-import ..\data\organizations\listings.json --reviewer "AI-assisted research, not a human review"
+python -m pip install --quiet -r tools\requirements.txt
+python tools\export_static.py --out _site
 echo.
-echo Global Awareness is starting. Open this address in your browser:  http://127.0.0.1:%PORT%
+echo Global Awareness is ready. Open this address in your browser:  http://127.0.0.1:%PORT%
 echo Close this window (or press Ctrl+C) to stop it.
-python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port %PORT%
+python -m http.server %PORT% --bind 127.0.0.1 --directory _site
 pause

@@ -40,7 +40,19 @@
     });
   }
 
+  // On an exported read-only copy (tools/export_static.py) static-api.js defines window.GAStatic: it answers reads from saved files
+  // and every write fails with the code "static_copy", whose message tells the person this copy cannot do that.
+  function staticCopyError() {
+    var err = new Error('static copy');
+    err.status = 0;
+    err.code = 'static_copy';
+    err.flags = [];
+    err.fields = [];
+    return err;
+  }
+
   function apiGet(path, params) {
+    if (window.GAStatic) return window.GAStatic.get(path, params);
     var url = config.apiBase + path;
     if (params) {
       var query = new URLSearchParams();
@@ -68,6 +80,7 @@
 
   // JSON POST, used only for anonymous listing reports. Errors carry the HTTP status.
   function apiPost(path, body) {
+    if (window.GAStatic) return Promise.reject(staticCopyError());
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, config.timeoutMs);
     return fetch(config.apiBase + path, {
@@ -96,6 +109,11 @@
   // JSON request that carries the CSRF token on changes. Failures become an Error with .status, .code (the API's
   // stable error code, or 'network'), .flags (screening), .fields, .detailText and .retryAfter.
   function request(method, path, body, params) {
+    if (window.GAStatic) {
+      return method === 'GET' && path === '/auth/me'
+        ? Promise.resolve({ user: null, csrf_token: null, email_enabled: false, unavailable: true })
+        : Promise.reject(staticCopyError());
+    }
     if (method !== 'GET' && !sessionState) {
       return getSession().then(function () { return request(method, path, body, params); });
     }

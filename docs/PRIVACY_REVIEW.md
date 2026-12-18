@@ -1,5 +1,7 @@
 # Privacy review (Phase 6)
 
+> **The public website holds nothing about a person.** It has no accounts, comments, forms or analytics, sets no cookies and keeps one note in the reader's own browser (that the opening tour has been seen). Its privacy page says so and names GitHub Pages as the host, which logs visitor IP addresses under GitHub's own statement (`docs/DEPLOYMENT.md` section 1; `tests/e2e/test_static_site.py` checks that no cookie is set). **The rest of this review covers the server version** (accounts and community), which is not published.
+
 Each item the software holds about a person, why, where, for how long, who can see it, and whether the public privacy page says so.
 It was written by reading the code, not from memory, and it follows manual Part IX (collect the minimum, say what you collect, let people see, correct and delete).
 

@@ -1,0 +1,4 @@
+# Everything tools/export_static.py needs to build the public website (the GitHub Pages workflow and start.sh install this file).
+-r ../backend/requirements.txt
+httpx>=0.27        # the build asks the application its questions through Starlette's test client, which uses httpx ...
+httpx2>=2.0        # ... or, in current Starlette versions, httpx2 (either one is enough; both are listed so any version works)

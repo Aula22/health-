@@ -18,6 +18,7 @@
   set-role         change a person's role by e-mail address
   staff-list       who has the moderator or administrator role
   purge-expired    delete sessions and e-mail links that can never be used again (run daily)
+  check-config     check that this deployment's settings are safe for the live site (--connect also asks the database what the account may do)
 """
 import argparse
 import datetime as dt
@@ -31,7 +32,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import models  # noqa: F401  (registers tables)
-from . import accounts, charity, media, staff, worldbank
+from . import accounts, charity, deployment, media, staff, worldbank
 from .errors import ApiError
 from .config import Settings
 from .database import Base, make_engine
@@ -91,6 +92,21 @@ def run_staff_command(session: Session, args) -> None:
     else:
         for user in staff.list_staff(session):
             print(f"#{user.user_id:<5} {user.role:10} {user.status:10} {user.display_name}")
+
+
+def run_check_config(settings: Settings, connect: bool) -> None:
+    problems = deployment.check(settings)
+    if connect:
+        try:
+            problems += deployment.database_privilege_problems(make_engine(settings.database_url))
+        except Exception as error:   # the message can name the host; it never holds the password
+            problems.append(deployment.Problem("error", "GA_DATABASE_URL", f"could not connect to the database ({type(error).__name__})"))
+    for problem in problems:
+        print(f"{problem.level.upper():8} {problem.setting}: {problem.message}")
+    errors = [p for p in problems if p.level == "error"]
+    if errors:
+        sys.exit(f"Not safe to start: {len(errors)} problem(s) above must be fixed.")
+    print("Configuration checked." + (" Warnings above do not stop the start." if problems else " No problems found."))
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -155,8 +171,12 @@ def main(argv: list[str] | None = None) -> None:
     sr.add_argument("--reason", required=True)
     sub.add_parser("staff-list")
     sub.add_parser("purge-expired", help="delete sign-in records that can no longer be used")
+    cc = sub.add_parser("check-config", help="check that the settings are safe for the live site")
+    cc.add_argument("--connect", action="store_true", help="also connect to the database and report rights that are not needed")
     args = parser.parse_args(argv)
 
+    if args.command == "check-config":
+        return run_check_config(Settings(), args.connect)
     engine = make_engine(Settings().database_url)
     if args.command == "init-db":
         Base.metadata.create_all(engine)

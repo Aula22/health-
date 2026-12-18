@@ -284,6 +284,7 @@ def choose(page, indicator, *countries):
 
 def test_compare_form_is_populated_from_the_data(page, loaded_url):
     compare_page(page, loaded_url)
+    expect(page.locator("#compare-indicator optgroup").first).to_be_attached()      # the list is filled from the API a moment after the page shows
     groups = page.locator("#compare-indicator optgroup").evaluate_all("els => els.map(e => e.label)")
     assert groups == ["Overview", "Healthcare access", "Living conditions"]
     options = page.locator("#compare-indicator option").all_inner_texts()

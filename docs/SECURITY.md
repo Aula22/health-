@@ -1,5 +1,7 @@
 # Security (Phase 6)
 
+> **The public website is plain files** (no server code, no database, no sign-in, nothing to log in to or to submit), which removes most of what this page protects. What remains for it: a content policy in each page (scripts only from the site itself, tested in a browser), no inline code, links to other sites marked `noopener`, and a build that publishes only what the repository holds, never a database. **The rest of this page describes the server version** (accounts and community), which is not published.
+
 This page says what the software does to protect people and the site, how each protection is tested, what the person
 who runs the site must still do, and what is **not** covered. It follows manual Part XIII. It does not promise perfect
 security: nothing can, and this project has not had an outside security review or a penetration test.
@@ -20,7 +22,7 @@ security: nothing can, and this project has not had an outside security review o
 | Private answers stored or leaked by caches | Account, community-write, moderation, admin and privacy-request answers are sent `Cache-Control: no-store` and are **never compressed** (compressing a page that holds a secret next to attacker-influenced text is the BREACH attack). Public data is never cached by the browser, so a suspended charity disappears at once | `test_security.py`, `test_low_bandwidth.py` |
 | Reading files that are not public | Only the `frontend/` folder is served; a list of traversal tricks (`..`, encoded dots, backslashes, null bytes) returns 404; the frontend folder holds only public file types; API documentation and the schema are not served in production | `test_security.py` |
 | Secrets committed to the public repository | A test scans every tracked file for key shapes (private keys, GitHub, AWS, Slack, API keys) and checks that only `.env.example` is tracked | `test_security.py` |
-| A vulnerable dependency | `pip-audit` on `backend/requirements.txt` and `requirements-dev.txt` reported no known vulnerabilities on 18 December 2026. This is a point-in-time result: run it again before every deployment (the CI workflow added in Phase 7 does) | `pip-audit` |
+| A vulnerable dependency | `pip-audit` on `backend/requirements.txt` and `requirements-dev.txt` reported no known vulnerabilities on 18 December 2026. This is a point-in-time result: run it again before every deployment (`.github/workflows/ci.yml` does; GitHub has not run it yet) | `pip-audit` |
 
 Moderation, appeals, the audit log, listing-report handling and the rules for who may suspend or ban whom are described in `docs/COMMUNITY.md`.
 
@@ -52,8 +54,8 @@ reports, moderation, appeals, sanctions, privacy requests, the administrator pag
 
 These cannot be done by software that does not control the server. None of them has been tested here (there is no live deployment).
 
-1. **HTTPS only.** Serve the site over HTTPS and set `GA_ENVIRONMENT=production`: that turns on `Secure` cookies with the `__Host-` prefix, HSTS, and hides the API documentation. Phase 7 provides a Caddy configuration that obtains certificates automatically.
-2. **Real client addresses.** The rate limits count by the address that connects. Behind a reverse proxy that is the proxy, so every visitor would share one limit unless the proxy's forwarded address is trusted. The Phase 7 container starts the server with proxy headers trusted **only from the proxy's own address**.
+1. **HTTPS only.** Serve the site over HTTPS and set `GA_ENVIRONMENT=production`: that turns on `Secure` cookies with the `__Host-` prefix, HSTS, and hides the API documentation. `deploy/Caddyfile` (used by `docker-compose.yml`, see `docs/DEPLOYMENT.md`) obtains and renews certificates automatically; it has not been run against a real domain.
+2. **Real client addresses.** The rate limits count by the address that connects. Behind a reverse proxy that is the proxy, so every visitor would share one limit unless the proxy's forwarded address is trusted. The Docker image starts the server with proxy headers trusted **only from the proxy's own address** (`GA_TRUSTED_PROXY`); `test_proxy_headers.py` runs a real server both ways, including a forged first address in the chain. `python -m app.cli check-config` refuses an unsafe production setup (docs/DEPLOYMENT.md).
 3. **Rate limits are kept in memory, per process.** They reset when the server restarts and are multiplied by the number of worker processes. Run one worker, or accept looser limits. (Sessions live in the database, so several workers work for sign-in.)
 4. **Strong secrets, never in the repository.** Database passwords and the SMTP password are environment variables (`GA_DATABASE_URL`, `GA_SMTP_PASSWORD`), not code. `.env` files are ignored by git.
 5. **The first administrator** is created on the server with `python -m app.cli create-staff` (the password comes from the environment or a prompt, never an argument). There is no way to become an administrator through the website.

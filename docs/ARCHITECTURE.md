@@ -149,6 +149,16 @@ The references are `docs/SECURITY.md`, `docs/ACCESSIBILITY.md` and `docs/PRIVACY
 
 **Data saver.** `boot.js` and `globe.js` treat `saveData` and 2G connections the same way: no opening tour, no automatic download of the globe, a button to ask for it.
 
+## 3f. Phase 7: deployment
+
+The reference is `docs/DEPLOYMENT.md`. In short:
+
+- **Migrations** (`backend/migrations`, Alembic): one revision builds the whole schema; `test_migrations.py` requires it to match `init-db` exactly (columns, indexes, keys, check rules) and to match the models, and runs the exact sequence the compose file runs (migrate as the owner; seed, import, create the administrator and check the configuration as the restricted user).
+- **Production check** (`app/deployment.py`, `python -m app.cli check-config`): refuses an unsafe production setup in words; `--connect` also warns when the application's database account can change the schema.
+- **Container files** (`Dockerfile`, `docker-compose.yml`, `deploy/`): MariaDB with two users, a one-shot migrate step, the app as a non-root user with a read-only file system and one worker, and Caddy for HTTPS at a fixed address that the app alone trusts for visitors' real addresses. Written and structure-checked, **never built or started** (no Docker daemon in the workspace).
+- **Public website** (`tools/export_static.py`, `frontend/js/static-api.js`, `.github/workflows/static.yml`): the public API's answers are saved as JSON from a fresh database and the page scripts get them from `GAStatic`, which applies the server's own filters (tested against the real server in Node). The pages for accounts, the community, moderation and administration, and their scripts, are left out; menus and footers carry no link to them; the privacy and terms pages are replaced by versions that describe a site that collects nothing; the build stops if any page links to a missing file. With the site's address it also writes `sitemap.xml`, `robots.txt`, canonical and sharing tags and a 404 page. Published to GitHub Pages; never reads a real database. The server software (accounts, community) stays in the repository and is tested, but is not part of what is published.
+- **Continuous tests** (`.github/workflows/ci.yml`): backend on SQLite and MariaDB, browser tests, `pip-audit`, the static export. Not yet run by GitHub.
+
 ## 4. Internationalization
 All interface text is in `frontend/locales/en.json`. Pages ship with the English text already in the HTML (works without JavaScript); `ga.js` loads the locale file and swaps text by `data-i18n` key, so a second language is a new JSON file plus `GA_CONFIG.locale`. Country names are stored in the database separately from interface text. Medical and humanitarian content is not machine-translated.
 
@@ -172,7 +182,7 @@ All interface text is in `frontend/locales/en.json`. Pages ship with the English
 4. **Charity directory (built and tested; two unverified listings loaded).** Verification checks, public reports and admin commands are in place; no listing has been reviewed by a person yet.
 5. **Community with accounts and moderation (built and tested).** Backend, sixteen pages, administrator dashboard, privacy, terms and guidelines pages. Needs people (moderators) and a legal review before it is opened to the public; see `docs/COMMUNITY.md` section 7.
 6. **Security and accessibility (built and tested by software).** Hardening, access-rule tests, least-privilege database test, axe and keyboard tests, low-bandwidth tests, the three review documents. A person must still test with screen readers, and an outside security review has not happened.
-7. **Deployment.**
+7. **Deployment (files written and tested as far as this workspace allows).** Migrations, production check, Docker/Compose/Caddy files, CI, the public website (plain files, no accounts) built for GitHub Pages. GitHub has not run the workflow yet, the server version has not been deployed anywhere, and Docker was never run.
 
 ## 7. Open decisions
 1. **Country naming policy.** Names follow ISO 3166 (via `pycountry`). Some are politically sensitive, and Kosovo is not in ISO 3166. Decide whether to follow ISO, UN or World Bank naming and how to treat territories.
@@ -181,4 +191,4 @@ All interface text is in `frontend/locales/en.json`. Pages ship with the English
 4. **License review** of each approved source's reuse terms before charts are published. World Bank terms (CC BY 4.0) were read in December 2026; re-read before launch and fill `sources.license_summary`. Other sources are not reviewed.
 5. **Hosting providers** for Phase 7.
 6. **Photo review.** Who reviews and approves intro photographs, and whether to obtain consent-documented images from partner organizations.
-7. **Alembic migrations** before the first deployment (the Phase 2 `media_assets` change was made by recreating the table).
+7. **Alembic migrations** exist now (`backend/migrations`). A database made earlier with `init-db` has no history: rebuild it or `alembic stamp head`.

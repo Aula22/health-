@@ -1,0 +1,222 @@
+"""The public website, in a real browser, served from a sub-path the way GitHub Pages serves a project (Phase 7).
+
+The site is built by tools/export_static.py into a temporary folder and served by a plain file server under /health-/ (no API, no
+database), so anything that still needs a server, or that assumes the site sits at the root of its host, fails here. Unknown addresses
+get the site's own 404 page with status 404, as GitHub Pages does.
+"""
+import functools
+import http.server
+import json
+import re
+import sys
+import threading
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import expect
+
+from conftest import INTRO_SEEN, real_problems
+from test_accessibility import violations
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import export_static  # noqa: E402
+
+PREFIX = "/health-"
+REPO_URL = "https://github.com/example-owner/example-repo"
+
+
+class SubPathHandler(http.server.SimpleHTTPRequestHandler):
+    """Serves the folder under /health-/ and nothing else. A missing file is a 404 that shows the site's own 404.html."""
+
+    def translate_path(self, path):
+        if not (path == PREFIX or path.startswith(PREFIX + "/")):
+            return str(Path(self.directory) / "__no_such_path__")
+        return super().translate_path(path[len(PREFIX):] or "/")
+
+    def send_error(self, code, message=None, explain=None):
+        page = Path(self.directory) / "404.html"
+        if code != 404 or not page.exists():
+            return super().send_error(code, message, explain)
+        body = page.read_bytes()
+        self.send_response(404)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture(scope="module")
+def static_site(tmp_path_factory):
+    out = tmp_path_factory.mktemp("pages") / "_site"
+    export_static.export(out, site_url=f"https://pages.example.test{PREFIX}", repo_url=REPO_URL)
+    handler = functools.partial(SubPathHandler, directory=str(out))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}{PREFIX}", out
+    server.shutdown()
+
+
+@pytest.fixture()
+def url(static_site):
+    return static_site[0]
+
+
+def test_the_home_page_works_with_no_sign_in_and_no_errors(page, url):
+    page.goto(url + "/")
+    expect(page.get_by_role("heading", level=1)).to_be_visible()
+    expect(page.get_by_role("link", name="Skip to main content")).to_be_attached()
+    expect(page.get_by_role("link", name=re.compile("sign in|log in|register|create an account|community", re.I))).to_have_count(0)
+    expect(page.locator("footer")).to_contain_text("This site was last published on")
+    page.wait_for_load_state("networkidle")
+    assert real_problems(page) == []
+
+
+def test_the_menu_has_the_five_reading_pages_and_the_footer_the_two_legal_pages(page, url):
+    page.goto(url + "/")
+    if page.get_by_role("button", name="Menu").is_visible():
+        page.get_by_role("button", name="Menu").click()
+    assert page.locator("#primary-nav a").all_inner_texts() == ["Home", "Explore Countries", "Global Issues", "Ways to Help", "About"]
+    assert page.locator(".footer-legal a").all_inner_texts() == ["Privacy policy", "Terms of use"]
+
+
+def test_the_country_list_and_its_search_work_from_saved_files(page, url):
+    page.goto(url + "/explore.html")
+    expect(page.locator(".country-list a").first).to_be_visible()
+    assert page.locator(".country-list a").count() > 190
+    page.goto(url + "/explore.html?q=turkiye")
+    expect(page.get_by_role("link", name="Türkiye")).to_be_visible()
+    page.goto(url + "/explore.html?q=zzzz-nothing")
+    expect(page.locator("#country-groups, .country-list").first).not_to_contain_text("India")
+    assert real_problems(page) == [] or all("404" not in p for p in real_problems(page))
+
+
+def test_a_country_profile_opens_and_says_that_no_statistics_are_loaded(page, url):
+    page.goto(url + "/country.html?code=IN")
+    expect(page.get_by_role("heading", level=1)).to_contain_text("India")
+    page.wait_for_load_state("networkidle")
+    expect(page.locator("#country-content")).to_contain_text("No approved data is loaded yet for this topic")
+    assert real_problems(page) == []
+    page.goto(url + "/country.html?code=IND")                     # the three-letter code works too
+    expect(page.get_by_role("heading", level=1)).to_contain_text("India")
+
+
+def test_the_ways_to_help_directory_lists_the_real_listings_and_filters_them(page, url, static_site):
+    listings = json.loads((static_site[1] / "api" / "organizations.json").read_text(encoding="utf-8"))
+    page.goto(url + "/help.html")
+    for org in listings:
+        expect(page.get_by_role("heading", name=org["name"]).first).to_be_visible()
+    page.goto(url + "/help.html?q=zzzz-nothing-like-this")
+    expect(page.get_by_role("heading", name=listings[0]["name"])).to_have_count(0)
+    page.goto(url + "/help.html?country=ZZ")
+    page.wait_for_load_state("networkidle")
+    assert real_problems(page) == []
+
+
+def test_a_listing_offers_a_link_to_the_public_issue_page_and_no_form(page, url):
+    page.goto(url + "/help.html")
+    expect(page.locator("article").first).to_be_visible()
+    link = page.get_by_role("link", name=re.compile("Suggest a correction")).first
+    expect(link).to_have_attribute("href", REPO_URL + "/issues")
+    assert page.locator("textarea, form.report-form, details.report").count() == 0
+
+
+def test_the_search_page_finds_explainers_and_countries(page, url):
+    page.goto(url + "/search.html?q=water")
+    expect(page.get_by_role("heading", level=1)).to_be_visible()
+    page.wait_for_load_state("networkidle")
+    expect(page.locator("main")).to_contain_text("Water")
+    page.goto(url + "/search.html?q=kenya")
+    expect(page.get_by_role("link", name="Kenya").first).to_be_visible()
+    assert real_problems(page) == []
+
+
+@pytest.mark.parametrize("path", ["login.html", "register.html", "forgot.html", "community.html", "account.html", "moderation.html", "admin.html", "discussion-new.html", "guidelines.html"])
+def test_the_pages_for_accounts_and_the_community_do_not_exist_and_the_visitor_gets_the_not_found_page(page, url, path):
+    response = page.goto(f"{url}/{path}")
+    assert response.status == 404
+    expect(page.get_by_role("heading", level=1)).to_have_text("Page not found")
+    expect(page.get_by_role("link", name="Ways to Help").last).to_be_visible()
+    assert page.locator("main form, main input, main textarea").count() == 0
+    page.wait_for_load_state("networkidle")
+
+
+def test_a_missing_page_deep_in_the_site_still_shows_its_styles_and_leads_back(page, url):
+    response = page.goto(f"{url}/no/such/place/at-all.html")
+    assert response.status == 404
+    expect(page.get_by_role("heading", level=1)).to_have_text("Page not found")
+    assert page.evaluate("getComputedStyle(document.querySelector('.site-header')).display") != "inline", "the stylesheet did not load"
+    assert page.evaluate("getComputedStyle(document.querySelector('.skip-link')).position") in ("absolute", "fixed")
+    page.get_by_role("navigation", name="Primary").get_by_role("link", name="Explore Countries").click()
+    expect(page).to_have_url(re.compile(re.escape(url) + "/explore.html$"))
+    expect(page.locator(".country-list a").first).to_be_visible()
+
+
+def test_the_privacy_and_terms_pages_describe_a_site_with_no_accounts(page, url):
+    page.goto(url + "/privacy.html")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Privacy policy")
+    expect(page.locator("main")).to_contain_text("There are no accounts, no comments, no forms that send information")
+    expect(page.get_by_role("link", name="Read GitHub's privacy statement")).to_have_attribute("href", export_static.GITHUB_PRIVACY_URL)
+    expect(page.get_by_role("link", name="Open the project's issue page")).to_have_attribute("href", REPO_URL + "/issues")
+    assert page.locator("main form, main input, main textarea").count() == 0
+    page.goto(url + "/terms.html")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Terms of use")
+    expect(page.locator("main")).to_contain_text("You do not need to agree to anything to read the site")
+    assert page.locator("main form, main input, main textarea").count() == 0
+
+
+def test_visiting_the_whole_site_sets_no_cookies_and_keeps_one_note_at_most(page, url):
+    for path in ("/", "/explore.html", "/country.html?code=KE", "/help.html", "/search.html?q=water", "/about.html", "/privacy.html", "/terms.html"):
+        page.goto(url + path)
+        page.wait_for_load_state("networkidle")
+    assert page.context.cookies() == []
+    assert page.evaluate("document.cookie") == ""
+    assert len(page.evaluate("Object.keys(localStorage)")) <= 1 and page.evaluate("Object.keys(sessionStorage)") == []
+
+
+def test_every_request_stays_inside_the_site_and_none_fails(page, url):
+    seen, failed = [], []
+    page.on("request", lambda r: seen.append(r.url))
+    page.on("response", lambda r: failed.append((r.status, r.url)) if r.status >= 400 else None)
+    for path in ("/", "/explore.html", "/country.html?code=KE", "/help.html", "/issues.html", "/search.html?q=ke", "/about.html", "/privacy.html", "/terms.html", "/compare.html"):
+        page.goto(url + path)
+        page.wait_for_load_state("networkidle")
+    assert failed == [], failed
+    origin = url.split(PREFIX)[0]
+    assert all(u.startswith(url + "/") or u.startswith("data:") for u in seen), [u for u in seen if not u.startswith(url)]
+    assert not [u for u in seen if u.startswith(origin + "/api/")], "a request went to the root-level API, which does not exist on a static site"
+    assert not [u for u in seen if re.search(r"/auth/|login|register|csrf", u)], "a page still asks about a signed-in person"
+    assert any(u.endswith("api/countries.json") for u in seen) and any(u.endswith("api/organizations.json") for u in seen)
+
+
+def test_a_first_visit_runs_the_opening_tour_without_photos_and_can_skip_it(make_page, url):
+    page = make_page(init=[])
+    page.goto(url + "/")
+    expect(page.get_by_role("dialog")).to_be_visible()
+    page.get_by_role("button", name="Skip intro").click()
+    expect(page.get_by_role("dialog")).to_be_hidden()
+    expect(page.get_by_role("heading", level=1)).to_be_visible()
+    assert real_problems(page) == []
+
+
+@pytest.mark.parametrize("path", ["index.html", "explore.html", "country.html?code=IN", "help.html", "issues.html", "privacy.html", "terms.html", "nothing-here.html"])
+def test_the_site_passes_axe_too(make_page, url, path):
+    page = make_page(init=[INTRO_SEEN], bypass_csp=True)
+    page.goto(f"{url}/{path}")
+    expect(page.get_by_role("heading", level=1).first).to_be_visible()
+    assert violations(page) == []
+
+
+def test_the_policy_in_the_page_blocks_what_a_header_would_have_blocked(make_page, url):
+    page = make_page(init=[INTRO_SEEN])
+    page.goto(url + "/explore.html")
+    blocked = page.evaluate("""() => new Promise(resolve => {
+        document.addEventListener('securitypolicyviolation', e => resolve(e.violatedDirective));
+        const s = document.createElement('script'); s.textContent = 'window.x = 1'; document.head.appendChild(s);
+        setTimeout(() => resolve('none'), 1500);
+    })""")
+    assert blocked.startswith("script-src"), blocked

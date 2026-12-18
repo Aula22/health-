@@ -146,6 +146,16 @@
     return details;
   }
 
+  // On the public website (no server) a listing cannot be reported through a form; the page points to the project's public issue page,
+  // whose address the build writes into <meta name="ga-issues-url">. Without that address nothing is shown.
+  function correctionLink() {
+    var meta = document.querySelector('meta[name="ga-issues-url"]');
+    var href = meta ? GA.safeUrl(meta.getAttribute('content')) : null;
+    var wrap = GA.el('p', { 'class': 'hint correction' });
+    if (href) wrap.appendChild(GA.el('a', { href: href, rel: 'noopener noreferrer', text: GA.t('help.fix.link') }));
+    return wrap;
+  }
+
   function reportForm(org) {
     reportCounter += 1;
     var n = reportCounter;
@@ -197,7 +207,7 @@
         },
         function (err) {
           var status = err && err.status;
-          result.textContent = status === 429 ? GA.t('help.report.toomany') : (status === 422 || status === 413) ? GA.t('help.report.invalid') : GA.t('help.report.failed');
+          result.textContent = err && err.code === 'static_copy' ? GA.t('err.static_copy') : status === 429 ? GA.t('help.report.toomany') : (status === 422 || status === 413) ? GA.t('help.report.invalid') : GA.t('help.report.failed');
           send.textContent = GA.t('help.report.send');
           send.disabled = false;
         }
@@ -244,7 +254,7 @@
       article.appendChild(more);
     }
     article.appendChild(checksBlock(org));
-    article.appendChild(reportForm(org));
+    article.appendChild(window.GAStatic ? correctionLink() : reportForm(org));
     return article;
   }
 
