@@ -177,3 +177,28 @@ def directory_url(directory_db):
     yield url
     server.terminate()
     server.wait(timeout=10)
+
+
+# ---- Phase 5: accounts and community --------------------------------------------------------------------
+COMMUNITY_PASSWORD = "Violet-Harbor-Lantern-42"  # a test password for throw-away accounts; it protects nothing real
+
+
+@pytest.fixture(scope="session")
+def community(tmp_path_factory):
+    """A server for the account and discussion tests (see community_helpers.Site). Its database holds only
+    reference data. The fast password hasher and generous rate limits are on for these tests only (the app refuses
+    the hasher in production). Set GA_E2E_COMMUNITY_DATABASE_URL to run these tests on MySQL/MariaDB."""
+    from community_helpers import Site
+
+    db_url = os.environ.get("GA_E2E_COMMUNITY_DATABASE_URL") or f"sqlite:///{tmp_path_factory.mktemp('community') / 'community.db'}"
+    env = _launch(db_url)
+    env.update({
+        "GA_INSECURE_FAST_PASSWORD_HASH": "true", "GA_REGISTRATIONS_PER_HOUR_PER_CLIENT": "1000",
+        "GA_LOGINS_PER_10MIN_PER_CLIENT": "1000", "GA_POSTS_PER_HOUR_PER_USER": "1000", "GA_COMMENTS_PER_HOUR_PER_USER": "1000",
+        "GA_REACTIONS_PER_HOUR_PER_USER": "1000", "GA_CONTENT_REPORTS_PER_HOUR_PER_USER": "1000",
+        "GA_PRIVACY_REQUESTS_PER_DAY_PER_CLIENT": "1000", "GA_MAX_FAILED_LOGINS": "1000",
+    })
+    url, server = _serve(env)
+    yield Site(url, env, BACKEND)
+    server.terminate()
+    server.wait(timeout=10)

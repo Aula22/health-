@@ -214,6 +214,10 @@ def test_appeals_are_decided_by_someone_else_and_overturning_reverses_the_action
     cast.ada.post("/api/account/appeals", {"action_id": suspend_id, "message": "One post should not mean a suspension."})
     listing = cast.mod2.get("/api/moderation/appeals").json()["items"]
     assert {a["action"]["action"] for a in listing} == {"hide", "suspend"} and all(a["user"]["display_name"] == "Ada Reader" for a in listing)
+    # The page uses this to tell a moderator that someone else must decide an appeal against their own decision.
+    assert [a["decided_by_you"] for a in listing] == [False, False]
+    assert [a["decided_by_you"] for a in cast.mod.get("/api/moderation/appeals").json()["items"]] == [True, True]
+    assert "moderator_id" not in str(listing)
     first, second = sorted(listing, key=lambda a: a["appeal_id"])
     assert code(cast.mod.post(f"/api/moderation/appeals/{first['appeal_id']}/decide", {"decision": "overturned", "note": "Fine by me."})) == "forbidden"
     assert code(cast.mod2.post(f"/api/moderation/appeals/{first['appeal_id']}/decide", {"decision": "perhaps", "note": "Fine by me."})) == "action_invalid"

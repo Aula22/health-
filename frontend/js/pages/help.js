@@ -65,14 +65,21 @@
     return { country: fCountry.value, issue: fIssue.value, status: fStatus.value, q: fQ.value.trim() };
   }
 
+  // Returns the name of a real topic that no listing covers yet (from a link on the Global Issues page), so the page can say so
+  // instead of silently showing everything.
   function applyUrlToForm() {
     var params = new URLSearchParams(window.location.search);
+    var unlistedTopic = '';
     [['country', fCountry], ['issue', fIssue], ['status', fStatus]].forEach(function (pair) {
       var value = params.get(pair[0]) || '';
       var known = Array.prototype.some.call(pair[1].options, function (o) { return o.value === value; });
       pair[1].value = known ? value : '';  // a value no listing has is ignored, never sent on
+      if (pair[0] === 'issue' && value && !known && /^[a-z_]+$/.test(value) && GA.t('help.issue.' + value) !== 'help.issue.' + value) {
+        unlistedTopic = GA.t('help.issue.' + value);
+      }
     });
     fQ.value = (params.get('q') || '').slice(0, 80);
+    return unlistedTopic;
   }
 
   function writeUrl(filters) {
@@ -257,8 +264,9 @@
       list.textContent = '';
       data.items.forEach(function (org) { list.appendChild(card(org)); });
       var anyFilter = !!(filters.country || filters.issue || filters.status || filters.q);
-      if (data.total === 0) statusLine.textContent = anyFilter ? GA.t('help.count.none') : GA.t('help.empty');
-      else statusLine.textContent = countText(data.total);
+      var summary = data.total === 0 ? (anyFilter ? GA.t('help.count.none') : GA.t('help.empty')) : countText(data.total);
+      var note = options && options.unlistedTopic ? GA.t('help.unlisted.topic', { topic: options.unlistedTopic }) + ' ' : '';
+      statusLine.textContent = note + summary;
       if (options && options.scrollToHash) scrollToHash();
     }, function () {
       if (mine !== requestId) return;
@@ -284,8 +292,8 @@
   GA.ready.then(function () {
     GA.apiGet('/organizations/filters').then(function (meta) {
       populateFilters(meta);
-      applyUrlToForm();
-      load({ scrollToHash: true });
+      var unlistedTopic = applyUrlToForm();
+      load({ scrollToHash: true, unlistedTopic: unlistedTopic });
     }, function () {
       GA.showError(errorBox, GA.t('help.error'), function () { window.location.reload(); });
     });

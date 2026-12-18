@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start a discussion – Global Awareness</title>
+<meta name="description" content="Start a public discussion.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/boot.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to main content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="14"/><ellipse cx="16" cy="16" rx="6" ry="14"/><path d="M2 16h28"/></svg>
+      <span data-i18n="site.name">Global Awareness</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" data-i18n="nav.menu">Menu</button>
+    <nav id="primary-nav" class="primary-nav" aria-label="Primary" data-i18n-aria-label="nav.label">
+      <ul>
+        <li><a href="index.html" data-i18n="nav.home">Home</a></li>
+        <li><a href="explore.html" data-i18n="nav.explore">Explore Countries</a></li>
+        <li><a href="issues.html" data-i18n="nav.issues">Global Issues</a></li>
+        <li><a href="help.html" data-i18n="nav.help">Ways to Help</a></li>
+        <li><a href="community.html" aria-current="page" data-i18n="nav.community">Community</a></li>
+        <li><a href="about.html" data-i18n="nav.about">About</a></li>
+        <li class="nav-account"><a id="account-link" href="login.html" data-i18n="nav.signin">Sign in</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="page-head"><div class="wrap">
+    <h1 data-i18n="post.new.title">Start a discussion</h1>
+    <p data-i18n="post.new.lede">Share a question, a source or an idea. Please be kind, stay on topic and cite where facts come from.</p>
+  </div></div>
+  <div class="wrap section">
+    <div class="form-page">
+      <p id="new-blocked" class="alert" role="status" hidden></p>
+      <form id="post-form" class="card form-card" novalidate>
+    <div class="alert form-alert" id="post-form-alert" role="alert" tabindex="-1" hidden></div>
+    <div class="field">
+      <label for="pn-title" data-i18n="post.new.field.title">Title</label>
+      <input id="pn-title" name="title" type="text" aria-describedby="pn-title-hint" maxlength="150" required autocomplete="off">
+      <p class="hint" id="pn-title-hint" data-i18n="post.new.field.title.hint">5 to 150 characters.</p>
+      <p class="field-error" id="pn-title-error" hidden></p>
+    </div>
+    <div class="field">
+      <label for="pn-category" data-i18n="post.new.field.category">Category</label>
+      <select id="pn-category" name="pn-category"></select>
+      <p class="field-error" id="pn-category-error" hidden></p>
+    </div>
+    <div class="field">
+      <label for="pn-country" data-i18n="post.new.field.country">Country (optional)</label>
+      <select id="pn-country" name="pn-country"><option value="" data-i18n="post.new.field.country.none">Not about one country</option></select>
+      <p class="field-error" id="pn-country-error" hidden></p>
+    </div>
+    <div class="field">
+      <label for="pn-content" data-i18n="post.new.field.content">Your message</label>
+      <textarea id="pn-content" name="pn-content" rows="10" maxlength="10000" aria-describedby="pn-content-hint"></textarea>
+      <p class="hint" id="pn-content-hint" data-i18n="post.new.field.content.hint">10 to 10,000 characters. Plain text only. Links are shown as text and not clickable.</p>
+      <p class="field-error" id="pn-content-error" hidden></p>
+    </div>
+        <div id="pn-screen" class="alert screen-warning" role="alert" tabindex="-1" hidden>
+          <p><strong data-i18n="screen.title">Before this is posted, please read:</strong></p>
+          <ul id="pn-screen-list" class="plain-list"></ul>
+          <p><button type="button" class="btn btn-primary" id="pn-confirm" data-i18n="screen.confirm">Post anyway</button> <button type="button" class="btn" id="pn-edit" data-i18n="screen.edit">Go back and edit</button></p>
+        </div>
+        <button type="submit" class="btn btn-primary" id="pn-submit" data-i18n="post.new.submit">Post</button>
+      </form>
+      <p id="new-held" class="alert alert-info" role="status" hidden></p>
+      <p class="hint"><a href="guidelines.html" data-i18n="footer.guidelines">Community guidelines</a></p>
+    </div>
+    <noscript><p class="alert" data-i18n="common.noscript">This page needs JavaScript to work. Without it you can still read the site's other written pages.</p></noscript>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p class="footer-tagline" data-i18n="site.tagline">Global Awareness towards causes that matter</p>
+    <p data-i18n="footer.disclaimer">Global Awareness shares public information about health and living conditions. It does not provide medical advice, diagnosis or treatment.</p>
+    <p><a href="search.html" data-i18n="footer.search">Search the site</a></p>
+    <p><a href="about.html#sources" data-i18n="footer.sources">How we choose sources</a></p>
+    <p><a href="about.html#credit" data-i18n="footer.credit">Licences and credit</a></p>
+    <p class="footer-legal"><a href="privacy.html" data-i18n="footer.privacy">Privacy policy</a> · <a href="terms.html" data-i18n="footer.terms">Terms of use</a> · <a href="guidelines.html" data-i18n="footer.guidelines">Community guidelines</a></p>
+  </div>
+</footer>
+
+<script src="js/ga.js" defer></script>
+<script src="js/forms.js" defer></script>
+<script src="js/pages/post-new.js" defer></script>
+</body>
+</html>

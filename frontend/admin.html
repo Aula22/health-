@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administrator dashboard – Global Awareness</title>
+<meta name="description" content="Administrator dashboard.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/boot.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to main content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="14"/><ellipse cx="16" cy="16" rx="6" ry="14"/><path d="M2 16h28"/></svg>
+      <span data-i18n="site.name">Global Awareness</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" data-i18n="nav.menu">Menu</button>
+    <nav id="primary-nav" class="primary-nav" aria-label="Primary" data-i18n-aria-label="nav.label">
+      <ul>
+        <li><a href="index.html" data-i18n="nav.home">Home</a></li>
+        <li><a href="explore.html" data-i18n="nav.explore">Explore Countries</a></li>
+        <li><a href="issues.html" data-i18n="nav.issues">Global Issues</a></li>
+        <li><a href="help.html" data-i18n="nav.help">Ways to Help</a></li>
+        <li><a href="community.html" data-i18n="nav.community">Community</a></li>
+        <li><a href="about.html" data-i18n="nav.about">About</a></li>
+        <li class="nav-account"><a id="account-link" href="login.html" data-i18n="nav.signin">Sign in</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="page-head"><div class="wrap">
+    <h1 data-i18n="admin.title">Administrator dashboard</h1>
+    <p data-i18n="admin.lede">For administrators only. Every change made here is recorded in the audit log.</p>
+  </div></div>
+  <div class="wrap section">
+    <p id="admin-denied" class="alert" role="alert" hidden></p>
+    <div id="admin-content" class="stack" hidden>
+      <nav class="card toc" aria-labelledby="adm-nav-title">
+        <h2 id="adm-nav-title" class="toc-title" data-i18n="admin.nav">Sections</h2>
+        <ol class="toc-list">
+        <li><a href="#adm-overview" data-i18n="admin.overview.title">Overview</a></li>
+        <li><a href="#adm-users" data-i18n="admin.users.title">Accounts and roles</a></li>
+        <li><a href="#adm-orgs" data-i18n="admin.orgs.title">Charity directory</a></li>
+        <li><a href="#adm-reports" data-i18n="admin.reports.title">Reports about listings</a></li>
+        <li><a href="#adm-privacy" data-i18n="admin.privacy.title">Privacy requests</a></li>
+        <li><a href="#adm-audit" data-i18n="admin.audit.title">Audit log</a></li>
+        <li><a href="#adm-review" data-i18n="admin.review.title">Data review</a></li>
+        <li><a href="#adm-health" data-i18n="admin.health.title">Platform health</a></li>
+        </ol>
+      </nav>
+      <section class="card" id="adm-overview" aria-labelledby="adm-overview-title">
+        <h2 id="adm-overview-title" data-i18n="admin.overview.title">Overview</h2>
+        <div id="adm-overview-body" aria-live="polite"></div>
+      </section>
+      <section class="card" id="adm-users" aria-labelledby="adm-users-title">
+        <h2 id="adm-users-title" data-i18n="admin.users.title">Accounts and roles</h2>
+        <div id="adm-users-body" aria-live="polite"></div>
+      </section>
+      <section class="card" id="adm-orgs" aria-labelledby="adm-orgs-title">
+        <h2 id="adm-orgs-title" data-i18n="admin.orgs.title">Charity directory</h2>
+        <div id="adm-orgs-body" aria-live="polite"></div>
+      </section>
+      <section class="card" id="adm-reports" aria-labelledby="adm-reports-title">
+        <h2 id="adm-reports-title" data-i18n="admin.reports.title">Reports about listings</h2>
+        <div id="adm-reports-body" aria-live="polite"></div>
+      </section>
+      <section class="card" id="adm-privacy" aria-labelledby="adm-privacy-title">
+        <h2 id="adm-privacy-title" data-i18n="admin.privacy.title">Privacy requests</h2>
+        <div id="adm-privacy-body" aria-live="polite"></div>
+      </section>
+      <section class="card" id="adm-audit" aria-labelledby="adm-audit-title">
+        <h2 id="adm-audit-title" data-i18n="admin.audit.title">Audit log</h2>
+        <div id="adm-audit-body" aria-live="polite"></div>
+      </section>
+      <section class="card" id="adm-review" aria-labelledby="adm-review-title">
+        <h2 id="adm-review-title" data-i18n="admin.review.title">Data review</h2>
+        <div id="adm-review-body" aria-live="polite"></div>
+      </section>
+      <section class="card" id="adm-health" aria-labelledby="adm-health-title">
+        <h2 id="adm-health-title" data-i18n="admin.health.title">Platform health</h2>
+        <div id="adm-health-body" aria-live="polite"></div>
+      </section>
+    </div>
+    <p id="admin-status" class="status-line" role="status"></p>
+    <noscript><p class="alert" data-i18n="common.noscript">This page needs JavaScript to work. Without it you can still read the site's other written pages.</p></noscript>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p class="footer-tagline" data-i18n="site.tagline">Global Awareness towards causes that matter</p>
+    <p data-i18n="footer.disclaimer">Global Awareness shares public information about health and living conditions. It does not provide medical advice, diagnosis or treatment.</p>
+    <p><a href="search.html" data-i18n="footer.search">Search the site</a></p>
+    <p><a href="about.html#sources" data-i18n="footer.sources">How we choose sources</a></p>
+    <p><a href="about.html#credit" data-i18n="footer.credit">Licences and credit</a></p>
+    <p class="footer-legal"><a href="privacy.html" data-i18n="footer.privacy">Privacy policy</a> · <a href="terms.html" data-i18n="footer.terms">Terms of use</a> · <a href="guidelines.html" data-i18n="footer.guidelines">Community guidelines</a></p>
+  </div>
+</footer>
+
+<script src="js/ga.js" defer></script>
+<script src="js/forms.js" defer></script>
+<script src="js/pages/admin.js" defer></script>
+</body>
+</html>

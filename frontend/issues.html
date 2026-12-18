@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Global Issues – Global Awareness</title>
-<meta name="description" content="Cross-country explainers on healthcare, water, education and child labor.">
+<meta name="description" content="Sourced explainers on healthcare access, neglected tropical and rare diseases, water, nutrition, education and child labor.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/app.css">
@@ -27,6 +27,7 @@
         <li><a href="help.html" data-i18n="nav.help">Ways to Help</a></li>
         <li><a href="community.html" data-i18n="nav.community">Community</a></li>
         <li><a href="about.html" data-i18n="nav.about">About</a></li>
+        <li class="nav-account"><a id="account-link" href="login.html" data-i18n="nav.signin">Sign in</a></li>
       </ul>
     </nav>
   </div>
@@ -34,26 +35,186 @@
 <main id="main">
   <div class="page-head"><div class="wrap">
     <h1 data-i18n="issues.title">Global Issues</h1>
-    <p data-i18n="issues.lede">Explainers that look across countries at the problems behind the numbers.</p>
+    <p data-i18n="issues.lede">Plain-language explainers on the problems behind the numbers: what each issue means, how it is measured, and what to keep in mind when comparing countries.</p>
   </div></div>
-  <div class="wrap section">
-    <p class="pill" data-i18n="stub.status">In development</p>
-    <p data-i18n="stub.text">This section is planned for a later release and shows no statistics yet.</p>
-    <h2 data-i18n="stub.includes">What it will include</h2>
-    <ul class="plain-list">
-      <li data-i18n="issues.item.1">Healthcare access and health spending</li>
-      <li data-i18n="issues.item.2">Neglected tropical diseases and rare diseases, kept as separate categories</li>
-      <li data-i18n="issues.item.3">Clean water, sanitation and nutrition</li>
-      <li data-i18n="issues.item.4">Education, school attendance and child labor</li>
-    </ul>
+  <div class="wrap section stack">
+    <section class="card" aria-labelledby="issues-how-title">
+      <h2 id="issues-how-title" data-i18n="issues.how.title">How to read these explainers</h2>
+      <ul class="plain-list">
+      <li data-i18n="issues.how.1">Each explainer says what the issue means, how it is measured and what can make a figure misleading.</li>
+      <li data-i18n="issues.how.2">No statistics are repeated here, because estimates are revised. Follow the official links for the latest figures and the methods behind them.</li>
+      <li data-i18n="issues.how.3">Links to official sources open other websites, which this site does not control.</li>
+      <li data-i18n="issues.how.4">Each explainer was written from the pages linked in its section and was last checked against them in December 2026. If a source changes, the explainer should change too, so please tell us.</li>
+      </ul>
+    </section>
+    <nav class="card" aria-label="Issues on this page" data-i18n-aria-label="issues.toc.label">
+      <ul class="plain-list issue-toc">
+        <li><a href="#uhc" data-i18n="issues.uhc.title">Healthcare access and universal health coverage</a></li>
+        <li><a href="#ntd" data-i18n="issues.ntd.title">Neglected tropical diseases</a></li>
+        <li><a href="#rare" data-i18n="issues.rare.title">Rare diseases</a></li>
+        <li><a href="#wash" data-i18n="issues.wash.title">Clean water, sanitation and hygiene</a></li>
+        <li><a href="#nutrition" data-i18n="issues.nutrition.title">Child nutrition</a></li>
+        <li><a href="#education" data-i18n="issues.education.title">Education and school enrolment</a></li>
+        <li><a href="#labour" data-i18n="issues.labour.title">Child labor</a></li>
+      </ul>
+    </nav>
+    <section class="card issue" id="uhc" aria-labelledby="uhc-title">
+      <h2 id="uhc-title" data-i18n="issues.uhc.title">Healthcare access and universal health coverage</h2>
+      <h3 data-i18n="issues.h.what">What it means</h3>
+      <p data-i18n="issues.uhc.what">Universal health coverage, or UHC, is the goal that everyone can use the health services they need, of good enough quality to work, without being pushed into financial hardship by the cost. The World Health Organization describes the services as running from health promotion and prevention through treatment and rehabilitation to palliative care.</p>
+      <h3 data-i18n="issues.h.measure">How it is measured</h3>
+      <p data-i18n="issues.uhc.measure">The United Nations tracks UHC with two indicators under Sustainable Development Goal target 3.8: a service coverage index (indicator 3.8.1) and the proportion of the population facing financial hardship because of health costs (indicator 3.8.2). The first asks whether people can reach services. The second asks what paying for them does to a household.</p>
+      <h3 data-i18n="issues.h.caveat">What to keep in mind</h3>
+      <p data-i18n="issues.uhc.caveat">National figures are averages. WHO notes that they can hide inequalities inside a country, including differences linked to income, education and where a person lives. A country's total health spending says how much money is used, not whether the people who need care can actually get it.</p>
+      <div class="issue-links">
+        <h3 data-i18n="issues.h.sources">Official sources</h3>
+        <ul class="plain-list">
+          <li><a href="https://www.who.int/news-room/fact-sheets/detail/universal-health-coverage-%28uhc%29" rel="noopener noreferrer" data-i18n="issues.uhc.src.1">World Health Organization: Universal health coverage fact sheet</a></li>
+        </ul>
+        <h3 data-i18n="issues.h.here">On this site</h3>
+        <ul class="plain-list">
+          <li><a href="help.html?issue=primary_care_clinics" data-i18n="issues.link.help">See organizations working on this issue</a></li>
+          <li><a href="compare.html?indicator=SH.XPD.CHEX.GD.ZS" data-i18n="issues.uhc.compare.1">Compare countries on health spending as a share of national income</a></li>
+        </ul>
+      </div>
+    </section>
+    <section class="card issue" id="ntd" aria-labelledby="ntd-title">
+      <h2 id="ntd-title" data-i18n="issues.ntd.title">Neglected tropical diseases</h2>
+      <h3 data-i18n="issues.h.what">What it means</h3>
+      <p data-i18n="issues.ntd.what">Neglected tropical diseases, or NTDs, are a varied group of conditions caused by viruses, bacteria, parasites, fungi and toxins. WHO says they are mainly found in tropical areas, among people living in poverty. They are called neglected because they have long received little attention and funding compared with other diseases.</p>
+      <h3 data-i18n="issues.h.measure">How it is measured</h3>
+      <p data-i18n="issues.ntd.measure">WHO keeps an official list of the conditions it counts as NTDs and decides what belongs on it using set criteria. These include whether a disease mainly affects people living in poverty, mainly occurs in tropical and sub-tropical areas, can be controlled or eliminated with the public health strategies WHO has adopted, and has been relatively neglected by research. Progress is followed by how many people need treatment or prevention for at least one NTD, and by how many countries have eliminated at least one.</p>
+      <h3 data-i18n="issues.h.caveat">What to keep in mind</h3>
+      <p data-i18n="issues.ntd.caveat">This site follows WHO's list. NTDs are kept separate from rare diseases on this site because the two groups are defined in different ways: one by poverty, geography and neglect, the other by how few people are affected.</p>
+      <div class="issue-links">
+        <h3 data-i18n="issues.h.sources">Official sources</h3>
+        <ul class="plain-list">
+          <li><a href="https://www.who.int/news-room/q-a-detail/neglected-tropical-diseases" rel="noopener noreferrer" data-i18n="issues.ntd.src.1">World Health Organization: Neglected tropical diseases, questions and answers</a></li>
+          <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10014038/table/T2" rel="noopener noreferrer" data-i18n="issues.ntd.src.2">The Lancet Global Health (2021): WHO criteria for classifying a condition as a neglected tropical disease</a></li>
+        </ul>
+        <h3 data-i18n="issues.h.here">On this site</h3>
+        <ul class="plain-list">
+          <li><a href="help.html?issue=neglected_tropical_disease" data-i18n="issues.link.help">See organizations working on this issue</a></li>
+        </ul>
+      </div>
+    </section>
+    <section class="card issue" id="rare" aria-labelledby="rare-title">
+      <h2 id="rare-title" data-i18n="issues.rare.title">Rare diseases</h2>
+      <h3 data-i18n="issues.h.what">What it means</h3>
+      <p data-i18n="issues.rare.what">A rare disease is a condition that affects only a small share of a population. There is no single definition accepted everywhere. Countries and organizations set their own thresholds, usually as a number of cases for a given number of people, and some use a fixed number of people or a national list instead.</p>
+      <h3 data-i18n="issues.h.measure">How it is measured</h3>
+      <p data-i18n="issues.rare.measure">Prevalence, meaning the number of people living with a condition at a given time, is the usual measure, because it is not distorted by general growth in a country's population. Rare cancers and rare infectious diseases are often described by incidence instead, meaning new cases over a period of time.</p>
+      <h3 data-i18n="issues.h.caveat">What to keep in mind</h3>
+      <p data-i18n="issues.rare.caveat">Because thresholds differ, a condition can count as rare in one country and not in another, and figures from different countries are not always comparable. A panel of experts published an operational description of rare diseases in 2024 to encourage a more shared approach.</p>
+      <div class="issue-links">
+        <h3 data-i18n="issues.h.sources">Official sources</h3>
+        <ul class="plain-list">
+          <li><a href="https://link.springer.com/article/10.1186/s13023-024-03322-7" rel="noopener noreferrer" data-i18n="issues.rare.src.1">Orphanet Journal of Rare Diseases (2024): Operational description of rare diseases</a></li>
+          <li><a href="https://www.pubmed.gov/26409619/" rel="noopener noreferrer" data-i18n="issues.rare.src.2">PubMed: A systematic review of rare disease definitions in 32 jurisdictions</a></li>
+        </ul>
+        <h3 data-i18n="issues.h.here">On this site</h3>
+        <ul class="plain-list">
+          <li><a href="help.html?issue=rare_disease" data-i18n="issues.link.help">See organizations working on this issue</a></li>
+        </ul>
+      </div>
+    </section>
+    <section class="card issue" id="wash" aria-labelledby="wash-title">
+      <h2 id="wash-title" data-i18n="issues.wash.title">Clean water, sanitation and hygiene</h2>
+      <h3 data-i18n="issues.h.what">What it means</h3>
+      <p data-i18n="issues.wash.what">Safe drinking water, toilets that keep human waste away from people, and somewhere to wash hands protect health, especially for children. These three are followed together as water, sanitation and hygiene, often shortened to WASH.</p>
+      <h3 data-i18n="issues.h.measure">How it is measured</h3>
+      <p data-i18n="issues.wash.measure">The WHO and UNICEF Joint Monitoring Programme has followed progress since 1990 using service ladders. For drinking water the ladder runs from surface water, through unimproved and limited services, to basic and then, at the top, safely managed. A basic water service is an improved source that takes no more than 30 minutes for a round trip, including queuing. A basic sanitation service is an improved facility that is not shared with other households. A basic hygiene service is a place to wash hands on the premises with soap and water. Safely managed services go further: water at home, available when needed and safe, and sanitation where the waste is also disposed of safely.</p>
+      <h3 data-i18n="issues.h.caveat">What to keep in mind</h3>
+      <p data-i18n="issues.wash.caveat">UNICEF reports that service levels often differ widely between rural and urban areas, between regions of the same country, and between the richest and poorest households, so a national figure can hide the groups with the least access. Where water is not on the premises, the work of collecting it falls more heavily on women and girls.</p>
+      <div class="issue-links">
+        <h3 data-i18n="issues.h.sources">Official sources</h3>
+        <ul class="plain-list">
+          <li><a href="https://data.unicef.org/topic/water-and-sanitation/drinking-water/" rel="noopener noreferrer" data-i18n="issues.wash.src.1">UNICEF Data: Drinking water</a></li>
+          <li><a href="https://data.unicef.org/topic/sanitation/" rel="noopener noreferrer" data-i18n="issues.wash.src.2">UNICEF Data: Sanitation</a></li>
+          <li><a href="https://www.who.int/teams/environment-climate-change-and-health/water-sanitation-and-health/monitoring-and-evidence/wash-monitoring" rel="noopener noreferrer" data-i18n="issues.wash.src.3">World Health Organization: Water, sanitation and hygiene monitoring</a></li>
+        </ul>
+        <h3 data-i18n="issues.h.here">On this site</h3>
+        <ul class="plain-list">
+          <li><a href="help.html?issue=water_sanitation_hygiene" data-i18n="issues.link.help">See organizations working on this issue</a></li>
+          <li><a href="compare.html?indicator=SH.H2O.BASW.ZS" data-i18n="issues.wash.compare.1">Compare countries on use of at least basic drinking water services</a></li>
+          <li><a href="compare.html?indicator=SH.STA.BASS.ZS" data-i18n="issues.wash.compare.2">Compare countries on use of at least basic sanitation services</a></li>
+        </ul>
+      </div>
+    </section>
+    <section class="card issue" id="nutrition" aria-labelledby="nutrition-title">
+      <h2 id="nutrition-title" data-i18n="issues.nutrition.title">Child nutrition</h2>
+      <h3 data-i18n="issues.h.what">What it means</h3>
+      <p data-i18n="issues.nutrition.what">Malnutrition takes several forms. For children under five, three measures are in common use. Stunting describes a child who is too short for their age. Wasting describes a child who is too thin for their height. Overweight describes a child who is too heavy for their height.</p>
+      <h3 data-i18n="issues.h.measure">How it is measured</h3>
+      <p data-i18n="issues.nutrition.measure">UNICEF, WHO and the World Bank publish joint estimates every second year, built mainly from household surveys. The estimates are linked to Sustainable Development Goal target 2.2, which aims to end all forms of malnutrition.</p>
+      <h3 data-i18n="issues.h.caveat">What to keep in mind</h3>
+      <p data-i18n="issues.nutrition.caveat">UNICEF notes that less survey data has been collected since the COVID-19 pandemic, which adds uncertainty about progress. Some children are affected by more than one form of malnutrition, for example stunting together with overweight, and there are no joint global or regional estimates for those combinations.</p>
+      <div class="issue-links">
+        <h3 data-i18n="issues.h.sources">Official sources</h3>
+        <ul class="plain-list">
+          <li><a href="https://data.unicef.org/topic/nutrition/malnutrition/" rel="noopener noreferrer" data-i18n="issues.nutrition.src.1">UNICEF Data: Child malnutrition</a></li>
+          <li><a href="https://www.who.int/publications/i/item/9789240100190" rel="noopener noreferrer" data-i18n="issues.nutrition.src.2">World Health Organization: Joint child malnutrition estimates, standard methodology</a></li>
+        </ul>
+        <h3 data-i18n="issues.h.here">On this site</h3>
+        <ul class="plain-list">
+          <li><a href="help.html?issue=nutrition_food_security" data-i18n="issues.link.help">See organizations working on this issue</a></li>
+          <li><a href="compare.html?indicator=SH.STA.STNT.ZS" data-i18n="issues.nutrition.compare.1">Compare countries on stunting in children under five</a></li>
+        </ul>
+      </div>
+    </section>
+    <section class="card issue" id="education" aria-labelledby="education-title">
+      <h2 id="education-title" data-i18n="issues.education.title">Education and school enrolment</h2>
+      <h3 data-i18n="issues.h.what">What it means</h3>
+      <p data-i18n="issues.education.what">Whether children are in school at all is one of the most basic measures of access to education. The out-of-school rate, Sustainable Development Goal indicator 4.1.4, is the share of children and young people in the official age range for a level of education who are not enrolled in school at any level.</p>
+      <h3 data-i18n="issues.h.measure">How it is measured</h3>
+      <p data-i18n="issues.education.measure">It is worked out by subtracting the number of children of the right age who are enrolled from the total number of children of that age. The enrolment counts come from official responses to the annual education survey of the UNESCO Institute for Statistics.</p>
+      <h3 data-i18n="issues.h.caveat">What to keep in mind</h3>
+      <p data-i18n="issues.education.caveat">The measure counts children who never enrolled, who started late and who left, so it cannot tell these apart. Enrolment is not the same as attendance or learning. The way the rate is calculated has changed over time, so older figures may not be directly comparable with newer ones, and the counts rest on administrative records, so they are only as accurate as those records.</p>
+      <div class="issue-links">
+        <h3 data-i18n="issues.h.sources">Official sources</h3>
+        <ul class="plain-list">
+          <li><a href="https://uis.unesco.org/sites/default/files/documents/new-methodology-shows-258-million-children-adolescents-and-youth-are-out-school.pdf" rel="noopener noreferrer" data-i18n="issues.education.src.1">UNESCO Institute for Statistics: Out-of-school children, adolescents and youth (2019 fact sheet)</a></li>
+          <li><a href="https://databank.worldbank.org/metadataglossary/gender-statistics/series/SE.PRM.UNER.MA" rel="noopener noreferrer" data-i18n="issues.education.src.2">World Bank: Metadata for children out of school, primary school age</a></li>
+        </ul>
+        <h3 data-i18n="issues.h.here">On this site</h3>
+        <ul class="plain-list">
+          <li><a href="help.html?issue=education" data-i18n="issues.link.help">See organizations working on this issue</a></li>
+          <li><a href="compare.html?indicator=SE.PRM.UNER" data-i18n="issues.education.compare.1">Compare countries on children out of school</a></li>
+        </ul>
+      </div>
+    </section>
+    <section class="card issue" id="labour" aria-labelledby="labour-title">
+      <h2 id="labour-title" data-i18n="issues.labour.title">Child labor</h2>
+      <h3 data-i18n="issues.h.what">What it means</h3>
+      <p data-i18n="issues.labour.what">Child labor is work that children are too young to do, or work that, by its nature or the conditions it is done in, is likely to harm a child's health, safety or morals. Not all work done by children counts. Many children do paid or unpaid work that is not harmful, and that is not child labor.</p>
+      <h3 data-i18n="issues.h.measure">How it is measured</h3>
+      <p data-i18n="issues.labour.measure">The legal boundaries come from three international standards: the Convention on the Rights of the Child, the ILO Minimum Age Convention (No. 138) and the ILO Worst Forms of Child Labour Convention (No. 182). A 2008 resolution of labour statisticians turned them into a statistical definition. Data come mainly from household surveys, including UNICEF-supported Multiple Indicator Cluster Surveys and surveys supported by the International Labour Organization.</p>
+      <h3 data-i18n="issues.h.caveat">What to keep in mind</h3>
+      <p data-i18n="issues.labour.caveat">Some surveys use each country's own legal definition, so estimates can differ between countries for that reason alone. Earlier and later survey rounds in the same country are not always comparable, because a questionnaire was revised in 2010. Hazardous household chores belong to the broader definition, but ways of measuring them are less developed. A measure of children in employment counts all working children, which is a wider group than child labor.</p>
+      <div class="issue-links">
+        <h3 data-i18n="issues.h.sources">Official sources</h3>
+        <ul class="plain-list">
+          <li><a href="https://data.unicef.org/topic/child-protection/child-labour/" rel="noopener noreferrer" data-i18n="issues.labour.src.1">UNICEF Data: Child labour</a></li>
+          <li><a href="https://www.ilo.org/resource/other/2024-global-estimates-child-labour-frequently-asked-questions" rel="noopener noreferrer" data-i18n="issues.labour.src.2">International Labour Organization: 2024 global estimates of child labour, frequently asked questions</a></li>
+          <li><a href="https://ilostat.ilo.org/methods/concepts-and-definitions/description-child-labour-statistics" rel="noopener noreferrer" data-i18n="issues.labour.src.3">ILOSTAT: Child labour statistics, concepts and definitions</a></li>
+        </ul>
+        <h3 data-i18n="issues.h.here">On this site</h3>
+        <ul class="plain-list">
+          <li><a href="help.html?issue=child_protection_labor" data-i18n="issues.link.help">See organizations working on this issue</a></li>
+          <li><a href="compare.html?indicator=SL.TLF.0714.ZS" data-i18n="issues.labour.compare.1">Compare countries on children in employment, ages 7 to 14</a></li>
+        </ul>
+      </div>
+    </section>
   </div>
 </main>
 <footer class="site-footer">
   <div class="wrap">
     <p class="footer-tagline" data-i18n="site.tagline">Global Awareness towards causes that matter</p>
     <p data-i18n="footer.disclaimer">Global Awareness shares public information about health and living conditions. It does not provide medical advice, diagnosis or treatment.</p>
+    <p><a href="search.html" data-i18n="footer.search">Search the site</a></p>
     <p><a href="about.html#sources" data-i18n="footer.sources">How we choose sources</a></p>
     <p><a href="about.html#credit" data-i18n="footer.credit">Licences and credit</a></p>
+    <p class="footer-legal"><a href="privacy.html" data-i18n="footer.privacy">Privacy policy</a> · <a href="terms.html" data-i18n="footer.terms">Terms of use</a> · <a href="guidelines.html" data-i18n="footer.guidelines">Community guidelines</a></p>
   </div>
 </footer>
 

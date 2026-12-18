@@ -27,6 +27,7 @@
         <li><a href="help.html" data-i18n="nav.help">Ways to Help</a></li>
         <li><a href="community.html" aria-current="page" data-i18n="nav.community">Community</a></li>
         <li><a href="about.html" data-i18n="nav.about">About</a></li>
+        <li class="nav-account"><a id="account-link" href="login.html" data-i18n="nav.signin">Sign in</a></li>
       </ul>
     </nav>
   </div>
@@ -34,29 +35,57 @@
 <main id="main">
   <div class="page-head"><div class="wrap">
     <h1 data-i18n="community.title">Community</h1>
-    <p data-i18n="community.lede">A public space to discuss healthcare inequality, education and humanitarian work. Reading will never require an account.</p>
+    <p data-i18n="community.lede">A public space to discuss healthcare inequality, education and humanitarian work. Anyone can read. An account is only needed to post, comment or react.</p>
+    <p id="community-rules"></p>
   </div></div>
   <div class="wrap section">
-    <p class="pill" data-i18n="stub.status">In development</p>
-    <p data-i18n="stub.text">This section is planned for a later release and shows no statistics yet.</p>
-    <h2 data-i18n="stub.includes">What it will include</h2>
-    <ul class="plain-list">
-      <li data-i18n="community.item.1">Optional accounts with display names. Email addresses are never shown.</li>
-      <li data-i18n="community.item.2">Human moderation, user reports and a way to appeal decisions</li>
-      <li data-i18n="community.item.3">Rules against harassment and hate, with room for respectful disagreement</li>
-      <li data-i18n="community.item.4">No private messaging in the first release</li>
-    </ul>
+    <p><a class="btn btn-primary" id="community-start" href="discussion-new.html" data-i18n="community.start">Start a discussion</a></p>
+    <section aria-labelledby="community-find">
+      <h2 id="community-find" data-i18n="community.filter.title">Find discussions</h2>
+      <form id="community-filter" class="filter-form" novalidate>
+    <div class="field">
+      <label for="cf-category" data-i18n="community.filter.category">Category</label>
+      <select id="cf-category" name="cf-category"><option value="" data-i18n="cat.all">All categories</option></select>
+      <p class="field-error" id="cf-category-error" hidden></p>
+    </div>
+    <div class="field">
+      <label for="cf-country" data-i18n="community.filter.country">Country</label>
+      <select id="cf-country" name="cf-country"><option value="" data-i18n="community.filter.country.all">Any country</option></select>
+      <p class="field-error" id="cf-country-error" hidden></p>
+    </div>
+        <div class="field">
+          <label for="cf-q" data-i18n="community.filter.q">Search titles and text</label>
+          <input id="cf-q" type="search" maxlength="80" autocomplete="off">
+        </div>
+        <div class="filter-actions">
+          <button type="submit" class="btn btn-primary" data-i18n="community.filter.apply">Search</button>
+          <button type="button" class="btn" id="cf-clear" data-i18n="community.filter.clear">Clear</button>
+        </div>
+      </form>
+    </section>
+    <p class="status-line" id="community-status" role="status"></p>
+    <div id="community-error"></div>
+    <div id="community-list" class="post-list"></div>
+    <nav class="pager" id="community-pager" aria-label="Community" hidden>
+      <button type="button" class="btn" id="pager-prev" data-i18n="common.previous">Previous</button>
+      <button type="button" class="btn" id="pager-next" data-i18n="common.next">Next</button>
+    </nav>
+    <noscript><p class="alert" data-i18n="common.noscript">This page needs JavaScript to work. Without it you can still read the site's other written pages.</p></noscript>
   </div>
 </main>
 <footer class="site-footer">
   <div class="wrap">
     <p class="footer-tagline" data-i18n="site.tagline">Global Awareness towards causes that matter</p>
     <p data-i18n="footer.disclaimer">Global Awareness shares public information about health and living conditions. It does not provide medical advice, diagnosis or treatment.</p>
+    <p><a href="search.html" data-i18n="footer.search">Search the site</a></p>
     <p><a href="about.html#sources" data-i18n="footer.sources">How we choose sources</a></p>
     <p><a href="about.html#credit" data-i18n="footer.credit">Licences and credit</a></p>
+    <p class="footer-legal"><a href="privacy.html" data-i18n="footer.privacy">Privacy policy</a> · <a href="terms.html" data-i18n="footer.terms">Terms of use</a> · <a href="guidelines.html" data-i18n="footer.guidelines">Community guidelines</a></p>
   </div>
 </footer>
 
 <script src="js/ga.js" defer></script>
+<script src="js/forms.js" defer></script>
+<script src="js/pages/community.js" defer></script>
 </body>
 </html>

@@ -103,6 +103,74 @@ CREATE TABLE sources (
 ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
+CREATE TABLE users (
+	user_id INTEGER NOT NULL AUTO_INCREMENT, 
+	email VARCHAR(254), 
+	email_verified_at DATETIME, 
+	password_hash VARCHAR(255), 
+	display_name VARCHAR(30) NOT NULL, 
+	display_name_key VARCHAR(30) NOT NULL, 
+	`role` VARCHAR(9) NOT NULL DEFAULT 'user', 
+	status VARCHAR(9) NOT NULL DEFAULT 'active', 
+	restricted_until DATETIME, 
+	failed_logins SMALLINT NOT NULL DEFAULT '0', 
+	locked_until DATETIME, 
+	created_at DATETIME NOT NULL, 
+	deleted_at DATETIME, 
+	CONSTRAINT pk_users PRIMARY KEY (user_id), 
+	CONSTRAINT ck_users_deleted_means_no_personal_data CHECK ((status = 'deleted' AND email IS NULL AND password_hash IS NULL) OR (status <> 'deleted' AND email IS NOT NULL AND password_hash IS NOT NULL)), 
+	CONSTRAINT ck_users_deleted_has_date CHECK (status <> 'deleted' OR deleted_at IS NOT NULL), 
+	CONSTRAINT uq_users_email UNIQUE (email), 
+	CONSTRAINT uq_users_display_name_key UNIQUE (display_name_key), 
+	CONSTRAINT ck_users_user_role CHECK (`role` IN ('user', 'moderator', 'admin')), 
+	CONSTRAINT ck_users_user_status CHECK (status IN ('active', 'suspended', 'banned', 'deleted'))
+)
+ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+CREATE TABLE content_reports (
+	report_id INTEGER NOT NULL AUTO_INCREMENT, 
+	reporter_user_id INTEGER, 
+	content_type VARCHAR(7) NOT NULL, 
+	content_id INTEGER NOT NULL, 
+	report_reason VARCHAR(18) NOT NULL, 
+	details VARCHAR(500), 
+	status VARCHAR(9) NOT NULL DEFAULT 'open', 
+	handled_by INTEGER, 
+	handled_at DATETIME, 
+	resolution_note VARCHAR(500), 
+	created_at DATETIME NOT NULL, 
+	CONSTRAINT pk_content_reports PRIMARY KEY (report_id), 
+	CONSTRAINT uq_content_reports_once_per_person UNIQUE (reporter_user_id, content_type, content_id), 
+	CONSTRAINT ck_content_reports_closed_has_handler CHECK (status = 'open' OR (handled_by IS NOT NULL AND handled_at IS NOT NULL)), 
+	CONSTRAINT fk_content_reports_reporter_user_id_users FOREIGN KEY(reporter_user_id) REFERENCES users (user_id) ON DELETE SET NULL, 
+	CONSTRAINT ck_content_reports_content_type CHECK (content_type IN ('post', 'comment')), 
+	CONSTRAINT ck_content_reports_content_report_reason CHECK (report_reason IN ('hate_or_harassment', 'threat_or_violence', 'misinformation', 'spam_or_fraud', 'privacy_or_doxxing', 'off_topic', 'other')), 
+	CONSTRAINT ck_content_reports_content_report_status CHECK (status IN ('open', 'upheld', 'dismissed')), 
+	CONSTRAINT fk_content_reports_handled_by_users FOREIGN KEY(handled_by) REFERENCES users (user_id) ON DELETE RESTRICT
+)
+ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX ix_content_reports_content_id ON content_reports (content_id);
+CREATE INDEX ix_content_reports_status ON content_reports (status);
+
+CREATE TABLE email_tokens (
+	token_id INTEGER NOT NULL AUTO_INCREMENT, 
+	token_hash VARCHAR(64) NOT NULL, 
+	user_id INTEGER NOT NULL, 
+	purpose VARCHAR(14) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	expires_at DATETIME NOT NULL, 
+	used_at DATETIME, 
+	CONSTRAINT pk_email_tokens PRIMARY KEY (token_id), 
+	CONSTRAINT uq_email_tokens_token_hash UNIQUE (token_hash), 
+	CONSTRAINT fk_email_tokens_user_id_users FOREIGN KEY(user_id) REFERENCES users (user_id) ON DELETE CASCADE, 
+	CONSTRAINT ck_email_tokens_token_purpose CHECK (purpose IN ('verify_email', 'reset_password'))
+)
+ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX ix_email_tokens_user_id ON email_tokens (user_id);
+
 CREATE TABLE media_assets (
 	media_id INTEGER NOT NULL AUTO_INCREMENT, 
 	slug VARCHAR(80) NOT NULL, 
@@ -188,6 +256,65 @@ ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE INDEX ix_organization_programs_organization_id ON organization_programs (organization_id);
 
+CREATE TABLE posts (
+	post_id INTEGER NOT NULL AUTO_INCREMENT, 
+	user_id INTEGER, 
+	title VARCHAR(150) NOT NULL, 
+	content TEXT NOT NULL, 
+	category VARCHAR(24) NOT NULL, 
+	country_id INTEGER, 
+	moderation_status VARCHAR(17) NOT NULL DEFAULT 'published', 
+	screen_flags VARCHAR(200), 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	edited_at DATETIME, 
+	CONSTRAINT pk_posts PRIMARY KEY (post_id), 
+	CONSTRAINT fk_posts_user_id_users FOREIGN KEY(user_id) REFERENCES users (user_id) ON DELETE SET NULL, 
+	CONSTRAINT ck_posts_post_category CHECK (category IN ('global_healthcare', 'country_discussions', 'education_child_welfare', 'humanitarian_initiatives', 'research_resources', 'questions', 'ideas_for_change')), 
+	CONSTRAINT fk_posts_country_id_countries FOREIGN KEY(country_id) REFERENCES countries (country_id) ON DELETE SET NULL, 
+	CONSTRAINT ck_posts_moderation_status CHECK (moderation_status IN ('published', 'held', 'hidden', 'removed', 'deleted_by_author'))
+)
+ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX ix_posts_category ON posts (category);
+CREATE INDEX ix_posts_country_id ON posts (country_id);
+CREATE INDEX ix_posts_created_at ON posts (created_at);
+CREATE INDEX ix_posts_moderation_status ON posts (moderation_status);
+CREATE INDEX ix_posts_user_id ON posts (user_id);
+
+CREATE TABLE privacy_requests (
+	request_id INTEGER NOT NULL AUTO_INCREMENT, 
+	kind VARCHAR(12) NOT NULL, 
+	contact VARCHAR(254) NOT NULL, 
+	details VARCHAR(1000) NOT NULL, 
+	status VARCHAR(11) NOT NULL DEFAULT 'new', 
+	handled_by INTEGER, 
+	handled_at DATETIME, 
+	created_at DATETIME NOT NULL, 
+	CONSTRAINT pk_privacy_requests PRIMARY KEY (request_id), 
+	CONSTRAINT ck_privacy_requests_privacy_request_kind CHECK (kind IN ('delete_data', 'access_data', 'correct_data', 'other')), 
+	CONSTRAINT ck_privacy_requests_privacy_request_status CHECK (status IN ('new', 'in_progress', 'done', 'declined')), 
+	CONSTRAINT fk_privacy_requests_handled_by_users FOREIGN KEY(handled_by) REFERENCES users (user_id) ON DELETE SET NULL
+)
+ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+CREATE TABLE sessions (
+	session_id INTEGER NOT NULL AUTO_INCREMENT, 
+	token_hash VARCHAR(64) NOT NULL, 
+	user_id INTEGER NOT NULL, 
+	csrf_token VARCHAR(64) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	last_seen_at DATETIME NOT NULL, 
+	expires_at DATETIME NOT NULL, 
+	CONSTRAINT pk_sessions PRIMARY KEY (session_id), 
+	CONSTRAINT uq_sessions_token_hash UNIQUE (token_hash), 
+	CONSTRAINT fk_sessions_user_id_users FOREIGN KEY(user_id) REFERENCES users (user_id) ON DELETE CASCADE
+)
+ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX ix_sessions_user_id ON sessions (user_id);
+
 CREATE TABLE source_datasets (
 	dataset_id INTEGER NOT NULL AUTO_INCREMENT, 
 	source_id INTEGER NOT NULL, 
@@ -206,6 +333,30 @@ CREATE TABLE source_datasets (
 ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE INDEX ix_source_datasets_source_id ON source_datasets (source_id);
+
+CREATE TABLE comments (
+	comment_id INTEGER NOT NULL AUTO_INCREMENT, 
+	post_id INTEGER NOT NULL, 
+	user_id INTEGER, 
+	parent_comment_id INTEGER, 
+	content TEXT NOT NULL, 
+	moderation_status VARCHAR(17) NOT NULL DEFAULT 'published', 
+	screen_flags VARCHAR(200), 
+	created_at DATETIME NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	edited_at DATETIME, 
+	CONSTRAINT pk_comments PRIMARY KEY (comment_id), 
+	CONSTRAINT fk_comments_post_id_posts FOREIGN KEY(post_id) REFERENCES posts (post_id) ON DELETE CASCADE, 
+	CONSTRAINT fk_comments_user_id_users FOREIGN KEY(user_id) REFERENCES users (user_id) ON DELETE SET NULL, 
+	CONSTRAINT fk_comments_parent_comment_id_comments FOREIGN KEY(parent_comment_id) REFERENCES comments (comment_id) ON DELETE CASCADE, 
+	CONSTRAINT ck_comments_moderation_status CHECK (moderation_status IN ('published', 'held', 'hidden', 'removed', 'deleted_by_author'))
+)
+ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX ix_comments_moderation_status ON comments (moderation_status);
+CREATE INDEX ix_comments_parent_comment_id ON comments (parent_comment_id);
+CREATE INDEX ix_comments_post_id ON comments (post_id);
+CREATE INDEX ix_comments_user_id ON comments (user_id);
 
 CREATE TABLE country_statistics (
 	statistic_id BIGINT NOT NULL AUTO_INCREMENT, 
@@ -263,6 +414,45 @@ ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE INDEX ix_listing_reports_organization_id ON listing_reports (organization_id);
 
+CREATE TABLE moderation_actions (
+	action_id INTEGER NOT NULL AUTO_INCREMENT, 
+	moderator_id INTEGER, 
+	target_type VARCHAR(7) NOT NULL, 
+	target_id INTEGER NOT NULL, 
+	affected_user_id INTEGER, 
+	action_type VARCHAR(11) NOT NULL, 
+	reason VARCHAR(500) NOT NULL, 
+	report_id INTEGER, 
+	created_at DATETIME NOT NULL, 
+	CONSTRAINT pk_moderation_actions PRIMARY KEY (action_id), 
+	CONSTRAINT fk_moderation_actions_moderator_id_users FOREIGN KEY(moderator_id) REFERENCES users (user_id) ON DELETE SET NULL, 
+	CONSTRAINT ck_moderation_actions_mod_target_type CHECK (target_type IN ('post', 'comment', 'user')), 
+	CONSTRAINT fk_moderation_actions_affected_user_id_users FOREIGN KEY(affected_user_id) REFERENCES users (user_id) ON DELETE SET NULL, 
+	CONSTRAINT ck_moderation_actions_mod_action_type CHECK (action_type IN ('approve', 'hide', 'remove', 'restore', 'warn', 'suspend', 'unsuspend', 'ban', 'unban', 'role_change')), 
+	CONSTRAINT fk_moderation_actions_report_id_content_reports FOREIGN KEY(report_id) REFERENCES content_reports (report_id) ON DELETE SET NULL
+)
+ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX ix_moderation_actions_affected_user_id ON moderation_actions (affected_user_id);
+CREATE INDEX ix_moderation_actions_created_at ON moderation_actions (created_at);
+CREATE INDEX ix_moderation_actions_moderator_id ON moderation_actions (moderator_id);
+
+CREATE TABLE post_reactions (
+	reaction_id INTEGER NOT NULL AUTO_INCREMENT, 
+	user_id INTEGER NOT NULL, 
+	post_id INTEGER NOT NULL, 
+	reaction_type VARCHAR(10) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	CONSTRAINT pk_post_reactions PRIMARY KEY (reaction_id), 
+	CONSTRAINT uq_post_reactions_user_post UNIQUE (user_id, post_id), 
+	CONSTRAINT fk_post_reactions_user_id_users FOREIGN KEY(user_id) REFERENCES users (user_id) ON DELETE CASCADE, 
+	CONSTRAINT fk_post_reactions_post_id_posts FOREIGN KEY(post_id) REFERENCES posts (post_id) ON DELETE CASCADE, 
+	CONSTRAINT ck_post_reactions_reaction_type CHECK (reaction_type IN ('helpful', 'insightful', 'supportive'))
+)
+ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX ix_post_reactions_post_id ON post_reactions (post_id);
+
 CREATE TABLE program_countries (
 	program_id INTEGER NOT NULL, 
 	country_id INTEGER NOT NULL, 
@@ -273,3 +463,41 @@ CREATE TABLE program_countries (
 ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE INDEX ix_program_countries_country_id ON program_countries (country_id);
+
+CREATE TABLE appeals (
+	appeal_id INTEGER NOT NULL AUTO_INCREMENT, 
+	user_id INTEGER NOT NULL, 
+	action_id INTEGER NOT NULL, 
+	message VARCHAR(1000) NOT NULL, 
+	status VARCHAR(10) NOT NULL DEFAULT 'open', 
+	decided_by INTEGER, 
+	decided_at DATETIME, 
+	decision_note VARCHAR(500), 
+	created_at DATETIME NOT NULL, 
+	CONSTRAINT pk_appeals PRIMARY KEY (appeal_id), 
+	CONSTRAINT uq_appeals_one_per_action UNIQUE (user_id, action_id), 
+	CONSTRAINT ck_appeals_decided_has_decider CHECK (status = 'open' OR (decided_by IS NOT NULL AND decided_at IS NOT NULL)), 
+	CONSTRAINT fk_appeals_user_id_users FOREIGN KEY(user_id) REFERENCES users (user_id) ON DELETE CASCADE, 
+	CONSTRAINT fk_appeals_action_id_moderation_actions FOREIGN KEY(action_id) REFERENCES moderation_actions (action_id) ON DELETE CASCADE, 
+	CONSTRAINT ck_appeals_appeal_status CHECK (status IN ('open', 'upheld', 'overturned')), 
+	CONSTRAINT fk_appeals_decided_by_users FOREIGN KEY(decided_by) REFERENCES users (user_id) ON DELETE RESTRICT
+)
+ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX ix_appeals_user_id ON appeals (user_id);
+
+CREATE TABLE comment_reactions (
+	reaction_id INTEGER NOT NULL AUTO_INCREMENT, 
+	user_id INTEGER NOT NULL, 
+	comment_id INTEGER NOT NULL, 
+	reaction_type VARCHAR(10) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	CONSTRAINT pk_comment_reactions PRIMARY KEY (reaction_id), 
+	CONSTRAINT uq_comment_reactions_user_comment UNIQUE (user_id, comment_id), 
+	CONSTRAINT fk_comment_reactions_user_id_users FOREIGN KEY(user_id) REFERENCES users (user_id) ON DELETE CASCADE, 
+	CONSTRAINT fk_comment_reactions_comment_id_comments FOREIGN KEY(comment_id) REFERENCES comments (comment_id) ON DELETE CASCADE, 
+	CONSTRAINT ck_comment_reactions_reaction_type CHECK (reaction_type IN ('helpful', 'insightful', 'supportive'))
+)
+ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX ix_comment_reactions_comment_id ON comment_reactions (comment_id);

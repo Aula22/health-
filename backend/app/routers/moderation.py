@@ -65,7 +65,7 @@ def sanction(body: SanctionIn, user_id: Id, db: Session = Depends(get_db), curre
 @router.get("/appeals")
 def appeals(status: Annotated[Literal["open", "upheld", "overturned"], Query()] = "open",
             db: Session = Depends(get_db), current=Depends(moderator)) -> dict:
-    return {"items": moderation.list_appeals(db, status)}
+    return {"items": moderation.list_appeals(db, status, current.user)}
 
 
 @router.post("/appeals/{appeal_id}/decide")

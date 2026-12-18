@@ -214,8 +214,9 @@ def test_sessions_expire_absolutely_and_when_idle(app, monkeypatch):
     now = clock.utcnow()
     monkeypatch.setattr(clock, "utcnow", lambda: now + dt.timedelta(days=6))
     assert ada.get("/api/auth/me").json()["user"] is not None          # used within 7 days: still fine
-    monkeypatch.setattr(clock, "utcnow", lambda: now + dt.timedelta(days=6) + dt.timedelta(days=8))
-    assert ada.get("/api/auth/me").json()["user"] is None              # unused for 8 days
+    # Unused for 7 days and an hour. This is still inside the 14-day absolute limit, so only the idle limit can end it.
+    monkeypatch.setattr(clock, "utcnow", lambda: now + dt.timedelta(days=6) + dt.timedelta(days=7, hours=1))
+    assert ada.get("/api/auth/me").json()["user"] is None
     ada.login()
     start = clock.utcnow()
     for day in range(1, 14):                                            # a daily visitor stays signed in...

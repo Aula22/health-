@@ -16,9 +16,15 @@ def soup(name):
     return BeautifulSoup((FRONT / name).read_text(encoding="utf-8"), "html.parser")
 
 
-def test_all_eight_pages_exist():
-    assert PAGES == ["about.html", "community.html", "compare.html", "country.html", "explore.html",
-                     "help.html", "index.html", "issues.html"]
+MENU_PAGES = ["about.html", "community.html", "explore.html", "help.html", "index.html", "issues.html"]
+ACCOUNT_PAGES = ["account.html", "forgot.html", "login.html", "register.html", "reset.html", "verify.html"]
+COMMUNITY_PAGES = ["discussion-new.html", "discussion.html"]
+OTHER_PAGES = ["admin.html", "compare.html", "country.html", "guidelines.html", "moderation.html", "privacy.html", "search.html", "terms.html"]
+
+
+def test_all_pages_exist():
+    """The eight pages of the manual, the account and discussion pages (Phase 5), and the pages that explain the rules."""
+    assert PAGES == sorted(MENU_PAGES + ACCOUNT_PAGES + COMMUNITY_PAGES + OTHER_PAGES)
 
 
 def test_brand_and_tagline_are_exact():
@@ -50,9 +56,18 @@ def test_page_basics(name):
 def test_navigation_is_consistent(name):
     nav = soup(name).select_one("nav#primary-nav")
     assert nav["aria-label"] == "Primary"
-    assert [a.get_text(strip=True) for a in nav.select("a")] == NAV_LABELS
+    links = nav.select("a")
+    assert [a.get_text(strip=True) for a in links[:-1]] == NAV_LABELS
+    # The last link is the account link; scripts change its words and address once the session is known.
+    account = links[-1]
+    assert account["id"] == "account-link" and account["href"] in ("login.html", "account.html")
     current = nav.select("a[aria-current=page]")
-    assert len(current) == (0 if name in ("country.html", "compare.html") else 1)  # not in the main menu
+    expected = 1 if name in MENU_PAGES + ACCOUNT_PAGES + COMMUNITY_PAGES else 0
+    assert len(current) == expected
+    if name in ACCOUNT_PAGES:
+        assert current[0] is not None and current[0]["id"] == "account-link"
+    if name in COMMUNITY_PAGES:
+        assert current[0].get_text(strip=True) == "Community"
 
 
 @pytest.mark.parametrize("name", PAGES)
@@ -142,9 +157,10 @@ def test_outdated_term_not_used_as_classification():
 
 
 def test_no_invented_statistics_in_pages():
-    """No percentages or population-style numbers appear anywhere in Phase 1 pages."""
+    """No percentages or population-style numbers appear in any page. The only large numbers allowed are the
+    length limits of the posting form ("10,000 characters"), which are rules of this site and not data."""
     for name in PAGES:
-        text = soup(name).get_text(" ")
+        text = re.sub(r"\b(10,000|1,000) characters", "", soup(name).get_text(" "))
         assert not re.search(r"\d+(\.\d+)?\s?%", text), name
         assert not re.search(r"\b\d{1,3}(,\d{3})+\b", text), name
 

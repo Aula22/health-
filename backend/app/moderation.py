@@ -177,7 +177,7 @@ def set_role(db: Session, admin_user: User, user_id: int, role: str, reason: str
 
 
 # ---------------------------------------------------------------------------------------------- appeals
-def list_appeals(db: Session, status: str = "open") -> list[dict]:
+def list_appeals(db: Session, status: str = "open", viewer: User | None = None) -> list[dict]:
     rows = db.scalars(select(Appeal).where(Appeal.status == status).order_by(Appeal.created_at)).all()
     out = []
     for a in rows:
@@ -186,7 +186,9 @@ def list_appeals(db: Session, status: str = "open") -> list[dict]:
         out.append({"appeal_id": a.appeal_id, "message": a.message, "created_at": a.created_at.isoformat(),
                     "user": {"user_id": user.user_id, "display_name": user.display_name} if user else None,
                     "action": {"action_id": action.action_id, "action": action.action_type, "target_type": action.target_type,
-                               "target_id": action.target_id, "reason": action.reason, "moderator_id": action.moderator_id}})
+                               "target_id": action.target_id, "reason": action.reason},
+                    # Someone else must decide an appeal against your own decision (administrators excepted).
+                    "decided_by_you": viewer is not None and action.moderator_id == viewer.user_id})
     return out
 
 

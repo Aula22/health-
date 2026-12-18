@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from . import charity, clock
 from .config import Settings
 from .errors import ApiError
+from .security import name_key
 from .models import (
     AuditLog, Comment, ContentReport, Appeal, CountryStatistic, Country, Indicator, ListingReport, ModerationAction,
     Organization, OrganizationProgram, Post, PrivacyRequest, Source, SourceDataset, User,
@@ -41,7 +42,8 @@ def user_row(user: User, full: bool = False) -> dict:
 def list_users(db: Session, q: str | None, role: str | None, status: str | None, limit: int, offset: int) -> dict:
     stmt = select(User)
     if q:
-        like = "%" + q.casefold().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        # Names are stored in a form without case, spaces or separators, so the search text gets the same treatment.
+        like = "%" + name_key(q).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         stmt = stmt.where(User.display_name_key.like(like, escape="\\"))
     if role:
         stmt = stmt.where(User.role == role)

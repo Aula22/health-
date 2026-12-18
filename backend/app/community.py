@@ -106,6 +106,7 @@ def render_posts(db: Session, posts: list[Post], viewer: User | None, full: bool
         item["content" if full else "excerpt"] = body if full or body is None else (body[:EXCERPT] + ("…" if len(body) > EXCERPT else ""))
         if staff:
             item["screen_flags"] = p.screen_flags.split(",") if p.screen_flags else []
+            item["author_id"] = p.user_id
         out.append(item)
     return out
 
@@ -139,6 +140,7 @@ def render_comments(db: Session, comments: list[Comment], viewer: User | None) -
         }
         if staff:
             item["screen_flags"] = c.screen_flags.split(",") if c.screen_flags else []
+            item["author_id"] = c.user_id
         out.append(item)
     return out
 

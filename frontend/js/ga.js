@@ -89,6 +89,113 @@
     );
   }
 
+  // ---- Accounts (Phase 5). The session cookie is HttpOnly, so scripts never see it; they hold only the CSRF token.
+  var sessionState = null;
+  var sessionPromise = null;
+
+  // JSON request that carries the CSRF token on changes. Failures become an Error with .status, .code (the API's
+  // stable error code, or 'network'), .flags (screening), .fields, .detailText and .retryAfter.
+  function request(method, path, body, params) {
+    if (method !== 'GET' && !sessionState) {
+      return getSession().then(function () { return request(method, path, body, params); });
+    }
+    var url = config.apiBase + path;
+    if (params) {
+      var query = new URLSearchParams();
+      Object.keys(params).forEach(function (name) {
+        if (params[name] !== '' && params[name] != null) query.set(name, params[name]);
+      });
+      if (query.toString()) url += '?' + query.toString();
+    }
+    var headers = { Accept: 'application/json' };
+    var hasBody = body !== undefined && body !== null;
+    if (hasBody) headers['Content-Type'] = 'application/json';
+    if (method !== 'GET' && sessionState && sessionState.csrf_token) headers['X-CSRF-Token'] = sessionState.csrf_token;
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, config.timeoutMs);
+    return fetch(url, {
+      method: method, headers: headers, credentials: 'same-origin', signal: controller.signal,
+      body: hasBody ? JSON.stringify(body) : undefined
+    }).then(
+      function (res) {
+        clearTimeout(timer);
+        return res.text().then(function (text) {
+          var data = null;
+          try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+          if (res.ok) return data;
+          var detail = data && data.detail && typeof data.detail === 'object' && !Array.isArray(data.detail) ? data.detail : {};
+          var err = new Error('HTTP ' + res.status);
+          err.status = res.status;
+          err.code = detail.code || (res.status === 429 ? 'too_many_requests' : 'generic');
+          err.flags = detail.flags || [];
+          err.fields = detail.fields || [];
+          err.detailText = detail.detail_text || '';
+          err.retryAfter = res.headers.get('Retry-After');
+          throw err;
+        });
+      },
+      function (cause) {
+        clearTimeout(timer);
+        var err = new Error('network');
+        err.status = 0;
+        err.code = 'network';
+        err.flags = [];
+        err.fields = [];
+        err.cause = cause;
+        throw err;
+      }
+    );
+  }
+
+  // Who is signed in. Always resolves: a down API simply looks like "nobody signed in" (reading still works).
+  function getSession(force) {
+    if (sessionPromise && !force) return sessionPromise;
+    sessionPromise = request('GET', '/auth/me').then(
+      function (state) { sessionState = state; return state; },
+      function () { sessionState = { user: null, csrf_token: null, email_enabled: false, unavailable: true }; return sessionState; }
+    );
+    return sessionPromise;
+  }
+
+  function setSession(state) {
+    sessionState = state;
+    sessionPromise = Promise.resolve(state);
+    updateAccountLink();
+  }
+
+  function errorText(err) {
+    var key = 'err.' + (err && err.code ? err.code : 'generic');
+    var text = t(key);
+    return text === key ? t('err.generic') : text;
+  }
+
+  function updateAccountLink() {
+    var link = document.getElementById('account-link');
+    if (!link) return;
+    getSession().then(function (state) {
+      if (state.user) {
+        link.textContent = t('nav.account', { name: state.user.display_name });
+        link.setAttribute('href', 'account.html');
+      } else {
+        link.textContent = t('nav.signin');
+        link.setAttribute('href', 'login.html');
+      }
+    });
+  }
+
+  // The address the person was heading for before signing in. Only plain pages of this site are accepted.
+  function safeNext(value, fallback) {
+    return typeof value === 'string' && /^[a-z0-9-]+\.html(\?[A-Za-z0-9=&_.-]*)?$/.test(value) ? value : fallback;
+  }
+
+  function formatDate(iso) {
+    try {
+      return new Intl.DateTimeFormat(config.locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(iso + 'Z')) + ' UTC';
+    } catch (e) {
+      return String(iso);
+    }
+  }
+
   // 1234.5 -> "1,234.5" in the page's locale, always with exactly `decimals` decimals.
   function formatNumber(value, decimals) {
     var d = Math.max(0, Math.min(6, decimals | 0));
@@ -166,10 +273,12 @@
   var ready = loadStrings().then(function () {
     applyTranslations();
     initNav();
+    updateAccountLink();
   });
 
   window.GA = {
-    config: config, t: t, apiGet: apiGet, apiPost: apiPost, el: el, showError: showError, ready: ready,
+    config: config, t: t, apiGet: apiGet, apiPost: apiPost, request: request, getSession: getSession, setSession: setSession,
+    errorText: errorText, safeNext: safeNext, formatDate: formatDate, el: el, showError: showError, ready: ready,
     formatNumber: formatNumber, formatValue: formatValue, safeUrl: safeUrl, scrollTable: scrollTable
   };
 })();

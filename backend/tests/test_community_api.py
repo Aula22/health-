@@ -42,6 +42,22 @@ def test_no_email_address_ever_appears_in_a_public_payload(people, visitor):
         assert "@example.org" not in text and "ada.reader" not in text.lower() and "email" not in text.lower(), path
 
 
+def test_only_staff_see_author_ids_and_screening_flags(people, visitor):
+    """Moderators need the author's id to act on a person from the queue; nobody else may learn which account wrote what."""
+    ada, bob = people("Ada Reader"), people("Bob Reader")
+    mod = people("Kind Reviewer", role="moderator")
+    post_id = ada.new_post().json()["post"]["id"]
+    comment(bob, post_id)
+    for who in (visitor, ada, bob):
+        for path in ("/api/community/posts", f"/api/community/posts/{post_id}"):
+            text = who.get(path).text
+            assert "author_id" not in text and "screen_flags" not in text, path
+    detail = mod.get(f"/api/community/posts/{post_id}").json()
+    assert isinstance(detail["post"]["author_id"], int) and isinstance(detail["comments"][0]["author_id"], int)
+    assert detail["post"]["author_id"] != detail["comments"][0]["author_id"]
+    assert "author_id" in mod.get("/api/community/posts").json()["items"][0]
+
+
 def test_listing_excerpt_is_short_and_detail_is_full(people, visitor):
     ada = people("Ada Reader")
     long_text = " ".join(f"Sentence number {n} describes how programme {n} funds clean water." for n in range(40))

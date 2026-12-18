@@ -42,6 +42,25 @@ def test_only_administrators_reach_the_dashboard(staff, visitor):
     assert staff.boss.get("/api/admin/health").status_code == 200
 
 
+def test_staff_who_are_suspended_or_banned_lose_access_until_it_ends(staff, engine):
+    """The role stays on the account, but a suspended or banned administrator or moderator can do nothing with it."""
+    for status in ("suspended", "banned"):
+        with Session(engine) as s:
+            for user in s.query(models.User).filter(models.User.role.in_(("admin", "moderator"))):
+                user.status = status
+                user.restricted_until = clock.utcnow() + dt.timedelta(days=10) if status == "suspended" else None
+            s.commit()
+        assert staff.boss.get("/api/admin/health").status_code == 403, status
+        assert staff.mod.get("/api/moderation/queue").status_code == 403, status
+        assert staff.boss.get("/api/moderation/queue").status_code == 403, status
+    with Session(engine) as s:   # a suspension that has run out gives the access back
+        for user in s.query(models.User).filter(models.User.role.in_(("admin", "moderator"))):
+            user.status, user.restricted_until = "suspended", clock.utcnow() - dt.timedelta(minutes=1)
+        s.commit()
+    assert staff.boss.get("/api/admin/health").status_code == 200
+    assert staff.mod.get("/api/moderation/queue").status_code == 200
+
+
 def test_admin_changes_need_csrf_and_a_same_site_origin(staff):
     saved, staff.boss.csrf = staff.boss.csrf, None
     assert code(staff.boss.post("/api/admin/users/1/role", {"role": "user", "reason": "Because."})) == "csrf_failed"
@@ -66,6 +85,9 @@ def test_user_list_masks_emails_and_detail_logs_the_view(staff, engine):
     assert all("@example.org" in u["email"] and u["email"].count("*") >= 2 for u in listing["items"])
     assert "ada.reader" not in str(listing)
     assert [u["display_name"] for u in staff.boss.get("/api/admin/users?q=ada").json()["items"]] == ["Ada Reader"]
+    # Names are matched without case, spaces or separators, so the full name as typed finds the person too.
+    for typed in ("Ada Reader", "ada-reader", "ADA_READER", "a r"):
+        assert [u["display_name"] for u in staff.boss.get("/api/admin/users", params={"q": typed}).json()["items"]] == ["Ada Reader"], typed
     assert [u["role"] for u in staff.boss.get("/api/admin/users?role=moderator").json()["items"]] == ["moderator"]
     assert staff.boss.get("/api/admin/users?status=banned").json()["total"] == 0
     assert len(staff.boss.get("/api/admin/users?limit=2").json()["items"]) == 2

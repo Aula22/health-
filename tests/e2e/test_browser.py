@@ -124,17 +124,20 @@ def test_about_lists_only_approved_sources(page, base_url):
     assert "noopener" in link.get_attribute("rel")
 
 
-def test_section_pages_are_honest_about_being_in_development(page, base_url):
-    for path in ("issues.html", "community.html"):
+def test_no_menu_page_is_a_placeholder_any_more(page, base_url):
+    """Every section of the menu is built (Phases 1-5 and Global Issues). None says "In development"."""
+    for path in PAGES:
         page.goto(f"{base_url}/{path}")
-        expect(page.get_by_text("In development")).to_be_visible()
-        assert page.locator("form").count() == 0  # no non-functional forms
+        expect(page.get_by_role("heading", level=1).first).to_be_visible()
+        expect(page.get_by_text("In development")).to_have_count(0)
 
 
 def test_desktop_navigation_visible_without_menu_button(page, base_url):
     page.goto(base_url + "/")
     expect(page.locator(".nav-toggle")).to_be_hidden()
-    expect(page.get_by_role("navigation", name="Primary").get_by_role("link")).to_have_count(6)
+    # Six sections and the account link ("Sign in" until someone is signed in).
+    expect(page.get_by_role("navigation", name="Primary").get_by_role("link")).to_have_count(7)
+    expect(page.locator("#account-link")).to_have_text("Sign in")
     page.get_by_role("navigation", name="Primary").get_by_role("link", name="Explore Countries").click()
     expect(page).to_have_url(re.compile(r"explore\.html"))
     expect(page.locator("a[aria-current=page]")).to_have_text("Explore Countries")

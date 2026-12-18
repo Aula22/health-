@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your account – Global Awareness</title>
+<meta name="description" content="Manage your account, data and moderation notices.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/boot.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to main content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="14"/><ellipse cx="16" cy="16" rx="6" ry="14"/><path d="M2 16h28"/></svg>
+      <span data-i18n="site.name">Global Awareness</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" data-i18n="nav.menu">Menu</button>
+    <nav id="primary-nav" class="primary-nav" aria-label="Primary" data-i18n-aria-label="nav.label">
+      <ul>
+        <li><a href="index.html" data-i18n="nav.home">Home</a></li>
+        <li><a href="explore.html" data-i18n="nav.explore">Explore Countries</a></li>
+        <li><a href="issues.html" data-i18n="nav.issues">Global Issues</a></li>
+        <li><a href="help.html" data-i18n="nav.help">Ways to Help</a></li>
+        <li><a href="community.html" data-i18n="nav.community">Community</a></li>
+        <li><a href="about.html" data-i18n="nav.about">About</a></li>
+        <li class="nav-account"><a id="account-link" href="login.html" aria-current="page" data-i18n="nav.signin">Sign in</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="page-head"><div class="wrap">
+    <h1 data-i18n="account.title">Your account</h1>
+    <p data-i18n="account.lede">Everything the site knows about you is on this page. You can change it, download it or delete it.</p>
+  </div></div>
+  <div class="wrap section">
+    <p id="account-needsignin" class="alert" hidden><span data-i18n="account.needsignin">Please sign in to see your account.</span> <a href="login.html" data-i18n="common.signin_link">Sign in</a></p>
+    <div id="account-content" class="stack" hidden>
+      <section class="card" aria-labelledby="acc-overview">
+        <h2 id="acc-overview" data-i18n="account.overview">Overview</h2>
+        <dl class="facts">
+          <dt data-i18n="account.name">Display name</dt><dd id="acc-name"></dd>
+          <dt data-i18n="account.email">Email address</dt><dd><span id="acc-email"></span> <span id="acc-email-state" class="badge"></span></dd>
+          <dt data-i18n="account.role">Role</dt><dd id="acc-role"></dd>
+          <dt data-i18n="account.status">Status</dt><dd id="acc-status"></dd>
+          <dt id="acc-until-label" data-i18n="account.restricted_until" hidden>Restricted until</dt><dd id="acc-until" hidden></dd>
+          <dt data-i18n="account.joined">Joined</dt><dd id="acc-joined"></dd>
+        </dl>
+        <p id="acc-resend-row" hidden><button type="button" class="btn" id="acc-resend" data-i18n="account.resend">Send the confirmation email again</button></p>
+        <p id="acc-resend-status" class="status-line" role="status"></p>
+      </section>
+      <section class="card" id="acc-staff" aria-labelledby="acc-staff-title" hidden>
+        <h2 id="acc-staff-title" data-i18n="account.staff.title">Review tools</h2>
+        <p id="acc-staff-mod" hidden><a href="moderation.html" data-i18n="account.staff.moderation">Open the moderation queue</a></p>
+        <p id="acc-staff-admin" hidden><a href="admin.html" data-i18n="account.staff.admin">Open the administrator dashboard</a></p>
+      </section>
+      <section class="card" aria-labelledby="acc-notices-title">
+        <h2 id="acc-notices-title" data-i18n="account.notices.title">Moderation decisions about you</h2>
+        <div id="acc-notices" aria-live="polite"></div>
+      </section>
+      <section class="card" aria-labelledby="acc-name-title">
+        <h2 id="acc-name-title" data-i18n="account.name.title">Change display name</h2>
+        <form id="name-form" class="form-card" novalidate>
+    <div class="alert form-alert" id="name-form-alert" role="alert" tabindex="-1" hidden></div>
+    <div class="field">
+      <label for="name-new" data-i18n="account.name.new">New display name</label>
+      <input id="name-new" name="display_name" type="text" maxlength="30" required autocomplete="nickname">
+      <p class="field-error" id="name-new-error" hidden></p>
+    </div>
+          <button type="submit" class="btn btn-primary" data-i18n="account.name.submit">Change display name</button>
+        </form>
+      </section>
+      <section class="card" aria-labelledby="acc-password-title">
+        <h2 id="acc-password-title" data-i18n="account.password.title">Change password</h2>
+        <form id="password-form" class="form-card" novalidate>
+    <div class="alert form-alert" id="password-form-alert" role="alert" tabindex="-1" hidden></div>
+    <div class="field">
+      <label for="pw-current" data-i18n="account.password.current">Current password</label>
+      <input id="pw-current" name="current_password" type="password" autocomplete="current-password" maxlength="256" required>
+      <p class="field-error" id="pw-current-error" hidden></p>
+    </div>
+    <div class="field">
+      <label for="pw-new" data-i18n="account.password.new">New password</label>
+      <input id="pw-new" name="new_password" type="password" aria-describedby="pw-new-hint" autocomplete="new-password" maxlength="128" required>
+      <p class="hint" id="pw-new-hint" data-i18n="auth.register.password.hint">At least 10 characters. A few random words make a good password. Common passwords are refused.</p>
+      <p class="field-error" id="pw-new-error" hidden></p>
+    </div>
+          <button type="submit" class="btn btn-primary" data-i18n="account.password.submit">Change password</button>
+        </form>
+      </section>
+      <section class="card" aria-labelledby="acc-email-title">
+        <h2 id="acc-email-title" data-i18n="account.email.title">Change email address</h2>
+        <form id="email-form" class="form-card" novalidate>
+    <div class="alert form-alert" id="email-form-alert" role="alert" tabindex="-1" hidden></div>
+    <div class="field">
+      <label for="em-new" data-i18n="account.email.new">New email address</label>
+      <input id="em-new" name="new_email" type="email" autocomplete="email" maxlength="254" required>
+      <p class="field-error" id="em-new-error" hidden></p>
+    </div>
+    <div class="field">
+      <label for="em-password" data-i18n="account.password.current">Current password</label>
+      <input id="em-password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+      <p class="field-error" id="em-password-error" hidden></p>
+    </div>
+          <button type="submit" class="btn btn-primary" data-i18n="account.email.submit">Change email address</button>
+        </form>
+      </section>
+      <section class="card" aria-labelledby="acc-data-title">
+        <h2 id="acc-data-title" data-i18n="account.data.title">Your data</h2>
+        <p data-i18n="account.data.text">You can download everything the site holds about you as a file. It does not include your password (only a one-way hash is kept).</p>
+        <p><a class="btn" id="acc-export" download="global-awareness-my-data.json" data-i18n="account.data.download">Download my data</a></p>
+        <p>
+          <button type="button" class="btn" id="acc-signout" data-i18n="account.signout">Sign out</button>
+          <button type="button" class="btn" id="acc-signout-all" data-i18n="account.signout.all">Sign out on every device</button>
+        </p>
+      </section>
+      <section class="card" aria-labelledby="acc-delete-title">
+        <h2 id="acc-delete-title" data-i18n="account.delete.title">Delete your account</h2>
+        <p data-i18n="account.delete.text">This erases your email address, password and display name and signs you out everywhere. It cannot be undone. Your posts stay but show “Deleted user”, unless you also remove them.</p>
+        <form id="delete-form" class="form-card" novalidate>
+    <div class="alert form-alert" id="delete-form-alert" role="alert" tabindex="-1" hidden></div>
+    <div class="field">
+      <label for="del-password" data-i18n="account.delete.password">Your password, to confirm</label>
+      <input id="del-password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+      <p class="field-error" id="del-password-error" hidden></p>
+    </div>
+          <div class="field field-check"><label for="del-content"><input id="del-content" name="delete_content" type="checkbox"> <span data-i18n="account.delete.content">Also remove my posts and comments</span></label></div>
+          <button type="submit" class="btn btn-danger" data-i18n="account.delete.submit">Delete my account</button>
+        </form>
+      </section>
+    </div>
+    <p id="account-status" class="status-line" role="status"></p>
+    <noscript><p class="alert" data-i18n="common.noscript">This page needs JavaScript to work. Without it you can still read the site's other written pages.</p></noscript>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p class="footer-tagline" data-i18n="site.tagline">Global Awareness towards causes that matter</p>
+    <p data-i18n="footer.disclaimer">Global Awareness shares public information about health and living conditions. It does not provide medical advice, diagnosis or treatment.</p>
+    <p><a href="search.html" data-i18n="footer.search">Search the site</a></p>
+    <p><a href="about.html#sources" data-i18n="footer.sources">How we choose sources</a></p>
+    <p><a href="about.html#credit" data-i18n="footer.credit">Licences and credit</a></p>
+    <p class="footer-legal"><a href="privacy.html" data-i18n="footer.privacy">Privacy policy</a> · <a href="terms.html" data-i18n="footer.terms">Terms of use</a> · <a href="guidelines.html" data-i18n="footer.guidelines">Community guidelines</a></p>
+  </div>
+</footer>
+
+<script src="js/ga.js" defer></script>
+<script src="js/forms.js" defer></script>
+<script src="js/pages/account.js" defer></script>
+</body>
+</html>

@@ -7,7 +7,7 @@ Source of truth for requirements: the **MedAccess Project Manual** (the project'
 
 ```
  Browser (HTML / CSS / vanilla JS, globe.gl from Phase 2, a small SVG chart script from Phase 3)
-    │  HTTPS, JSON, GET only so far
+    │  HTTPS, JSON (reads are open; writes need a signed-in person, see section 3d)
     ▼
  FastAPI application  ──►  SQLAlchemy ORM  ──►  MySQL 8 (SQLite for quick local development)
    /api/health               (parameterised SQL only)
@@ -31,7 +31,7 @@ Source of truth for requirements: the **MedAccess Project Manual** (the project'
 
 **Why the frontend and backend are separate.** The manual asks for the frontend on a static host and the backend on a secure host. For local development FastAPI also serves the frontend so one command starts everything. In production set `GA_SERVE_FRONTEND=false`, host `frontend/` statically, set `window.GA_CONFIG = {apiBase: "https://api.example"}` in a small config script, and list the frontend origin in `GA_CORS_ORIGINS`.
 
-**Security built in at Phase 1.** Read-only API: any method other than GET returns 405, with one deliberate exception added in Phase 4, the anonymous report endpoint `POST /api/organizations/{slug}/reports` (see section 3c). Strict Content-Security-Policy (no inline scripts or styles, so none exist), `X-Frame-Options: DENY`, `nosniff`, referrer and permissions policies, HSTS in production. API documentation endpoints are disabled in production. Database errors return a generic message, never connection details. Secrets come only from `GA_*` environment variables; `.env` is git-ignored. All page text inserted by JavaScript uses `textContent`, never `innerHTML`.
+**Security built in at Phase 1.** The public data API is read-only: any method other than GET returns 405 on those routes. Two kinds of write exist: the anonymous listing-report endpoint added in Phase 4 (section 3c) and the account, community, moderation and administrator endpoints added in Phase 5 (section 3d), which need a signed-in person, a CSRF token and a same-site origin. Strict Content-Security-Policy (no inline scripts or styles, so none exist), `X-Frame-Options: DENY`, `nosniff`, referrer and permissions policies, HSTS in production. API documentation endpoints are disabled in production. Database errors return a generic message, never connection details. Secrets come only from `GA_*` environment variables; `.env` is git-ignored. All page text inserted by JavaScript uses `textContent`, never `innerHTML`.
 
 ## 2. Database design
 
@@ -62,8 +62,8 @@ Source of truth for requirements: the **MedAccess Project Manual** (the project'
 
 ### Planned tables (designed now, created in the phase that uses them)
 - **Phase 4 (implemented, see section 3c):** `organizations`, `organization_programs`, `program_countries`, `organization_checks` (the manual's verification records; one append-only row per check, with outcome, date, reviewer and evidence URL), `listing_reports`, `audit_log`.
-- **Phase 5:** `users` (id, email, password hash, display name, status, created date; nothing else), `roles`, `posts`, `comments` (self-referencing parent for replies), `reports`, `moderation_actions`, `admin_audit_log`.
-- Charity and community tables are not created early, so nothing untested ships.
+- **Phase 5 (implemented, see section 3d):** `users` (the manual's minimum plus role, status and tombstone fields), `sessions`, `email_tokens`, `posts`, `comments` (self-referencing parent), `post_reactions` and `comment_reactions` (two tables instead of one with an either-or column, because MySQL forbids the CHECK that would enforce "exactly one target" on columns with delete rules), `content_reports`, `moderation_actions`, `appeals`, `privacy_requests`. Roles are a column with a CHECK rather than a table, because there are exactly three and they are fixed in code. Administrator actions use the existing `audit_log`.
+- Tables are not created before the phase that uses them, so nothing untested ships.
 
 ### Deliberate differences from the manual's table list
 | Manual | This design | Reason |
@@ -121,6 +121,22 @@ Full rules, labels, JSON import format and admin commands are in `docs/CHARITY_D
 
 **Honesty about content.** The directory starts empty. The two organizations in `data/organizations/listings.json` were read from their own official pages and are labelled "Official website identified"; none is verified and nobody has reviewed them yet. Test fixtures (invented organizations named "TEST FIXTURE …" on `example.org`) exist only inside the test suites and are never loaded into a real database.
 
+## 3d. Phase 5: accounts, community and moderation
+
+The full reference is `docs/COMMUNITY.md`. In short:
+
+**Backend.** `accounts.py` (sign-up, sessions, tokens, changes, deletion, export), `security.py` (Argon2id, password policy, names, tokens), `deps.py` (who is signed in, CSRF, origin, roles, rate limits), `community.py` (posts, comments, reactions, reports), `screening.py` (the automatic first look), `moderation.py` (decisions, sanctions, appeals, roles), `admin.py` (overview, users, privacy requests, audit, data review, health), `mailer.py` (optional SMTP), and routers `auth`, `community`, `moderation`, `admin`, `privacy`.
+
+**Sessions, not tokens in the page.** The browser holds one `HttpOnly`, `SameSite=Lax` cookie; the server stores only its SHA-256. Page scripts never see it and never keep anything in browser storage (a static test enforces this). The CSRF token comes from `GET /api/auth/me`, lives in a variable and is sent as a header. `Origin` is checked on every change, and responses from account and community routes carry `Cache-Control: no-store`.
+
+**Frontend.** Thirteen new pages and a rebuilt community page, generated by `tools/build_pages.py` (accounts, community list, discussion, new discussion, moderation, administrator dashboard, privacy, terms, guidelines). `forms.js` holds the shared form helpers (field errors that screen readers announce, busy buttons, links inside sentences); `ga.js` gained `request`, `getSession` and `safeNext`. All user text is placed with `textContent`; links in posts are not clickable; a hostile post is displayed as text (browser test). The pages hide controls a person cannot use, but the server decides: staff and administrator endpoints answer 403 to everyone else (browser and API tests).
+
+**Pages and the stored session.** Sign-in state is asked from the server on each page; an unreachable server means "not signed in" and the rest of the site works.
+
+**Single origin.** Cookie sign-in needs the pages and the API on one site name. The development server does this; for production see section 7 of `docs/COMMUNITY.md` and the Phase 7 deployment notes.
+
+**Honesty.** The automatic screening is a small rule set that catches a few clear patterns, not a hate-speech detector (there is no slur list, deliberately). There are no moderators yet. Mail has been tested only against a local test SMTP server. `privacy.html` and `terms.html` describe what the software does and have not been reviewed by a lawyer.
+
 ## 4. Internationalization
 All interface text is in `frontend/locales/en.json`. Pages ship with the English text already in the HTML (works without JavaScript); `ga.js` loads the locale file and swaps text by `data-i18n` key, so a second language is a new JSON file plus `GA_CONFIG.locale`. Country names are stored in the database separately from interface text. Medical and humanitarian content is not machine-translated.
 
@@ -133,6 +149,7 @@ All interface text is in `frontend/locales/en.json`. Pages ship with the English
 - **Loader:** a simulated World Bank API (invented, labelled numbers) served over real HTTP: retries, rate limiting, rejected series codes, silent gaps, malformed values, aggregates, idempotence, early stop, approved-source rule; plus deliberate-breakage ("mutation") checks that each break one rule in `worldbank.py` and must be caught.
 - **Profile and comparison API:** provenance on every figure, latest-per-year, conflicts, old data, change over time, caveats, validation errors; mutation checks as above.
 - **Charity directory:** about 160 database and API tests on SQLite and MariaDB (constraints, verification rules, downgrade on change, suspended listings, filters, report limits and honeypot, CORS), the CLI, and a test that checks the committed real listings for form (https, own-domain donation links, real countries, no verification claims); 29 browser tests (filters, URL sharing, report flow against a real server, hostile data, phone layout, country page section). Mutation checks break one rule at a time and must be caught.
+- **Accounts and community:** about 350 backend tests (sign-up, passwords, sessions and their limits, lockout, CSRF and origin checks, e-mail against a real local SMTP server, every screening rule and false-positive guards, posting, comments, reactions, reports and automatic holds, moderation permissions and appeals, role changes, administrator API, deletion and export, raw-SQL database constraints, the staff command-line tool) on SQLite and MariaDB; static checks that every server code, rule, role, status and action has text and that every element a page script needs exists; 34 browser tests of the real pages against a real server and database (see `docs/COMMUNITY.md` section 8); and `tools/mutation_check.py`, which breaks one security or moderation rule at a time in a throw-away copy and requires the tests to notice.
 - **Chart axes:** the real `chart.js` arithmetic run in Node.
 - **Browser (Chromium):** full user journeys, mobile menu, keyboard-only use, no horizontal scroll at 320 px, 44 px touch targets, JavaScript-disabled fallback, 200% text size, API failure and retry, no console or CSP errors on any page. Phase 2 adds: clicking and dragging the globe, finder and keyboard controls, no-WebGL, script-failure, data-saver and reduced-motion fallbacks, the intro's focus trap, Esc, skip, replay, show-once, hostile photo data, broken images, blocked storage, 320 px phones, and the CSP hash check. Photo data in these tests is labelled test fixtures served by route mocks.
 
@@ -141,7 +158,7 @@ All interface text is in `frontend/locales/en.json`. Pages ship with the English
 2. **Interactive globe and opening intro (done).** Globe, country selection, non-globe navigation, intro, photo pipeline. Photographs themselves still need to be fetched and reviewed by a person (see `docs/MEDIA_POLICY.md`).
 3. **Country profiles (this release, built and tested; real data still to load).** Loader, profile and comparison API, profile page, charts with text alternatives, comparison page. Real World Bank figures are not loaded yet because the API host is blocked in the development sandbox (see `docs/DATA_SOURCES.md`).
 4. **Charity directory (built and tested; two unverified listings loaded).** Verification checks, public reports and admin commands are in place; no listing has been reviewed by a person yet.
-5. **Community** with accounts and moderation.
+5. **Community with accounts and moderation (built and tested).** Backend, sixteen pages, administrator dashboard, privacy, terms and guidelines pages. Needs people (moderators) and a legal review before it is opened to the public; see `docs/COMMUNITY.md` section 7.
 6. **Security and accessibility** audit (screen-reader testing, penetration review).
 7. **Deployment.**
 
