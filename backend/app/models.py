@@ -1,8 +1,8 @@
 """Database tables.
 
 Phase 1-3: countries, source registry, statistics, media. Phase 4: the charity directory (organizations,
-programs, verification checks, public reports) and the audit log. Community tables are designed in
-docs/ARCHITECTURE.md and are created in Phase 5, so nothing untested ships early.
+programs, verification checks, public reports) and the audit log. Phase 5: optional accounts and the public
+community (users, sessions, posts, comments, reactions, reports, moderation actions, appeals, privacy requests).
 """
 from __future__ import annotations
 
@@ -28,7 +28,12 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from . import clock
 from .database import Base
+
+
+def _utcnow() -> dt.datetime:
+    return clock.utcnow()  # looked up at call time, so tests can set the clock
 
 
 def _enum(name: str, *values: str) -> Enum:
@@ -471,3 +476,243 @@ class AuditLog(Base):
     target_id: Mapped[int | None] = mapped_column(Integer)
     detail: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=_now, nullable=False)
+
+
+# ---------------------------------------------------------------------------------------- Phase 5: community
+USER_ROLES = ("user", "moderator", "admin")
+USER_STATUSES = ("active", "suspended", "banned", "deleted")
+POST_CATEGORIES = (
+    "global_healthcare",
+    "country_discussions",
+    "education_child_welfare",
+    "humanitarian_initiatives",
+    "research_resources",
+    "questions",
+    "ideas_for_change",
+)
+MODERATION_STATUSES = ("published", "held", "hidden", "removed", "deleted_by_author")
+REACTION_TYPES = ("helpful", "insightful", "supportive")
+CONTENT_REPORT_REASONS = (
+    "hate_or_harassment",
+    "threat_or_violence",
+    "misinformation",
+    "spam_or_fraud",
+    "privacy_or_doxxing",
+    "off_topic",
+    "other",
+)
+CONTENT_REPORT_STATUSES = ("open", "upheld", "dismissed")
+CONTENT_TYPES = ("post", "comment")
+MOD_TARGET_TYPES = ("post", "comment", "user")
+MOD_ACTION_TYPES = (
+    "approve", "hide", "remove", "restore", "warn", "suspend", "unsuspend", "ban", "unban", "role_change",
+)
+APPEAL_STATUSES = ("open", "upheld", "overturned")
+PRIVACY_REQUEST_KINDS = ("delete_data", "access_data", "correct_data", "other")
+PRIVACY_REQUEST_STATUSES = ("new", "in_progress", "done", "declined")
+TOKEN_PURPOSES = ("verify_email", "reset_password")
+
+
+class User(Base):
+    """An optional community account. Holds as little as possible: no real name, address or ID.
+
+    After deletion the row stays as an empty tombstone (no email, no password, a neutral display name) so that
+    moderation records and any content the person chose to leave keep pointing at "Deleted user".
+    """
+
+    __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(
+            "(status = 'deleted' AND email IS NULL AND password_hash IS NULL) "
+            "OR (status <> 'deleted' AND email IS NOT NULL AND password_hash IS NOT NULL)",
+            name="deleted_means_no_personal_data",
+        ),
+        CheckConstraint("status <> 'deleted' OR deleted_at IS NOT NULL", name="deleted_has_date"),
+    )
+
+    user_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    email: Mapped[str | None] = mapped_column(String(254), unique=True)  # never shown to anyone but its owner
+    email_verified_at: Mapped[dt.datetime | None] = mapped_column(DateTime)
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    display_name: Mapped[str] = mapped_column(String(30), nullable=False)
+    display_name_key: Mapped[str] = mapped_column(String(30), nullable=False, unique=True)  # folded, for uniqueness
+    role: Mapped[str] = mapped_column(_enum("user_role", *USER_ROLES), nullable=False, server_default="user")
+    status: Mapped[str] = mapped_column(_enum("user_status", *USER_STATUSES), nullable=False, server_default="active")
+    restricted_until: Mapped[dt.datetime | None] = mapped_column(DateTime)  # end of a temporary suspension
+    failed_logins: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="0")
+    locked_until: Mapped[dt.datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+    deleted_at: Mapped[dt.datetime | None] = mapped_column(DateTime)
+
+
+class UserSession(Base):
+    """A signed-in browser. Only a SHA-256 of the cookie value is stored, so a database leak cannot be replayed."""
+
+    __tablename__ = "sessions"
+
+    session_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False, index=True)
+    csrf_token: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+    last_seen_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+    expires_at: Mapped[dt.datetime] = mapped_column(DateTime, nullable=False)
+
+
+class EmailToken(Base):
+    """One-time link for verifying an address or resetting a password (SHA-256 stored; single use; short life)."""
+
+    __tablename__ = "email_tokens"
+
+    token_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False, index=True)
+    purpose: Mapped[str] = mapped_column(_enum("token_purpose", *TOKEN_PURPOSES), nullable=False)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+    expires_at: Mapped[dt.datetime] = mapped_column(DateTime, nullable=False)
+    used_at: Mapped[dt.datetime | None] = mapped_column(DateTime)
+
+
+class Post(Base):
+    __tablename__ = "posts"
+
+    post_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.user_id", ondelete="SET NULL"), index=True)
+    title: Mapped[str] = mapped_column(String(150), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    category: Mapped[str] = mapped_column(_enum("post_category", *POST_CATEGORIES), nullable=False, index=True)
+    country_id: Mapped[int | None] = mapped_column(ForeignKey("countries.country_id", ondelete="SET NULL"), index=True)
+    moderation_status: Mapped[str] = mapped_column(
+        _enum("moderation_status", *MODERATION_STATUSES), nullable=False, server_default="published", index=True
+    )
+    screen_flags: Mapped[str | None] = mapped_column(String(200))  # which automatic rules fired (moderators only)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_utcnow, nullable=False, index=True)
+    updated_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+    edited_at: Mapped[dt.datetime | None] = mapped_column(DateTime)
+
+
+class Comment(Base):
+    __tablename__ = "comments"
+
+    comment_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    post_id: Mapped[int] = mapped_column(ForeignKey("posts.post_id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.user_id", ondelete="SET NULL"), index=True)
+    parent_comment_id: Mapped[int | None] = mapped_column(ForeignKey("comments.comment_id", ondelete="CASCADE"), index=True)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    moderation_status: Mapped[str] = mapped_column(
+        _enum("moderation_status", *MODERATION_STATUSES), nullable=False, server_default="published", index=True
+    )
+    screen_flags: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+    updated_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+    edited_at: Mapped[dt.datetime | None] = mapped_column(DateTime)
+
+
+class PostReaction(Base):
+    """One reaction per person per post (it can be changed or taken back)."""
+
+    __tablename__ = "post_reactions"
+    __table_args__ = (UniqueConstraint("user_id", "post_id", name="uq_post_reactions_user_post"),)
+
+    reaction_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False)
+    post_id: Mapped[int] = mapped_column(ForeignKey("posts.post_id", ondelete="CASCADE"), nullable=False, index=True)
+    reaction_type: Mapped[str] = mapped_column(_enum("reaction_type", *REACTION_TYPES), nullable=False)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+
+
+class CommentReaction(Base):
+    """One reaction per person per comment. A separate table (rather than one table with 'post or comment') because
+    MySQL forbids the CHECK that would be needed to keep exactly one target on columns with cascading foreign keys."""
+
+    __tablename__ = "comment_reactions"
+    __table_args__ = (UniqueConstraint("user_id", "comment_id", name="uq_comment_reactions_user_comment"),)
+
+    reaction_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False)
+    comment_id: Mapped[int] = mapped_column(ForeignKey("comments.comment_id", ondelete="CASCADE"), nullable=False, index=True)
+    reaction_type: Mapped[str] = mapped_column(_enum("reaction_type", *REACTION_TYPES), nullable=False)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+
+
+class ContentReport(Base):
+    """A signed-in person's report of a post or comment (the manual's `reports` table)."""
+
+    __tablename__ = "content_reports"
+    __table_args__ = (
+        UniqueConstraint("reporter_user_id", "content_type", "content_id", name="uq_content_reports_once_per_person"),
+        CheckConstraint(
+            "status = 'open' OR (handled_by IS NOT NULL AND handled_at IS NOT NULL)", name="closed_has_handler"
+        ),
+    )
+
+    report_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    reporter_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.user_id", ondelete="SET NULL"))
+    content_type: Mapped[str] = mapped_column(_enum("content_type", *CONTENT_TYPES), nullable=False)
+    content_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    report_reason: Mapped[str] = mapped_column(_enum("content_report_reason", *CONTENT_REPORT_REASONS), nullable=False)
+    details: Mapped[str | None] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(
+        _enum("content_report_status", *CONTENT_REPORT_STATUSES), nullable=False, server_default="open", index=True
+    )
+    # RESTRICT, not SET NULL: MySQL and MariaDB refuse a CHECK on a column that has a referential action. Accounts are
+    # never hard-deleted (they become empty tombstones), so a decision always keeps pointing at a real row.
+    handled_by: Mapped[int | None] = mapped_column(ForeignKey("users.user_id", ondelete="RESTRICT"))
+    handled_at: Mapped[dt.datetime | None] = mapped_column(DateTime)
+    resolution_note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+
+
+class ModerationAction(Base):
+    """The moderation audit trail: who did what to which post, comment or account, and why."""
+
+    __tablename__ = "moderation_actions"
+
+    action_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    moderator_id: Mapped[int | None] = mapped_column(ForeignKey("users.user_id", ondelete="SET NULL"), index=True)
+    target_type: Mapped[str] = mapped_column(_enum("mod_target_type", *MOD_TARGET_TYPES), nullable=False)
+    target_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    affected_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.user_id", ondelete="SET NULL"), index=True)
+    action_type: Mapped[str] = mapped_column(_enum("mod_action_type", *MOD_ACTION_TYPES), nullable=False)
+    reason: Mapped[str] = mapped_column(String(500), nullable=False)
+    report_id: Mapped[int | None] = mapped_column(ForeignKey("content_reports.report_id", ondelete="SET NULL"))
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_utcnow, nullable=False, index=True)
+
+
+class Appeal(Base):
+    """A person's request to have a moderation decision about them looked at again."""
+
+    __tablename__ = "appeals"
+    __table_args__ = (
+        UniqueConstraint("user_id", "action_id", name="uq_appeals_one_per_action"),
+        CheckConstraint(
+            "status = 'open' OR (decided_by IS NOT NULL AND decided_at IS NOT NULL)", name="decided_has_decider"
+        ),
+    )
+
+    appeal_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False, index=True)
+    action_id: Mapped[int] = mapped_column(ForeignKey("moderation_actions.action_id", ondelete="CASCADE"), nullable=False)
+    message: Mapped[str] = mapped_column(String(1000), nullable=False)
+    status: Mapped[str] = mapped_column(_enum("appeal_status", *APPEAL_STATUSES), nullable=False, server_default="open")
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey("users.user_id", ondelete="RESTRICT"))  # see ContentReport.handled_by
+    decided_at: Mapped[dt.datetime | None] = mapped_column(DateTime)
+    decision_note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)
+
+
+class PrivacyRequest(Base):
+    """A request to delete, see or correct personal data, for people who cannot sign in. Deleted once handled."""
+
+    __tablename__ = "privacy_requests"
+
+    request_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    kind: Mapped[str] = mapped_column(_enum("privacy_request_kind", *PRIVACY_REQUEST_KINDS), nullable=False)
+    contact: Mapped[str] = mapped_column(String(254), nullable=False)  # where to answer; erased when handled
+    details: Mapped[str] = mapped_column(String(1000), nullable=False)
+    status: Mapped[str] = mapped_column(
+        _enum("privacy_request_status", *PRIVACY_REQUEST_STATUSES), nullable=False, server_default="new"
+    )
+    handled_by: Mapped[int | None] = mapped_column(ForeignKey("users.user_id", ondelete="SET NULL"))
+    handled_at: Mapped[dt.datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_utcnow, nullable=False)

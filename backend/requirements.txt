@@ -5,3 +5,4 @@ pymysql>=1.1
 cryptography>=42        # PyMySQL needs this for MySQL 8 password authentication
 pydantic-settings>=2.4
 pycountry>=24.6         # ISO 3166-1 country names and codes (identity data only)
+argon2-cffi>=23.1       # Argon2id password hashing for community accounts

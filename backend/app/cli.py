@@ -14,10 +14,15 @@
   reports-list     public reports of broken links, outdated listings and suspected fraud
   report-handle    mark a report in review, resolved or dismissed
   audit-list       the log of administrative changes
+  create-staff     create an administrator or moderator account (password from GA_NEW_PASSWORD or a prompt)
+  set-role         change a person's role by e-mail address
+  staff-list       who has the moderator or administrator role
 """
 import argparse
 import datetime as dt
+import getpass
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -25,7 +30,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import models  # noqa: F401  (registers tables)
-from . import charity, media, worldbank
+from . import charity, media, staff, worldbank
+from .errors import ApiError
 from .config import Settings
 from .database import Base, make_engine
 from .models import AuditLog, MediaAsset, Organization, OrganizationProgram
@@ -67,6 +73,23 @@ def run_charity_command(session: Session, args) -> None:
     elif args.command == "audit-list":
         for a in session.scalars(select(AuditLog).order_by(AuditLog.audit_id.desc()).limit(args.limit)):
             print(f"{a.created_at:%Y-%m-%d %H:%M} {a.actor:20} {a.action:20} {a.target_type}#{a.target_id} {a.detail or ''}")
+
+
+def run_staff_command(session: Session, args) -> None:
+    if args.command == "create-staff":
+        password = os.environ.get("GA_NEW_PASSWORD") or ""
+        if not password:
+            password = getpass.getpass("Password for the new account (not shown): ")
+            if getpass.getpass("Type it again: ") != password:
+                sys.exit("Not done: the two passwords differ.")
+        user = staff.create_staff(session, args.email, args.name, password, args.role)
+        print(f"Created {user.role} '{user.display_name}' (account #{user.user_id}). The address is marked as confirmed.")
+    elif args.command == "set-role":
+        user = staff.set_role(session, args.email, args.role, args.reason)
+        print(f"'{user.display_name}' is now: {user.role}.")
+    else:
+        for user in staff.list_staff(session):
+            print(f"#{user.user_id:<5} {user.role:10} {user.status:10} {user.display_name}")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -121,6 +144,15 @@ def main(argv: list[str] | None = None) -> None:
     rh.add_argument("--note")
     al = sub.add_parser("audit-list")
     al.add_argument("--limit", type=int, default=30)
+    cs = sub.add_parser("create-staff", help="create an administrator or moderator account")
+    cs.add_argument("--email", required=True)
+    cs.add_argument("--name", required=True, help="the display name shown next to their posts")
+    cs.add_argument("--role", choices=["admin", "moderator"], default="admin")
+    sr = sub.add_parser("set-role", help="change a role by e-mail address")
+    sr.add_argument("--email", required=True)
+    sr.add_argument("role", choices=["user", "moderator", "admin"])
+    sr.add_argument("--reason", required=True)
+    sub.add_parser("staff-list")
     args = parser.parse_args(argv)
 
     engine = make_engine(Settings().database_url)
@@ -149,6 +181,11 @@ def main(argv: list[str] | None = None) -> None:
             print("\n".join(report.lines()))
             if report.stopped_early:
                 sys.exit(1)
+        elif args.command in ("create-staff", "set-role", "staff-list"):
+            try:
+                run_staff_command(session, args)
+            except ApiError as error:
+                sys.exit(f"Not done: {error.detail['message']} ({error.detail['code']})")
         elif args.command in ("org-import", "org-list", "org-check", "org-status", "reports-list", "report-handle", "audit-list"):
             try:
                 run_charity_command(session, args)

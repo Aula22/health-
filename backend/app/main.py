@@ -1,5 +1,8 @@
 from fastapi import FastAPI
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
@@ -7,8 +10,10 @@ from sqlalchemy.orm import sessionmaker
 from . import __version__
 from .config import Settings
 from .database import make_engine
+from .deps import UNSAFE, origin_allowed
+from .errors import ERRORS
 from .ratelimit import RateLimiter
-from .routers import countries, health, media, organizations, profile, sources
+from .routers import admin, auth, community, countries, health, media, moderation, organizations, privacy, profile, sources
 
 API_CSP = "default-src 'none'; frame-ancestors 'none'"
 # globe.gl injects three small <style> blocks when it starts. Rather than allow 'unsafe-inline', the
@@ -28,6 +33,9 @@ PAGE_CSP = (
     "form-action 'self'; frame-ancestors 'none'"
 )
 DOC_PATHS = {"/api/docs", "/api/openapi.json"}  # development only
+# Responses that depend on who is signed in must never be stored by a browser or a shared cache.
+PRIVATE_PREFIXES = ("/api/auth", "/api/account", "/api/community", "/api/moderation", "/api/admin", "/api/privacy-requests")
+HOUR, DAY = 3600, 86400
 
 
 def create_app(settings: Settings | None = None, engine: Engine | None = None) -> FastAPI:
@@ -46,6 +54,20 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app.state.session_factory = sessionmaker(bind=engine, expire_on_commit=False)
     app.state.report_limiter = RateLimiter(settings.reports_per_hour_per_client, 3600)
     app.state.report_limiter_overall = RateLimiter(settings.reports_per_hour_overall, 3600)
+    app.state.limiters = {
+        "register": RateLimiter(settings.registrations_per_hour_per_client, HOUR),
+        "login": RateLimiter(settings.logins_per_10min_per_client, 600),
+        "token": RateLimiter(30, HOUR),  # trying verification or reset tokens
+        "forgot": RateLimiter(5, HOUR),  # asking for a verification or reset e-mail
+        "appeal": RateLimiter(10, DAY),
+        "post": RateLimiter(settings.posts_per_hour_per_user, HOUR),
+        "comment": RateLimiter(settings.comments_per_hour_per_user, HOUR),
+        "reaction": RateLimiter(settings.reactions_per_hour_per_user, HOUR),
+        "content_report": RateLimiter(settings.content_reports_per_hour_per_user, HOUR),
+        "privacy": RateLimiter(settings.privacy_requests_per_day_per_client, DAY),
+    }
+    if settings.is_production and settings.insecure_fast_password_hash:
+        raise RuntimeError("insecure_fast_password_hash is for automated tests only and must not be set in production")
 
     if settings.cors_origins:
         app.add_middleware(
@@ -55,10 +77,26 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
             allow_headers=["Accept", "Content-Type"],
         )
 
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request, exc):
+        # Account and community routes carry passwords and private text: never echo the submitted values back.
+        if request.url.path.startswith(PRIVATE_PREFIXES):
+            code = "request_invalid"
+            fields = sorted({str(e["loc"][-1]) for e in exc.errors() if e.get("loc")})
+            return JSONResponse({"detail": {"code": code, "message": ERRORS[code][1], "fields": fields}}, status_code=ERRORS[code][0])
+        return await request_validation_exception_handler(request, exc)
+
     @app.middleware("http")
     async def security_headers(request, call_next):
-        response = await call_next(request)
         path = request.url.path
+        if request.method in UNSAFE and path.startswith("/api/") and not origin_allowed(request):
+            code = "origin_not_allowed"
+            response = JSONResponse({"detail": {"code": code, "message": ERRORS[code][1]}}, status_code=ERRORS[code][0])
+        else:
+            response = await call_next(request)
+        if path.startswith(PRIVATE_PREFIXES):
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["Vary"] = "Cookie"
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -76,6 +114,8 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app.include_router(sources.router, prefix="/api")
     app.include_router(media.router, prefix="/api")
     app.include_router(organizations.router, prefix="/api")
+    for router in (auth.router, community.router, moderation.router, admin.router, privacy.router):
+        app.include_router(router, prefix="/api")
 
     if settings.serve_frontend and settings.frontend_dir.is_dir():
         # Mounted last so /api/* routes win. In production the frontend may be hosted
