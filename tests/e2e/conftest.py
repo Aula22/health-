@@ -145,3 +145,35 @@ def make_page(browser):
     yield make
     for context in contexts:
         context.close()
+
+
+@pytest.fixture(scope="session")
+def directory_db(tmp_path_factory):
+    """Database URL of a server filled with INVENTED charity listings (backend/tests/charity_fixtures.py)."""
+    import datetime as dt
+
+    sys.path.insert(0, str(BACKEND / "tests"))
+    from sqlalchemy.orm import Session
+
+    from app.database import make_engine
+    from charity_fixtures import build_directory
+
+    db_url = f"sqlite:///{tmp_path_factory.mktemp('directory') / 'directory.db'}"
+    _launch(db_url)
+    engine = make_engine(db_url)
+    with Session(engine) as session:
+        build_directory(session, dt.datetime.now(dt.timezone.utc).date())
+    engine.dispose()
+    return db_url
+
+
+@pytest.fixture(scope="session")
+def directory_url(directory_db):
+    """A running server over `directory_db`. The report limit is raised so the real endpoint can be used by
+    several tests; the limit itself is tested in the backend suite."""
+    env = {**os.environ, "GA_DATABASE_URL": directory_db, "GA_ENVIRONMENT": "development",
+           "GA_REPORTS_PER_HOUR_PER_CLIENT": "100"}
+    url, server = _serve(env)
+    yield url
+    server.terminate()
+    server.wait(timeout=10)

@@ -89,6 +89,7 @@ a:hover { color: var(--ga-accent-strong-hover); }
   border-radius: var(--radius-card); padding: 1.5rem; box-shadow: var(--shadow-card);
 }
 .card h2 { font-size: 1.35rem; }
+.stack > .card { margin-bottom: 1.25rem; }
 
 /* Sections */
 .section { padding-block: clamp(2rem, 5vw, 3.5rem); }
@@ -367,4 +368,30 @@ html.intro-open { overflow: hidden; }
 .bar-value { grid-column: 2; font-weight: 600; }
 @media (max-width: 40rem) { .bar-row { grid-template-columns: 1fr; } .bar-value { grid-column: 1; } }
 #compare-heading:focus { outline: 3px solid var(--ga-focus); outline-offset: 4px; }
+/* Charity directory */
+.legend { display: grid; gap: .25rem 1.25rem; margin: 0 0 .75rem; }
+@media (min-width: 48rem) { .legend { grid-template-columns: 16rem 1fr; } }
+.legend dt { font-weight: 600; }
+.legend dd { margin: 0 0 .5rem; max-width: 68ch; }
+.filter-form { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); align-items: start; margin-bottom: 1rem; }
+.filter-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; grid-column: 1 / -1; }
+.org-list { display: grid; gap: 1.25rem; }
+.org h3 { margin-bottom: .4rem; }
+.org-subhead { margin: 1.25rem 0 .5rem; font-size: 1.05rem; }
+.program { border-top: 1px solid var(--ga-border); padding-top: .9rem; margin-top: .9rem; }
+.program h4 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.donation { margin: .75rem 0 0; }
+.donation p { margin: .4rem 0 0; }
+.org-details { margin-top: 1rem; }
+.org-details > summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; padding-block: .4rem; color: var(--ga-accent-strong); }
+.checks { padding-left: 1.25rem; margin: .5rem 0; }
+.badge-org-verified { background: var(--ga-pale-green); border-color: #2F7D4F; color: #1F4D32; }
+.badge-org-website_identified { background: var(--ga-surface); border-color: var(--ga-control-border); }
+.badge-org-under_review { background: var(--ga-sky); border-color: var(--ga-accent-strong); color: var(--ga-text); }
+.report-form { display: grid; gap: .9rem; max-width: 40rem; }
+.report-form textarea { width: 100%; font: inherit; padding: .6rem .75rem; border: 2px solid var(--ga-control-border); border-radius: var(--radius-control); }
+.trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.ways { padding-left: 1.25rem; }
+.ways > li { margin-bottom: 1rem; }
+
 @media print { .filters, .toc, .site-header, .nav-toggle { display: none; } }

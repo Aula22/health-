@@ -214,6 +214,11 @@ country = '''  <div class="wrap section">
         <div id="cards-overview" class="stat-grid"></div>
       </section>
       <div id="profile-sections"></div>
+      <section class="card" id="ways-to-help" aria-labelledby="h-ways">
+        <h2 id="h-ways" data-i18n="ways.title">{{ways.title}}</h2>
+        <p class="section-intro" id="ways-intro"></p>
+        <div id="ways-list"></div>
+      </section>
       <section class="card" id="how-to-read" aria-labelledby="h-read">
         <h2 id="h-read" data-i18n="profile.read.title">{{profile.read.title}}</h2>
         <ul class="plain-list">
@@ -263,6 +268,58 @@ def stub(name, n):
     </ul>
   </div>'''
 
+directory = '''  <div class="page-head"><div class="wrap">
+    <h1 data-i18n="help.title">{{help.title}}</h1>
+    <p data-i18n="help.lede">{{help.lede}}</p>
+  </div></div>
+  <div class="wrap section stack">
+    <section class="card" aria-labelledby="how-title">
+      <h2 id="how-title" data-i18n="help.how.title">{{help.how.title}}</h2>
+      <ul class="plain-list">
+''' + li("help.how", 5) + '''
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="legend-title">
+      <h2 id="legend-title" data-i18n="help.legend.title">{{help.legend.title}}</h2>
+      <dl class="legend">
+        <dt data-i18n="help.status.verified">{{help.status.verified}}</dt><dd data-i18n="help.status.verified.def">{{help.status.verified.def}}</dd>
+        <dt data-i18n="help.status.website_identified">{{help.status.website_identified}}</dt><dd data-i18n="help.status.website_identified.def">{{help.status.website_identified.def}}</dd>
+        <dt data-i18n="help.status.under_review">{{help.status.under_review}}</dt><dd data-i18n="help.status.under_review.def">{{help.status.under_review.def}}</dd>
+      </dl>
+      <p class="hint" data-i18n="help.legend.suspended">{{help.legend.suspended}}</p>
+    </section>
+    <section aria-labelledby="find-title">
+      <h2 id="find-title" data-i18n="help.filter.title">{{help.filter.title}}</h2>
+      <form id="directory-filter" class="filter-form" novalidate>
+        <div class="field">
+          <label for="f-country" data-i18n="help.filter.country">{{help.filter.country}}</label>
+          <select id="f-country"><option value="" data-i18n="help.filter.country.all">{{help.filter.country.all}}</option></select>
+        </div>
+        <div class="field">
+          <label for="f-issue" data-i18n="help.filter.issue">{{help.filter.issue}}</label>
+          <select id="f-issue"><option value="" data-i18n="help.filter.issue.all">{{help.filter.issue.all}}</option></select>
+        </div>
+        <div class="field">
+          <label for="f-status" data-i18n="help.filter.status">{{help.filter.status}}</label>
+          <select id="f-status"><option value="" data-i18n="help.filter.status.all">{{help.filter.status.all}}</option></select>
+        </div>
+        <div class="field">
+          <label for="f-q" data-i18n="help.filter.q">{{help.filter.q}}</label>
+          <input id="f-q" type="search" maxlength="80" autocomplete="off" aria-describedby="f-q-hint">
+          <p class="hint" id="f-q-hint" data-i18n="help.filter.q.hint">{{help.filter.q.hint}}</p>
+        </div>
+        <div class="filter-actions">
+          <button type="submit" class="btn btn-primary" data-i18n="help.filter.apply">{{help.filter.apply}}</button>
+          <button type="button" class="btn" id="f-clear" data-i18n="help.filter.clear">{{help.filter.clear}}</button>
+        </div>
+      </form>
+      <p class="status-line" id="directory-status" role="status"></p>
+      <div id="directory-error"></div>
+      <div id="directory-list" class="org-list"></div>
+      <noscript><p class="alert" data-i18n="help.noscript">{{help.noscript}}</p></noscript>
+    </section>
+  </div>'''
+
 about = '''  <div class="page-head"><div class="wrap">
     <h1 data-i18n="about.title">{{about.title}}</h1>
     <p data-i18n="about.lede">{{about.lede}}</p>
@@ -289,7 +346,7 @@ page("explore.html", f"Explore countries – {SITE}", "Browse countries and terr
 page("country.html", f"Country profile – {SITE}", "Country profile.", None, country, ["js/chart.js", "js/pages/country.js"])
 page("compare.html", f"Compare countries – {SITE}", "Compare one measure across two to four countries, with the reasons figures may not be comparable.", None, compare, ["js/pages/compare.js"])
 page("issues.html", f"Global Issues – {SITE}", "Cross-country explainers on healthcare, water, education and child labor.", "issues.html", stub("issues", 4), [])
-page("help.html", f"Ways to Help – {SITE}", "Verified organizations with documented programs.", "help.html", stub("help", 4), [])
+page("help.html", f"Ways to Help – {SITE}", "Organizations with documented programs, and how each was checked.", "help.html", directory, ["js/pages/help.js"])
 page("community.html", f"Community – {SITE}", "Public discussions on healthcare inequality and humanitarian work.", "community.html", stub("community", 4), [])
 page("about.html", f"About – {SITE}", "Our mission, principles and approved data sources.", "about.html", about, ["js/pages/about.js"])
 print("built")

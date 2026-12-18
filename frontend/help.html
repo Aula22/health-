@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ways to Help – Global Awareness</title>
-<meta name="description" content="Verified organizations with documented programs.">
+<meta name="description" content="Organizations with documented programs, and how each was checked.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/app.css">
@@ -36,16 +36,56 @@
     <h1 data-i18n="help.title">Ways to Help</h1>
     <p data-i18n="help.lede">Organizations with documented programs in the countries you explore. Each listing shows how it was checked and when it was last reviewed.</p>
   </div></div>
-  <div class="wrap section">
-    <p class="pill" data-i18n="stub.status">In development</p>
-    <p data-i18n="stub.text">This section is planned for a later release and shows no statistics yet.</p>
-    <h2 data-i18n="stub.includes">What it will include</h2>
-    <ul class="plain-list">
-      <li data-i18n="help.item.1">Links to official donation pages only. We never collect donations or payment details.</li>
-      <li data-i18n="help.item.2">Separate records for registration, financial transparency and evidence that programs work</li>
-      <li data-i18n="help.item.3">Clear labels for verified, under review and suspended listings</li>
-      <li data-i18n="help.item.4">A way to report broken links or suspected fraud</li>
-    </ul>
+  <div class="wrap section stack">
+    <section class="card" aria-labelledby="how-title">
+      <h2 id="how-title" data-i18n="help.how.title">How donating works here</h2>
+      <ul class="plain-list">
+      <li data-i18n="help.how.1">We never collect donations or payment details. Every donation link opens the organization’s own website, and the web address is shown before you go.</li>
+      <li data-i18n="help.how.2">A listing is not an endorsement of everything an organization does, and we cannot promise how a gift will be used. Read what the organization says on its own page.</li>
+      <li data-i18n="help.how.3">A label says what we have checked, not how effective an organization is. We never say an organization is independently audited or financially verified unless we found the evidence and link to it.</li>
+      <li data-i18n="help.how.4">Before you give, check that the web address belongs to the organization, and be careful with unexpected requests for money, gift cards or cryptocurrency.</li>
+      <li data-i18n="help.how.5">If something looks wrong, use “Report a problem” on that listing.</li>
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="legend-title">
+      <h2 id="legend-title" data-i18n="help.legend.title">What the labels mean</h2>
+      <dl class="legend">
+        <dt data-i18n="help.status.verified">Verified organization</dt><dd data-i18n="help.status.verified.def">We reviewed its legal identity, official website, published mission, documented activities, link to the countries listed, financial transparency information and donation destination, and recorded the evidence for each. A review counts for one year.</dd>
+        <dt data-i18n="help.status.website_identified">Official website identified</dt><dd data-i18n="help.status.website_identified.def">We found the organization’s official website and read what it says about itself. Further review is pending, so this is not a verification.</dd>
+        <dt data-i18n="help.status.under_review">Listing under review</dt><dd data-i18n="help.status.under_review.def">A review is in progress, or the listing changed after an earlier review.</dd>
+      </dl>
+      <p class="hint" data-i18n="help.legend.suspended">A listing is removed from this directory while we look into a serious problem with it.</p>
+    </section>
+    <section aria-labelledby="find-title">
+      <h2 id="find-title" data-i18n="help.filter.title">Find organizations</h2>
+      <form id="directory-filter" class="filter-form" novalidate>
+        <div class="field">
+          <label for="f-country" data-i18n="help.filter.country">Country</label>
+          <select id="f-country"><option value="" data-i18n="help.filter.country.all">All countries</option></select>
+        </div>
+        <div class="field">
+          <label for="f-issue" data-i18n="help.filter.issue">Topic</label>
+          <select id="f-issue"><option value="" data-i18n="help.filter.issue.all">All topics</option></select>
+        </div>
+        <div class="field">
+          <label for="f-status" data-i18n="help.filter.status">How it was checked</label>
+          <select id="f-status"><option value="" data-i18n="help.filter.status.all">Any label</option></select>
+        </div>
+        <div class="field">
+          <label for="f-q" data-i18n="help.filter.q">Search</label>
+          <input id="f-q" type="search" maxlength="80" autocomplete="off" aria-describedby="f-q-hint">
+          <p class="hint" id="f-q-hint" data-i18n="help.filter.q.hint">An organization, program or country name</p>
+        </div>
+        <div class="filter-actions">
+          <button type="submit" class="btn btn-primary" data-i18n="help.filter.apply">Show organizations</button>
+          <button type="button" class="btn" id="f-clear" data-i18n="help.filter.clear">Clear filters</button>
+        </div>
+      </form>
+      <p class="status-line" id="directory-status" role="status"></p>
+      <div id="directory-error"></div>
+      <div id="directory-list" class="org-list"></div>
+      <noscript><p class="alert" data-i18n="help.noscript">The directory needs JavaScript to search and filter. Without it, you can still go straight to the organizations’ own websites once you know their names.</p></noscript>
+    </section>
   </div>
 </main>
 <footer class="site-footer">
@@ -58,5 +98,6 @@
 </footer>
 
 <script src="js/ga.js" defer></script>
+<script src="js/pages/help.js" defer></script>
 </body>
 </html>

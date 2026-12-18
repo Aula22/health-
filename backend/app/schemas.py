@@ -1,7 +1,7 @@
 import datetime as dt
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CountryListItem(BaseModel):
@@ -194,3 +194,83 @@ class ComparisonOut(BaseModel):
     common_year: int | None
     common_values: dict[str, float | None]
     outdated_after_years: int
+
+
+# ------------------------------------------------------------------------------ charity directory
+class CountryRefOut(BaseModel):
+    iso2: str
+    name: str
+
+
+class ProgramOut(BaseModel):
+    id: int
+    name: str
+    description: str
+    issue_category: str
+    operating_mode: Literal["direct", "through_partners", "both"]
+    source_url: str
+    source_checked_on: dt.date
+    donation_url: str | None
+    donation_type: Literal["general_fund", "restricted_program", "not_disclosed"]
+    donation_note: str | None
+    countries: list[CountryRefOut]
+    matches_filter: bool
+
+
+class CheckOut(BaseModel):
+    check_type: str
+    outcome: Literal["passed", "failed", "not_applicable", "unclear"]
+    evidence_url: str | None
+    reviewed_on: dt.date
+
+
+class OrganizationOut(BaseModel):
+    slug: str
+    name: str
+    org_type: str
+    official_website: str
+    mission: str
+    mission_source_url: str
+    registration_note: str | None
+    registration_url: str | None
+    transparency_url: str | None
+    transparency_note: str | None
+    status: Literal["website_identified", "under_review", "verified", "suspended"]
+    last_reviewed: dt.date | None
+    review_overdue: bool
+    independent_audit_documented: bool
+    checks: list[CheckOut]
+    programs: list[ProgramOut]
+
+
+class OrganizationList(BaseModel):
+    total: int
+    items: list[OrganizationOut]
+
+
+class FilterCountryOut(CountryRefOut):
+    count: int
+
+
+class FilterCodeOut(BaseModel):
+    code: str
+    count: int
+
+
+class OrganizationFilters(BaseModel):
+    total: int
+    countries: list[FilterCountryOut]
+    issues: list[FilterCodeOut]
+    statuses: list[FilterCodeOut]
+
+
+class ReportIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    report_type: Literal["broken_link", "outdated_information", "suspected_fraud", "other"]
+    message: str = Field(min_length=10, max_length=1000)
+    program_id: int | None = Field(None, ge=1)
+    website: str | None = Field(None, max_length=200)  # honeypot: people never see or fill this field
+
+
+class ReportReceived(BaseModel):
+    received: bool = True

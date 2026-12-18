@@ -354,3 +354,59 @@ def test_about_page_credits_the_world_bank_under_its_licence_without_claiming_en
     for name in PAGES:
         body = soup(name).get_text(" ", strip=True).lower()
         assert "endorsed by the world bank" not in body and "in partnership with the world bank" not in body
+
+
+# ---- Ways to Help (charity directory) --------------------------------------------------------------------
+def test_every_code_the_directory_api_can_return_has_text_in_the_locale_file():
+    # help.js looks these up with dynamically built keys, so the generic key test cannot see them.
+    from app import models
+
+    expected = {
+        "help.issue": models.ISSUE_CATEGORIES, "help.orgtype": models.ORG_TYPES, "help.mode": models.OPERATING_MODES,
+        "help.donation": models.DONATION_TYPES, "help.check": models.CHECK_TYPES, "help.outcome": models.CHECK_OUTCOMES,
+        "help.reporttype": models.REPORT_TYPES,
+        "help.status": [s for s in models.ORG_STATUSES if s != "suspended"],  # suspended listings are never shown
+    }
+    for prefix, codes in expected.items():
+        for code in codes:
+            key = f"{prefix}.{code}"
+            assert EN.get(key, "").strip(), key
+    for code in [s for s in models.ORG_STATUSES if s != "suspended"]:
+        assert EN.get(f"help.status.{code}.def", "").strip(), code
+
+
+def test_directory_page_structure_is_accessible_and_has_no_built_in_links_to_organizations():
+    page = soup("help.html")
+    assert len(page.find_all("h1")) == 1
+    form = page.find("form", id="directory-filter")
+    for field in ("f-country", "f-issue", "f-status", "f-q"):
+        assert form.find(id=field) is not None and page.find("label", attrs={"for": field}), field
+    assert page.find(id="directory-status")["role"] == "status"
+    assert page.find(id="directory-list") is not None and page.find(id="directory-error") is not None
+    assert page.find("noscript") is not None
+    # The page itself holds no organization, donation link or outside address: all of it comes from the API.
+    assert [a["href"] for a in page.select("main a[href]") if a["href"].startswith(("http:", "https:", "//"))] == []
+    text = page.get_text(" ", strip=True).lower()
+    assert "we never collect donations or payment details" in text
+    assert "not a verification" in text and "verified organization" in text
+    for claim in ("independently audited", "financially verified"):  # only ever mentioned as things we do NOT say
+        assert text.count(claim) <= 1
+    scripts = [s["src"] for s in page.find_all("script", src=True)]
+    assert scripts[-1] == "js/pages/help.js" and (FRONT / scripts[-1]).is_file()
+
+
+def test_country_page_has_a_ways_to_help_section_that_is_filled_from_the_api():
+    page = soup("country.html")
+    section = page.find("section", id="ways-to-help")
+    assert section is not None and section.find("h2") is not None
+    assert section.find(id="ways-intro") is not None and section.find(id="ways-list") is not None
+    assert [a for a in section.find_all("a", href=True) if a["href"].startswith("http")] == []
+
+
+def test_directory_script_follows_only_https_links_and_never_sends_money_data():
+    source = (FRONT / "js/pages/help.js").read_text(encoding="utf-8")
+    assert "function httpsUrl" in source and "/^https:/i" in source
+    assert "GA.safeUrl(program.donation_url)" not in source  # donation links go through the https-only check
+    for forbidden in ("card", "iban", "cvv", "payment"):
+        assert not re.search(rf"name\s*[:=]\s*['\"]{forbidden}", source, re.I), forbidden
+    assert not re.search(r"window\.open|location\.(href|assign|replace)\s*=", source)  # the person always chooses the click

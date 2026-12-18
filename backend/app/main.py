@@ -7,7 +7,8 @@ from sqlalchemy.orm import sessionmaker
 from . import __version__
 from .config import Settings
 from .database import make_engine
-from .routers import countries, health, media, profile, sources
+from .ratelimit import RateLimiter
+from .routers import countries, health, media, organizations, profile, sources
 
 API_CSP = "default-src 'none'; frame-ancestors 'none'"
 # globe.gl injects three small <style> blocks when it starts. Rather than allow 'unsafe-inline', the
@@ -43,13 +44,15 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = sessionmaker(bind=engine, expire_on_commit=False)
+    app.state.report_limiter = RateLimiter(settings.reports_per_hour_per_client, 3600)
+    app.state.report_limiter_overall = RateLimiter(settings.reports_per_hour_overall, 3600)
 
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=settings.cors_origins,
-            allow_methods=["GET"],
-            allow_headers=["Accept"],
+            allow_methods=["GET", "POST"],  # POST only exists for anonymous listing reports
+            allow_headers=["Accept", "Content-Type"],
         )
 
     @app.middleware("http")
@@ -72,6 +75,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app.include_router(profile.router, prefix="/api")
     app.include_router(sources.router, prefix="/api")
     app.include_router(media.router, prefix="/api")
+    app.include_router(organizations.router, prefix="/api")
 
     if settings.serve_frontend and settings.frontend_dir.is_dir():
         # Mounted last so /api/* routes win. In production the frontend may be hosted

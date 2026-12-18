@@ -66,6 +66,29 @@
     );
   }
 
+  // JSON POST, used only for anonymous listing reports. Errors carry the HTTP status.
+  function apiPost(path, body) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, config.timeoutMs);
+    return fetch(config.apiBase + path, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: controller.signal
+    }).then(
+      function (res) {
+        clearTimeout(timer);
+        if (!res.ok) {
+          var err = new Error('HTTP ' + res.status);
+          err.status = res.status;
+          throw err;
+        }
+        return res.json();
+      },
+      function (err) { clearTimeout(timer); throw err; }
+    );
+  }
+
   // 1234.5 -> "1,234.5" in the page's locale, always with exactly `decimals` decimals.
   function formatNumber(value, decimals) {
     var d = Math.max(0, Math.min(6, decimals | 0));
@@ -146,7 +169,7 @@
   });
 
   window.GA = {
-    config: config, t: t, apiGet: apiGet, el: el, showError: showError, ready: ready,
+    config: config, t: t, apiGet: apiGet, apiPost: apiPost, el: el, showError: showError, ready: ready,
     formatNumber: formatNumber, formatValue: formatValue, safeUrl: safeUrl, scrollTable: scrollTable
   };
 })();

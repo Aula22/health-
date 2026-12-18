@@ -318,6 +318,49 @@
     p.sections.forEach(function (section) {
       list.appendChild(GA.el('li', {}, [GA.el('a', { href: '#sec-' + section.key, text: sectionTitle(section.key) })]));
     });
+    list.appendChild(GA.el('li', {}, [GA.el('a', { href: '#ways-to-help', text: GA.t('ways.title') })]));
+  }
+
+  // ---- Ways to Help: organizations with a documented program in this country ----------------
+  var WAYS_LIMIT = 5;
+
+  function directoryLink(iso2, label) {
+    return GA.el('p', {}, [GA.el('a', { href: 'help.html?country=' + encodeURIComponent(iso2), text: label })]);
+  }
+
+  function loadWays(country) {
+    var intro = document.getElementById('ways-intro');
+    var host = document.getElementById('ways-list');
+    intro.textContent = GA.t('ways.intro', { country: country.name });
+    host.textContent = '';
+    GA.apiGet('/organizations', { country: country.iso2, limit: WAYS_LIMIT }).then(function (data) {
+      host.textContent = '';
+      if (!data.items.length) {
+        host.appendChild(text('p', 'missing', GA.t('ways.none', { country: country.name })));
+        host.appendChild(GA.el('p', {}, [GA.el('a', { href: 'help.html', text: GA.t('ways.all') })]));
+        return;
+      }
+      var ul = GA.el('ul', { 'class': 'ways' });
+      data.items.forEach(function (org) {
+        var item = GA.el('li');
+        item.appendChild(GA.el('a', { href: 'help.html?country=' + encodeURIComponent(country.iso2) + '#org-' + encodeURIComponent(org.slug), text: org.name }));
+        item.appendChild(document.createTextNode(' '));
+        item.appendChild(text('span', 'badge badge-org badge-org-' + org.status, GA.t('help.status.' + org.status)));
+        var programs = GA.el('ul', { 'class': 'plain-list' });
+        org.programs.filter(function (pr) { return pr.matches_filter; }).forEach(function (pr) {
+          programs.appendChild(text('li', '', pr.name + ' – ' + GA.t('help.issue.' + pr.issue_category)));
+        });
+        item.appendChild(programs);
+        ul.appendChild(item);
+      });
+      host.appendChild(ul);
+      host.appendChild(directoryLink(country.iso2, data.total > WAYS_LIMIT
+        ? GA.t('ways.more', { count: data.total, country: country.name }) : GA.t('ways.all')));
+    }, function () {
+      host.textContent = '';
+      host.appendChild(text('p', 'missing', GA.t('ways.error')));
+      host.appendChild(directoryLink(country.iso2, GA.t('ways.all')));
+    });
   }
 
   // ---- filters --------------------------------------------------------------------------------
@@ -359,6 +402,7 @@
     document.getElementById('filter-old').checked = false;
     applyFilters();
     content.hidden = false;
+    loadWays(p.country);
   }
 
   function load() {

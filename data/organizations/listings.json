@@ -1,0 +1,55 @@
+[
+  {
+    "slug": "partners-in-health",
+    "name": "Partners In Health",
+    "org_type": "international_ngo",
+    "official_website": "https://www.pih.org/",
+    "mission": "Partners In Health describes its mission as bringing modern medical care to people living in poverty, through long-term partnerships with sister organizations in the places where it works. (Our paraphrase of its own mission page.)",
+    "mission_source_url": "https://www.pih.org/our-mission",
+    "registration_note": "Its mission and donation pages state that it is a 501(c)(3) nonprofit with EIN 04-3567502. We have not checked this against a government register.",
+    "registration_url": "https://www.pih.org/donate",
+    "transparency_url": "https://www.pih.org/annual-report",
+    "transparency_note": "The organization publishes annual reports, financial statements and IRS Form 990 filings on this page. We have not reviewed them.",
+    "status": "website_identified",
+    "programs": [
+      {
+        "name": "Strengthening public health systems and access to care",
+        "description": "On its countries page, Partners In Health says that in each place it lists it works to strengthen public health systems and improve access to care, including tuberculosis and HIV care, training of clinicians, and maternal and child health. (Our paraphrase.)",
+        "issue_category": "primary_care_clinics",
+        "operating_mode": "through_partners",
+        "countries": ["HT", "KZ", "LS", "LR", "MW", "MX", "PE", "RW", "SL"],
+        "source_url": "https://www.pih.org/countries",
+        "source_checked_on": "2026-12-18",
+        "donation_url": "https://www.pih.org/donate",
+        "donation_type": "not_disclosed",
+        "donation_note": "The donation page does not say whether gifts go to a general fund or to a specific program. It says questions about directing a gift can be sent to the organization. Navajo Nation, which the organization also lists, is not a country and is not shown here."
+      }
+    ]
+  },
+  {
+    "slug": "medecins-sans-frontieres",
+    "name": "Médecins Sans Frontières (Doctors Without Borders), MSF International",
+    "org_type": "international_ngo",
+    "official_website": "https://www.msf.org/",
+    "mission": "MSF says it provides medical aid to people affected by conflict, epidemics, disasters or exclusion from health care, guided by medical ethics and by the principles of impartiality, independence and neutrality. (Our paraphrase of its own page.)",
+    "mission_source_url": "https://www.msf.org/who-we-are",
+    "registration_note": "Its page describes MSF as a private, international, non-profit, member-based association founded in Paris in 1971. We have not checked the legal registration of MSF International or of any national MSF office.",
+    "transparency_url": "https://www.msf.org/reports-and-finances",
+    "transparency_note": "The organization publishes reports and financial information on this page. We have not reviewed them.",
+    "status": "website_identified",
+    "programs": [
+      {
+        "name": "Medical humanitarian assistance in crisis settings",
+        "description": "MSF describes its work as medical humanitarian assistance, run by its own teams, for people in crisis situations in more than 70 countries. Its page lists the countries shown here as places where it works; the page shows only some of its countries by name. (Our paraphrase.)",
+        "issue_category": "emergency_humanitarian",
+        "operating_mode": "direct",
+        "countries": ["AF", "BD", "CD", "EC", "HT", "MX", "PS", "SY", "TJ", "TZ", "UG", "YE", "ZW"],
+        "source_url": "https://www.msf.org/where-we-work",
+        "source_checked_on": "2026-12-18",
+        "donation_url": "https://www.msf.org/donate",
+        "donation_type": "general_fund",
+        "donation_note": "The donation page asks for unrestricted funding and says donors can sometimes direct a gift to a specific program or country."
+      }
+    ]
+  }
+]

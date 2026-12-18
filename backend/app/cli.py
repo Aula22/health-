@@ -7,8 +7,17 @@
   approve-media    record your review of one photo and approve it for the intro
   unapprove-media  take a photo out of the intro
   load-worldbank   download country statistics from the World Bank API (see --help)
+  org-import       add or update charity listings from a JSON file (never marks one verified)
+  org-list         every listing, its status, and what verification still needs
+  org-check        record one verification check (with the page you looked at)
+  org-status       change a listing's status (verified needs all seven checks; suspended needs a reason)
+  reports-list     public reports of broken links, outdated listings and suspected fraud
+  report-handle    mark a report in review, resolved or dismissed
+  audit-list       the log of administrative changes
 """
 import argparse
+import datetime as dt
+import json
 import sys
 from pathlib import Path
 
@@ -16,11 +25,48 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import models  # noqa: F401  (registers tables)
-from . import media, worldbank
+from . import charity, media, worldbank
 from .config import Settings
 from .database import Base, make_engine
-from .models import MediaAsset
+from .models import AuditLog, MediaAsset, Organization, OrganizationProgram
 from .seed import seed_reference_data
+
+
+def run_charity_command(session: Session, args) -> None:
+    if args.command == "org-import":
+        try:
+            records = json.loads(args.file.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise charity.CharityError(f"Could not read {args.file}: {error}") from None
+        for record in records if isinstance(records, list) else [records]:
+            print(charity.import_organization(session, record, args.reviewer).line())
+    elif args.command == "org-list":
+        today = charity.clock.today()
+        for org in session.scalars(select(Organization).order_by(Organization.name)):
+            programs = session.scalars(select(OrganizationProgram).where(OrganizationProgram.organization_id == org.organization_id)).all()
+            print(f"{org.slug:32} {org.verification_status:18} last reviewed {org.last_reviewed or 'never':10}  programs={len(programs)}")
+            if org.verification_status != "verified":
+                missing = charity.missing_for_verification(session, org, today)
+                if missing:
+                    print("    to verify:", "; ".join(missing))
+    elif args.command == "org-check":
+        row = charity.record_check(session, args.slug, args.check, args.outcome, args.reviewer,
+                                   args.evidence_url, args.note, args.on)
+        print(f"Recorded: {args.slug} {row.check_type} = {row.outcome} ({row.reviewed_on}).")
+    elif args.command == "org-status":
+        org = charity.set_status(session, args.slug, args.status, args.reviewer, args.note)
+        print(f"{org.slug} is now {org.verification_status}.")
+    elif args.command == "reports-list":
+        for r in charity.list_reports(session, args.status):
+            org = session.get(Organization, r.organization_id)
+            print(f"#{r.report_id} [{r.status}] {r.created_at:%Y-%m-%d} {org.slug} {r.report_type}"
+                  f"{' program ' + str(r.program_id) if r.program_id else ''}\n    {r.message!r}")
+    elif args.command == "report-handle":
+        r = charity.handle_report(session, args.report_id, args.status, args.handler, args.note)
+        print(f"Report #{r.report_id} is now {r.status}.")
+    elif args.command == "audit-list":
+        for a in session.scalars(select(AuditLog).order_by(AuditLog.audit_id.desc()).limit(args.limit)):
+            print(f"{a.created_at:%Y-%m-%d %H:%M} {a.actor:20} {a.action:20} {a.target_type}#{a.target_id} {a.detail or ''}")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -49,6 +95,32 @@ def main(argv: list[str] | None = None) -> None:
     load.add_argument("--base-url", default=worldbank.DEFAULT_BASE_URL)
     load.add_argument("--pause", type=float, default=0.25, help="seconds to wait between requests (default: 0.25)")
     load.add_argument("--snapshot-dir", type=Path, help="also save every raw API response here, for the audit trail")
+    imp = sub.add_parser("org-import", help="add or update charity listings from a JSON file")
+    imp.add_argument("file", type=Path, help="a JSON object, or a list of objects (see docs/CHARITY_DIRECTORY.md)")
+    imp.add_argument("--reviewer", required=True, help="your name; recorded in the audit log")
+    sub.add_parser("org-list")
+    check = sub.add_parser("org-check")
+    check.add_argument("slug")
+    check.add_argument("check", choices=charity.CHECK_TYPES)
+    check.add_argument("outcome", choices=charity.CHECK_OUTCOMES)
+    check.add_argument("--reviewer", required=True)
+    check.add_argument("--evidence-url", help="the page you looked at (required when the check passed)")
+    check.add_argument("--note", help="required unless the check passed")
+    check.add_argument("--on", type=dt.date.fromisoformat, help="date of the review, YYYY-MM-DD (default: today)")
+    status = sub.add_parser("org-status")
+    status.add_argument("slug")
+    status.add_argument("status", choices=["website_identified", "under_review", "verified", "suspended"])
+    status.add_argument("--reviewer", required=True)
+    status.add_argument("--note")
+    rl = sub.add_parser("reports-list")
+    rl.add_argument("--status", choices=charity.REPORT_STATUSES)
+    rh = sub.add_parser("report-handle")
+    rh.add_argument("report_id", type=int)
+    rh.add_argument("status", choices=["in_review", "resolved", "dismissed"])
+    rh.add_argument("--handler", required=True)
+    rh.add_argument("--note")
+    al = sub.add_parser("audit-list")
+    al.add_argument("--limit", type=int, default=30)
     args = parser.parse_args(argv)
 
     engine = make_engine(Settings().database_url)
@@ -77,6 +149,11 @@ def main(argv: list[str] | None = None) -> None:
             print("\n".join(report.lines()))
             if report.stopped_early:
                 sys.exit(1)
+        elif args.command in ("org-import", "org-list", "org-check", "org-status", "reports-list", "report-handle", "audit-list"):
+            try:
+                run_charity_command(session, args)
+            except charity.CharityError as error:
+                sys.exit(f"Not done: {error}")
         elif args.command == "list-media":
             for m in session.scalars(select(MediaAsset).order_by(MediaAsset.media_id)):
                 status = "APPROVED" if m.approved_for_intro else "needs review"

@@ -31,7 +31,7 @@ Source of truth for requirements: the **MedAccess Project Manual** (the project'
 
 **Why the frontend and backend are separate.** The manual asks for the frontend on a static host and the backend on a secure host. For local development FastAPI also serves the frontend so one command starts everything. In production set `GA_SERVE_FRONTEND=false`, host `frontend/` statically, set `window.GA_CONFIG = {apiBase: "https://api.example"}` in a small config script, and list the frontend origin in `GA_CORS_ORIGINS`.
 
-**Security built in at Phase 1.** Read-only API (any non-GET method returns 405). Strict Content-Security-Policy (no inline scripts or styles, so none exist), `X-Frame-Options: DENY`, `nosniff`, referrer and permissions policies, HSTS in production. API documentation endpoints are disabled in production. Database errors return a generic message, never connection details. Secrets come only from `GA_*` environment variables; `.env` is git-ignored. All page text inserted by JavaScript uses `textContent`, never `innerHTML`.
+**Security built in at Phase 1.** Read-only API: any method other than GET returns 405, with one deliberate exception added in Phase 4, the anonymous report endpoint `POST /api/organizations/{slug}/reports` (see section 3c). Strict Content-Security-Policy (no inline scripts or styles, so none exist), `X-Frame-Options: DENY`, `nosniff`, referrer and permissions policies, HSTS in production. API documentation endpoints are disabled in production. Database errors return a generic message, never connection details. Secrets come only from `GA_*` environment variables; `.env` is git-ignored. All page text inserted by JavaScript uses `textContent`, never `innerHTML`.
 
 ## 2. Database design
 
@@ -61,7 +61,7 @@ Source of truth for requirements: the **MedAccess Project Manual** (the project'
 | `media_assets` | Photos for the site: file path and SHA-256, creator credit, license and links, alt text, `people_depicted`, consent and its written evidence, and the review record. | Redesigned in Phase 2 (see `docs/MEDIA_POLICY.md`). Three CHECK constraints: `intro_requires_review` (approval needs credit, license, alt text, a named reviewer and date, a known `people_depicted` and consent documented or not applicable), `people_need_consent_decision` (people shown can never be "not applicable") and `consent_has_evidence`. **Existing development databases must be recreated; Alembic migrations are planned before the first deployment.** |
 
 ### Planned tables (designed now, created in the phase that uses them)
-- **Phase 4:** `organizations` (name, website, mission, `verification_status`, `last_reviewed`), `organization_programs` (program, issue category, donation URL, donation type), `program_countries`, `verification_records` (separate rows for registration, financial transparency, program evidence, each with date, reviewer and evidence URL), `listing_reports` (broken link / fraud reports).
+- **Phase 4 (implemented, see section 3c):** `organizations`, `organization_programs`, `program_countries`, `organization_checks` (the manual's verification records; one append-only row per check, with outcome, date, reviewer and evidence URL), `listing_reports`, `audit_log`.
 - **Phase 5:** `users` (id, email, password hash, display name, status, created date; nothing else), `roles`, `posts`, `comments` (self-referencing parent for replies), `reports`, `moderation_actions`, `admin_audit_log`.
 - Charity and community tables are not created early, so nothing untested ships.
 
@@ -105,6 +105,22 @@ Source of truth for requirements: the **MedAccess Project Manual** (the project'
 
 **Security and privacy.** No new inline code. Every string from the API is inserted with `textContent`; links from data are accepted only when they are `http(s)` (`GA.safeUrl`) and open with `rel="noopener noreferrer"`; browser tests feed hostile text (script tags, `javascript:` links) through the real loader and check it is displayed as text. The pages make requests only to this site's API.
 
+## 3c. Phase 4: the charity directory
+
+Full rules, labels, JSON import format and admin commands are in `docs/CHARITY_DIRECTORY.md`. In short:
+
+**Data flow.** An administrator imports a JSON file with `python -m app.cli org-import` (`app/charity.py` validates it) and records checks with `org-check`; `org-status` moves a listing between `website_identified`, `under_review`, `verified` and `suspended`. The public API (`app/directory.py`, `routers/organizations.py`) lists listings, filtered by country, topic, label and a search text; `help.js` draws the cards and the filter form; `country.js` adds a "Ways to Help" section to each country profile from the same API.
+
+**Tables.** `organizations`, `organization_programs` (one documented program per row, with the page it was read on and the date), `program_countries`, `organization_checks` (append-only), `listing_reports`, `audit_log`. CHECK constraints enforce: verified needs a reviewer and date; suspended needs a reason; every stored address is https; a check that passed needs an evidence link and any other outcome needs a note; a donation kind other than "not disclosed" needs a donation link; a closed report names who handled it. Enum CHECKs are tested with raw SQL against SQLite and MariaDB (MariaDB reports a failed CHECK as `OperationalError` 4025, so the tests accept both).
+
+**Rules in code.** "Verified" can only be set through `set_status` after all seven checks passed within 365 days (only `legal_identity` may be "not applicable") and the listing has a program; editing the content of a verified listing drops it to `under_review` (fingerprint comparison). The audit note appears only if an `independent_audit` check passed with evidence. Imports can never set `verified` or `suspended`. Suspended listings are absent from all lists and the detail address returns a stripped record. Ordering is verified first, then alphabetical (never by size, popularity or cost-effectiveness).
+
+**The one public write.** `POST /api/organizations/{slug}/reports`: JSON only (415 otherwise), at most 8 KB (413), validated (422), rate-limited in memory with salted hashes of the client address (5 per hour per client, 200 per hour overall; 429 with `Retry-After`), a hidden honeypot field that stores nothing when filled. No IP address, e-mail or name is stored. Reports are never readable through the API; CORS allows only GET and POST.
+
+**Frontend.** All text comes from `en.json` keys built from the codes (`help.issue.<code>` and so on; a static test checks that every code has text). Links from data are followed only if they are `https` (`httpsUrl` in `help.js`); donation buttons are plain links followed by the host name, never scripts; text is inserted with `textContent`; the URL keeps the filters so a view can be shared; unknown filter values from the address bar are ignored and never sent to the API.
+
+**Honesty about content.** The directory starts empty. The two organizations in `data/organizations/listings.json` were read from their own official pages and are labelled "Official website identified"; none is verified and nobody has reviewed them yet. Test fixtures (invented organizations named "TEST FIXTURE …" on `example.org`) exist only inside the test suites and are never loaded into a real database.
+
 ## 4. Internationalization
 All interface text is in `frontend/locales/en.json`. Pages ship with the English text already in the HTML (works without JavaScript); `ga.js` loads the locale file and swaps text by `data-i18n` key, so a second language is a new JSON file plus `GA_CONFIG.locale`. Country names are stored in the database separately from interface text. Medical and humanitarian content is not machine-translated.
 
@@ -116,6 +132,7 @@ All interface text is in `frontend/locales/en.json`. Pages ship with the English
 - **Media:** license and creator checks, manifest sanity, the fetch tool against a simulated Commons, approval rules, intro API, contact sheet.
 - **Loader:** a simulated World Bank API (invented, labelled numbers) served over real HTTP: retries, rate limiting, rejected series codes, silent gaps, malformed values, aggregates, idempotence, early stop, approved-source rule; plus deliberate-breakage ("mutation") checks that each break one rule in `worldbank.py` and must be caught.
 - **Profile and comparison API:** provenance on every figure, latest-per-year, conflicts, old data, change over time, caveats, validation errors; mutation checks as above.
+- **Charity directory:** about 160 database and API tests on SQLite and MariaDB (constraints, verification rules, downgrade on change, suspended listings, filters, report limits and honeypot, CORS), the CLI, and a test that checks the committed real listings for form (https, own-domain donation links, real countries, no verification claims); 29 browser tests (filters, URL sharing, report flow against a real server, hostile data, phone layout, country page section). Mutation checks break one rule at a time and must be caught.
 - **Chart axes:** the real `chart.js` arithmetic run in Node.
 - **Browser (Chromium):** full user journeys, mobile menu, keyboard-only use, no horizontal scroll at 320 px, 44 px touch targets, JavaScript-disabled fallback, 200% text size, API failure and retry, no console or CSP errors on any page. Phase 2 adds: clicking and dragging the globe, finder and keyboard controls, no-WebGL, script-failure, data-saver and reduced-motion fallbacks, the intro's focus trap, Esc, skip, replay, show-once, hostile photo data, broken images, blocked storage, 320 px phones, and the CSP hash check. Photo data in these tests is labelled test fixtures served by route mocks.
 
@@ -123,7 +140,7 @@ All interface text is in `frontend/locales/en.json`. Pages ship with the English
 1. **Foundation (done).** Project, API, database, navigation, design, responsive layout, country list and profile shell, source registry.
 2. **Interactive globe and opening intro (done).** Globe, country selection, non-globe navigation, intro, photo pipeline. Photographs themselves still need to be fetched and reviewed by a person (see `docs/MEDIA_POLICY.md`).
 3. **Country profiles (this release, built and tested; real data still to load).** Loader, profile and comparison API, profile page, charts with text alternatives, comparison page. Real World Bank figures are not loaded yet because the API host is blocked in the development sandbox (see `docs/DATA_SOURCES.md`).
-4. **Charity directory** with per-listing verification records.
+4. **Charity directory (built and tested; two unverified listings loaded).** Verification checks, public reports and admin commands are in place; no listing has been reviewed by a person yet.
 5. **Community** with accounts and moderation.
 6. **Security and accessibility** audit (screen-reader testing, penetration review).
 7. **Deployment.**

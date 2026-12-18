@@ -125,7 +125,7 @@ def test_about_lists_only_approved_sources(page, base_url):
 
 
 def test_section_pages_are_honest_about_being_in_development(page, base_url):
-    for path in ("issues.html", "help.html", "community.html"):
+    for path in ("issues.html", "community.html"):
         page.goto(f"{base_url}/{path}")
         expect(page.get_by_text("In development")).to_be_visible()
         assert page.locator("form").count() == 0  # no non-functional forms

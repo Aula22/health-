@@ -2,7 +2,7 @@
 
 *Global Awareness towards causes that matter.*
 
-A website that helps people understand healthcare inequality and humanitarian challenges around the world, with every statistic traced to its source. **Status: Phase 3 (country profiles, charts and comparison) built and tested against a simulated data feed; real World Bank data is not loaded yet because the sandbox cannot reach the World Bank API (see `docs/DATA_SOURCES.md`).** See `docs/ARCHITECTURE.md` for the design and `docs/MEDIA_POLICY.md` for how photographs are sourced and approved.
+A website that helps people understand healthcare inequality and humanitarian challenges around the world, with every statistic traced to its source. **Status: Phase 4 (Ways to Help, the charity directory) built and tested, on top of Phase 3 (country profiles, charts and comparison). Real World Bank data is not loaded yet because the sandbox cannot reach the World Bank API (see `docs/DATA_SOURCES.md`), and no charity is marked verified: the two organizations in the directory are labelled "Official website identified" (see `docs/CHARITY_DIRECTORY.md`).** See `docs/ARCHITECTURE.md` for the design and `docs/MEDIA_POLICY.md` for how photographs are sourced and approved.
 
 ## What works
 - Eight responsive, accessible pages: Home, Explore Countries, Country profile, Compare countries, Global Issues, Ways to Help, Community, About.
@@ -17,11 +17,20 @@ A website that helps people understand healthcare inequality and humanitarian ch
 - **Phase 3:** country profiles in the manual's eight sections (A to H): clickable and expandable indicator cards, value / year / type of figure / old-data badges, change over time, a chart for each series with at least two years (stored years only, dashed lines across gaps, a table alternative and a text description), filters (hide missing or old data), a progress summary, conflicts between sources explained, and "no approved data loaded" notices instead of gaps filled with guesses.
 - **Phase 3:** a comparison tool for 2 to 5 countries on one numeric measure, with caveats for missing data, different years, old data, different types of figure and different sources, and with the same-year values when there are any.
 - **Phase 3:** a "Licences and credit" section on the About page for World Bank data (CC BY 4.0).
+- **Phase 4:** the Ways to Help directory: filters by country, topic and label, cards with the organization's own mission page, programs and countries (only those its own pages name), a donation button that is only a link to the organization's own site with the host name shown, and a "What we checked" list. Labels say exactly what was done ("Official website identified" is not a verification); "Verified" needs seven recorded checks with evidence links and expires after a year. Anyone can anonymously report a broken link, outdated information or suspected fraud. Every country profile has a Ways to Help section. The site never collects donations.
+- **Phase 4:** administrator commands (`org-import`, `org-list`, `org-check`, `org-status`, `reports-list`, `report-handle`, `audit-list`) with an audit log of every change.
 
 ## What is not built yet
-Real statistics: the loader and the pages are built, but **no real figure has been loaded yet** (the World Bank API host is blocked in the development sandbox; every number seen in the tests is an invented, labelled test fixture). Topics with no approved series yet (rare diseases, neglected tropical diseases, humanitarian analysis) show a notice. Also not built: charity directory (Phase 4), community and accounts (5). Those pages are honest placeholders marked "In development", with no forms.
+Real statistics: the loader and the pages are built, but **no real figure has been loaded yet** (the World Bank API host is blocked in the development sandbox; every number seen in the tests is an invented, labelled test fixture). Topics with no approved series yet (rare diseases, neglected tropical diseases, humanitarian analysis) show a notice. Also not built: community and accounts (Phase 5) and an administrator web page (the directory is administered from the command line). The directory holds two real organizations read from their own pages (`data/organizations/`); no person has reviewed them yet and none is verified. Those pages are honest placeholders marked "In development", with no forms.
 
-## Run it locally
+## Open it on your computer (quickest way)
+Install Python 3.12 or newer from python.org, then:
+- **Linux or Mac:** run `./start.sh` in a terminal (on a Mac you can also double-click `start.command`).
+- **Windows:** double-click `start.bat`.
+
+The first run installs the libraries (it needs an internet connection), creates a small local database, loads the two organizations in the Ways to Help directory, and prints the address to open, normally http://127.0.0.1:8000. Press Ctrl+C (or close the window) to stop it. `start.sh` has been tested on Linux only; `start.command` and `start.bat` were written but **not tested on a Mac or on Windows**. The site is not hosted anywhere yet (that is Phase 7), so this runs only on your own computer.
+
+## Run it locally (step by step)
 Requires Python 3.12+.
 ```bash
 cd backend
@@ -30,6 +39,7 @@ pip install -r requirements-dev.txt
 cp .env.example .env              # defaults to a local SQLite file
 python -m app.cli init-db         # create tables
 python -m app.cli seed            # countries and source registry
+python -m app.cli org-import ../data/organizations/listings.json --reviewer "Your name"   # optional: the Ways to Help listings
 uvicorn app.main:create_app --factory --reload
 # open http://127.0.0.1:8000
 ```
@@ -73,7 +83,7 @@ pytest ../tests/e2e         # real-browser tests (needs: playwright install chro
 GA_TEST_DATABASE_URL='mysql+pymysql://user:pass@127.0.0.1/testdb?charset=utf8mb4' pytest
 GA_E2E_DATABASE_URL='mysql+pymysql://user:pass@127.0.0.1/e2edb?charset=utf8mb4' pytest ../tests/e2e
 ```
-Phase 3 results: 576 backend tests and 130 browser tests (706 in all), passing on SQLite and on MariaDB 10.11. The profile and comparison tests run against a database filled by the real loader from a **simulated** World Bank API (`backend/tests/worldbank_fake.py`), whose numbers are invented. The chart axis arithmetic is also tested in Node (`backend/tests/test_chart_axis.py`; skipped if Node is missing). The browser tests use software-rendered WebGL, so the full browser run takes a few minutes. Photo data in them is clearly labelled test fixtures. Test databases are dropped and recreated by the tests, so use dedicated ones.
+Phase 4 results: 759 backend tests and 162 browser tests (921 in all), passing on SQLite and on MariaDB 10.11. Deliberate-breakage ("mutation") checks on the charity code (68) and on the directory page scripts (38) are all caught. The profile and comparison tests run against a database filled by the real loader from a **simulated** World Bank API (`backend/tests/worldbank_fake.py`), whose numbers are invented. The chart axis arithmetic is also tested in Node (`backend/tests/test_chart_axis.py`; skipped if Node is missing). The browser tests use software-rendered WebGL, so the full browser run takes a few minutes. Photo data and every organization in the directory tests are clearly labelled, invented test fixtures ("TEST FIXTURE …", addresses on example.org) that exist only inside the tests and are never loaded into a real database. Test databases are dropped and recreated by the tests, so use dedicated ones.
 
 ## Rebuilding the globe data (only when upgrading libraries)
 ```bash
@@ -91,8 +101,8 @@ backend/app/        FastAPI app: models, routers, seed data, CLI
 backend/tests/      database, API and static-page tests
 frontend/           pages, css, js (chart.js is a small dependency-free SVG chart), locales
 tests/e2e/          browser tests
-data/               photo manifest and lock file
+data/               photo manifest and lock file; organizations/ (real charity listings and their sources)
 tools/              page generator, schema exporter, media fetch and review tools, globe data and notices builders
 frontend/vendor/    globe.gl bundle (MIT); full licenses in frontend/third-party-notices.txt
-docs/               architecture, data sources and licences, media policy, MySQL schema
+docs/               architecture, data sources and licences, media policy, charity directory, MySQL schema
 ```

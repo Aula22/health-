@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     cors_origins: list[str] = []
     serve_frontend: bool = True
     frontend_dir: Path = DEFAULT_FRONTEND_DIR
+    reports_per_hour_per_client: int = 5
+    reports_per_hour_overall: int = 200
 
     @property
     def is_production(self) -> bool:

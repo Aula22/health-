@@ -40,7 +40,7 @@ def test_profile_shows_identity_sections_and_a_review_notice(page, loaded_url):
     assert titles == ["Overview", "Healthcare access", "Diseases and health challenges", "Living conditions",
                       "Education", "Child labor and working conditions", "Humanitarian challenges",
                       "Progress and development"]
-    expect(page.locator("#profile-toc a")).to_have_count(8)
+    expect(page.locator("#profile-toc a")).to_have_count(9)  # eight sections plus Ways to Help
     page.locator("#profile-toc a", has_text="Education").click()
     expect(page).to_have_url(re.compile(r"#sec-education$"))
     assert real_problems(page) == []
@@ -549,9 +549,11 @@ def test_every_external_link_opens_safely(page, loaded_url):
     open_profile(page, loaded_url, "IN")
     page.locator("details.stat-details > summary").evaluate_all("els => els.forEach(e => e.parentElement.open = true)")
     links = page.locator("#country-content a[href^='http']")
+    expect(links.first).to_be_attached()  # the sections fill in as the data arrives
     assert links.count() >= 4
     rels = links.evaluate_all("els => els.map(e => e.getAttribute('rel') || '')")
     assert all("noopener" in r and "noreferrer" in r for r in rels), rels
     compare_page(page, loaded_url, "?countries=IN,KE&indicator=wdi.SH.DYN.MORT")
+    expect(page.locator("#compare-result a[href^='http']").first).to_be_attached()
     rels = page.locator("#compare-result a[href^='http']").evaluate_all("els => els.map(e => e.getAttribute('rel') || '')")
     assert rels and all("noopener" in r and "noreferrer" in r for r in rels), rels
