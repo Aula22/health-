@@ -6,3 +6,7 @@ __pycache__/
 node_modules/
 .pytest_cache/
 data/review/
+
+# Downloaded for review only: shows identifiable people including children and no consent is documented,
+# so it is neither approved for the site nor published in this repository.
+frontend/media/kibagare-nairobi-2022.jpg

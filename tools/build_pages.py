@@ -74,32 +74,22 @@ def page(filename, title, description, current, body, scripts, extra=''):
 
 
 intro = '''<div id="intro" class="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title" aria-describedby="intro-desc">
-  <button type="button" class="btn intro-skip" id="intro-skip" data-i18n="intro.skip">{{intro.skip}}</button>
-  <div class="intro-inner">
-    <div class="intro-globe" id="intro-globe" aria-hidden="true"></div>
-    <div class="intro-content">
+  <div class="intro-top">
+    <div class="intro-head">
       <p class="intro-brand" data-i18n="site.name">{{site.name}}</p>
       <h2 id="intro-title" data-i18n="site.tagline">{{site.tagline}}</h2>
-      <p id="intro-desc" data-i18n="intro.desc">{{intro.desc}}</p>
-      <figure class="intro-photo" id="intro-photo" aria-label="{{a:intro.photos.label}}" data-i18n-aria-label="intro.photos.label" hidden>
-        <div class="intro-frame"><img id="intro-img" alt="" decoding="async"></div>
-        <figcaption>
-          <p class="intro-caption" id="intro-caption"></p>
-          <p class="intro-meta" id="intro-meta"></p>
-          <p class="intro-links" id="intro-links"></p>
-        </figcaption>
-      </figure>
-      <div class="intro-bar">
-        <div class="intro-controls" id="intro-controls" role="group" aria-label="{{a:intro.photos.label}}" data-i18n-aria-label="intro.photos.label" hidden>
-          <button type="button" class="btn btn-small" id="intro-prev" data-i18n="intro.prev">{{intro.prev}}</button>
-          <button type="button" class="btn btn-small" id="intro-toggle" data-i18n="intro.pause">{{intro.pause}}</button>
-          <button type="button" class="btn btn-small" id="intro-next" data-i18n="intro.next">{{intro.next}}</button>
-          <span class="intro-counter" id="intro-counter"></span>
-        </div>
-        <button type="button" class="btn btn-primary intro-enter" id="intro-enter" data-i18n="intro.enter">{{intro.enter}}</button>
-      </div>
+      <p id="intro-desc" class="intro-desc" data-i18n="intro.desc">{{intro.desc}}</p>
+    </div>
+    <div class="intro-tools">
+      <button type="button" class="btn btn-small" id="intro-toggle" data-i18n="intro.pause" hidden>{{intro.pause}}</button>
+      <button type="button" class="btn btn-small" id="intro-skip" data-i18n="intro.skip">{{intro.skip}}</button>
     </div>
   </div>
+  <div class="intro-globe" id="intro-globe" aria-hidden="true"></div>
+  <div class="intro-cards" id="intro-cards" role="group" aria-label="{{a:intro.photos.label}}" data-i18n-aria-label="intro.photos.label"></div>
+  <button type="button" class="btn btn-primary intro-continue" id="intro-continue" data-i18n="intro.continue" hidden>{{intro.continue}}</button>
+  <p class="visually-hidden" id="intro-live" role="status" aria-live="polite"></p>
+  <div class="intro-progress" aria-hidden="true"><span id="intro-progress"></span></div>
 </div>'''
 
 home = '''  <section class="hero">

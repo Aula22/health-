@@ -140,13 +140,9 @@
   "globe.country.open": "Opening the profile for {name}…",
   "intro.desc": "Real conditions, documented by photographers and researchers, shown to inform and never to judge the people in them.",
   "intro.skip": "Skip intro",
-  "intro.enter": "Enter the site",
   "intro.photos.label": "Photographs",
-  "intro.prev": "Previous photo",
-  "intro.next": "Next photo",
   "intro.pause": "Pause animation",
   "intro.play": "Play animation",
-  "intro.counter": "Photo {n} of {total}",
   "intro.credit": "Photo: {credit}",
   "intro.year": "taken {year}",
   "intro.license": "License: {license}",
@@ -154,5 +150,7 @@
   "intro.country": "Open the {name} profile",
   "intro.newtab": "(opens in a new tab)",
   "intro.replay": "Replay the intro",
-  "home.globe.licenses": "Full license texts"
+  "home.globe.licenses": "Full license texts",
+  "intro.continue": "Continue to the site",
+  "intro.announce": "Photo {n} of {total}. {country}. {caption}"
 }

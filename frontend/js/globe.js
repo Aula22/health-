@@ -65,7 +65,7 @@
   function clamp(value, low, high) { return Math.min(high, Math.max(low, value)); }
 
   function create(container, options) {
-    var settings = Object.assign({ interactive: true, autoRotate: true, speed: 0.6, altitude: 1.8, focusAltitude: 1.6, onSelect: null, onUserInteract: null }, options || {});
+    var settings = Object.assign({ interactive: true, autoRotate: true, speed: 0.6, altitude: 1.8, focusAltitude: 1.6, maxAltitude: MAX_ALTITUDE, onSelect: null, onUserInteract: null }, options || {});
     if (!webglSupported()) return Promise.reject(new Error('webgl'));
 
     return Promise.all([loadScript(), loadData()]).then(function (loaded) {
@@ -118,7 +118,7 @@
       controls.autoRotate = rotating;
       controls.autoRotateSpeed = settings.speed;
       controls.minDistance = 100 * (1 + MIN_ALTITUDE);
-      controls.maxDistance = 100 * (1 + MAX_ALTITUDE);
+      controls.maxDistance = 100 * (1 + settings.maxAltitude);
       controls.enableZoom = settings.interactive;
       controls.enableRotate = settings.interactive;
       controls.enablePan = false;
@@ -180,6 +180,20 @@
           return true;
         },
         clearSelection: function () { selected = null; refresh(); },
+        // Where a country's label point sits ({lat, lng}); photo pins are placed here, so they mark a country, not an exact spot.
+        countryPoint: function (iso2) {
+          var feature = byIso[iso2];
+          return feature ? { lat: feature.properties.lat, lng: feature.properties.lng } : null;
+        },
+        // Colour a country without moving the camera (used by the intro, which flies the camera itself).
+        highlight: function (iso2) { selected = iso2 && byIso[iso2] ? iso2 : null; refresh(); },
+        // Jump the camera; the intro calls this every frame.
+        setView: function (lat, lng, altitude) { world.pointOfView({ lat: lat, lng: lng, altitude: altitude }, 0); },
+        // Small HTML pins attached to places on the globe: items are {lat, lng, el}. Hidden on the far side.
+        setPins: function (items) {
+          world.htmlElementsData(items).htmlLat('lat').htmlLng('lng').htmlAltitude(0.02)
+            .htmlElement(function (item) { return item.el; });
+        },
         getSelected: function () { return selected; },
         rotate: function (dLng, dLat) {
           var pov = world.pointOfView();

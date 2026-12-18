@@ -89,11 +89,20 @@ def test_every_manifest_entry_is_well_formed():
         assert ex["reason"]
 
 
+PREREVIEWED = {c["id"] for c in MANIFEST["candidates"] if "prefilled_review" in c}
+
+
 def test_manifest_never_prefills_a_review_for_a_photo_that_may_show_people():
     for c in MANIFEST["candidates"]:
+        hint = c["people_hint"].lower()
         if "prefilled_review" in c:
-            assert c["prefilled_review"]["people_depicted"] == "none"
-            assert "satellite" in c["people_hint"].lower()
+            review = c["prefilled_review"]
+            assert review["people_depicted"] == "none" and review["consent"] == "not_applicable"
+            assert hint.startswith("none"), c["id"]
+            assert not any(word in hint for word in ("unknown", "adult", "child", "minor", "possibl", "consent not")), c["id"]
+            assert review["reviewed_by"] and "should still look" in review["notes"], c["id"]
+        else:
+            assert hint.startswith(("unknown", "adults", "many", "none identifiable")) or "consent" in hint, c["id"]
 
 
 def test_old_photos_are_never_described_as_current():
@@ -180,13 +189,13 @@ def test_nothing_loads_until_downloaded(seeded, tmp_path):
     assert seeded.scalars(select(MediaAsset)).all() == []
 
 
-def test_loaded_photos_need_review_except_satellite_image(seeded, downloaded):
+def test_loaded_photos_need_review_except_those_with_a_recorded_visual_review(seeded, downloaded):
     folder, lock = downloaded
     media.sync_manifest(seeded, MANIFEST, lock, media_dir=folder)
     rows = {m.slug: m for m in seeded.scalars(select(MediaAsset))}
     assert len(rows) == 6
     approved = {slug for slug, m in rows.items() if m.approved_for_intro}
-    assert approved == {"nasa-delhi-haze-2016"}
+    assert approved == PREREVIEWED
     assert rows["nasa-delhi-haze-2016"].people_depicted == "none"
     assert rows["oxfam-drc-water-2012"].people_depicted == "unknown"
     assert rows["oxfam-drc-water-2012"].country_id is not None
@@ -248,9 +257,9 @@ def test_approve_rejects_bad_input(seeded, downloaded, args, message):
 def test_unapprove_removes_photo_from_intro(seeded, downloaded):
     folder, lock = downloaded
     media.sync_manifest(seeded, MANIFEST, lock, media_dir=folder)
-    assert [m.slug for m, _ in media.intro_photos(seeded)] == ["nasa-delhi-haze-2016"]
+    assert {m.slug for m, _ in media.intro_photos(seeded)} == PREREVIEWED
     media.unapprove(seeded, "nasa-delhi-haze-2016", "R. Viewer", "Not suitable")
-    assert media.intro_photos(seeded) == []
+    assert {m.slug for m, _ in media.intro_photos(seeded)} == PREREVIEWED - {"nasa-delhi-haze-2016"}
 
 
 # ---- API ---------------------------------------------------------------------
@@ -267,7 +276,7 @@ def test_intro_api_lists_only_approved_with_full_credit(client, downloaded):
         media.approve(s, "delhi-badarpur-2012", "R. Viewer", "none")
     response = client.get("/api/media/intro")
     photos = {p["slug"]: p for p in response.json()}
-    assert set(photos) == {"nasa-delhi-haze-2016", "delhi-badarpur-2012"}
+    assert set(photos) == PREREVIEWED
     p = photos["delhi-badarpur-2012"]
     assert p["credit"] == "Jay Jarosz" and p["license_name"] == "CC BY-SA 4.0" and p["license_url"].startswith("https://")
     assert p["source_url"].startswith("https://commons.wikimedia.org/") and p["taken_year"] == 2012

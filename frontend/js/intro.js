@@ -1,6 +1,8 @@
-// First-visit introduction: a slowly turning globe and, when a person has reviewed and approved any,
-// credited photographs of living conditions, pollution and health challenges.
-// Everything here can be skipped (button or Esc), paused, stepped through by hand and replayed.
+// First-visit introduction: an automatic tour. The globe makes one full 360-degree turn; as it passes the
+// countries, the credited photographs that a person has reviewed and approved appear on the globe and
+// beside it. When the turn is complete the overlay fades and the normal home page is underneath.
+// It can be skipped (button or Esc) or paused at any time, and it can be replayed from the home page.
+// With reduced motion, or without WebGL, the same photographs are shown as a still gallery instead.
 (function () {
   'use strict';
 
@@ -10,17 +12,31 @@
   if (!overlay || !GA) return;
 
   var KEY = 'ga.introSeen';
-  var INTERVAL_MS = Number(GA.config && GA.config.introIntervalMs) || 7000;  // configurable so tests need not wait
+  var TIME_SCALE = Math.max(1, Number(GA.config && GA.config.introTimeScale) || 1);  // tests run the tour faster
+  var MAX_PHOTOS = 6;          // a longer tour stops being an introduction
+  var DWELL_S = 2.8;           // seconds the globe rests on each photograph
+  var DRIFT_DEG = 2;           // slow creep east while resting, so the picture never looks frozen
+  var SPIN_DPS = 50;           // average degrees per second while turning between photographs
+  var EMPTY_SPIN_S = 5;        // the turn when there are no photographs to show
+  var FADE_MS = 500;
+  var PRELOAD_MS = 4000;       // wait this long at most for the photographs to download
   var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   var $ = function (id) { return document.getElementById(id); };
   var els = {
-    globe: $('intro-globe'), enter: $('intro-enter'), skip: $('intro-skip'),
-    photo: $('intro-photo'), img: $('intro-img'), caption: $('intro-caption'), meta: $('intro-meta'), links: $('intro-links'),
-    controls: $('intro-controls'), prev: $('intro-prev'), next: $('intro-next'), toggle: $('intro-toggle'), counter: $('intro-counter'),
-    replay: $('replay-intro')
+    globe: $('intro-globe'), cards: $('intro-cards'), skip: $('intro-skip'), toggle: $('intro-toggle'),
+    cont: $('intro-continue'), live: $('intro-live'), progress: $('intro-progress'), replay: $('replay-intro')
   };
-  var state = { open: false, replay: false, token: 0, photos: [], index: 0, playing: false, timer: null, resume: null, globe: null, returnFocus: null, inerted: [] };
+  var openCount = 0;
+  var state;
+
+  function freshState() {
+    return {
+      open: false, replay: false, token: 0, mode: 'closed', playing: true, t: 0, last: null, raf: 0, ending: null,
+      plan: null, photos: [], order: [], cards: [], pins: [], active: -1, globe: null, altitudes: null, returnFocus: null, inerted: []
+    };
+  }
+  state = freshState();
 
   function markSeen() {
     try { window.localStorage.setItem(KEY, '1'); return; } catch (e) { /* fall through */ }
@@ -29,9 +45,101 @@
 
   function safeUrl(value) { return typeof value === 'string' && /^https?:\/\//i.test(value) ? value : null; }
   function validPhoto(p) {
-    return p && typeof p.url === 'string' && /^media\/[A-Za-z0-9._-]+$/.test(p.url) && typeof p.alt_text === 'string' && p.alt_text !== '';
+    return !!p && typeof p.url === 'string' && /^media\/[A-Za-z0-9._-]+$/.test(p.url) && typeof p.alt_text === 'string' && p.alt_text !== '';
+  }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function lerp(a, b, u) { return a + (b - a) * u; }
+  function norm360(x) { return ((x % 360) + 360) % 360; }
+  function ease(u) { return u * u * (3 - 2 * u); }
+
+  // ---- the camera path ----------------------------------------------------------------------
+  // stops: [{lat, lng}] in any order. The path starts inside the widest empty stretch of longitude and turns east,
+  // resting at each stop in turn, and ends exactly 360 degrees from where it began.
+  function buildPlan(stops) {
+    var k = 1 / TIME_SCALE;
+    var segments = [];
+    var t = 0;
+    var items = stops.map(function (s, i) { return { i: i, lat: clamp(s.lat, -35, 35), lng: norm360(s.lng) }; });
+    items.sort(function (a, b) { return a.lng - b.lng; });
+    var n = items.length;
+    var start;
+    var order = [];
+
+    function leg(kind, dur, lng0, lng1, lat0, lat1, z0, z1, arc, stopIndex, position) {
+      segments.push({ kind: kind, t0: t, t1: t + dur, lng0: lng0, lng1: lng1, lat0: lat0, lat1: lat1, z0: z0, z1: z1, arc: arc, stop: stopIndex, position: position });
+      t += dur;
+    }
+    function turnTime(degrees) { return Math.max(0.7, degrees / SPIN_DPS) * k; }
+
+    if (!n) {
+      start = 20;
+      leg('move', EMPTY_SPIN_S * k, start, start + 360, 12, 12, 0, 0, 0, -1, -1);
+      return { segments: segments, duration: t, start: start, end: start + 360, order: order };
+    }
+
+    // The widest gap between neighbouring stops, going round the whole circle (the gaps add up to 360).
+    var widest = -1;
+    var first = 0;
+    items.forEach(function (item, j) {
+      var gap = j < n - 1 ? items[j + 1].lng - item.lng : 360 - (items[n - 1].lng - items[0].lng);
+      if (gap > widest) { widest = gap; first = (j + 1) % n; }
+    });
+    var ring = items.slice(first).concat(items.slice(0, first));
+    var base = ring[0].lng;
+    ring.forEach(function (item) { item.unwrapped = item.lng < base ? item.lng + 360 : item.lng; });
+
+    start = base - Math.min(90, widest / 2);
+    var end = start + 360;
+    var pos = start;
+    var lat = ring[0].lat;
+
+    ring.forEach(function (item, j) {
+      order.push(item.i);
+      var target = Math.max(pos, item.unwrapped);
+      var distance = target - pos;
+      if (distance > 0.5) {
+        leg('move', turnTime(distance), pos, target, lat, item.lat, j === 0 ? 0 : 1, 1, distance > 30 ? 1 : 0, -1, -1);
+        pos = target;
+        lat = item.lat;
+      }
+      leg('dwell', DWELL_S * k, pos, pos + DRIFT_DEG, lat, item.lat, 1, 1, 0, item.i, j);
+      pos += DRIFT_DEG;
+      lat = item.lat;
+    });
+    leg('move', turnTime(end - pos), pos, end, lat, ring[0].lat, 1, 0, 0, -1, -1);
+    return { segments: segments, duration: t, start: start, end: end, order: order };
   }
 
+  function segmentAt(plan, t) {
+    var segs = plan.segments;
+    for (var i = 0; i < segs.length; i += 1) if (t < segs[i].t1) return segs[i];
+    return segs[segs.length - 1];
+  }
+
+  function poseAt(plan, t) {
+    var seg = segmentAt(plan, clamp(t, 0, plan.duration));
+    var u = seg.t1 > seg.t0 ? clamp((t - seg.t0) / (seg.t1 - seg.t0), 0, 1) : 1;
+    var e = seg.kind === 'move' ? ease(u) : u;
+    var zoom = lerp(seg.z0, seg.z1, e) - seg.arc * 0.6 * Math.sin(Math.PI * u);
+    return { lng: lerp(seg.lng0, seg.lng1, e), lat: lerp(seg.lat0, seg.lat1, e), zoom: clamp(zoom, 0, 1), seg: seg };
+  }
+
+  // Camera heights that keep the globe inside the part of its box that is not covered (the camera's field of view is 50 degrees).
+  // On a narrow screen the photo card sits under the globe and the globe slides up while a card shows, so it must fit above it.
+  function computeAltitudes() {
+    var w = els.globe.clientWidth;
+    var h = els.globe.clientHeight;
+    if (!w || !h) return { spin: 2.3, dwell: 1.8 };
+    var narrow = !!(window.matchMedia && window.matchMedia('(max-width: 55.99rem)').matches);
+    var dwellBox = narrow ? Math.max(120, h - els.cards.offsetHeight) : h;
+    function altitudeFor(fraction, box) {
+      var theta = Math.atan(fraction * Math.tan(25 * Math.PI / 180) * Math.min(w, box) / h);
+      return 1 / Math.sin(theta) - 1;
+    }
+    return { spin: altitudeFor(0.72, h), dwell: altitudeFor(0.84, dwellBox) };
+  }
+
+  // ---- page plumbing -------------------------------------------------------------------------
   function setInert(on) {
     if (on) {
       state.inerted = Array.prototype.filter.call(document.body.children, function (node) {
@@ -46,139 +154,10 @@
 
   function focusables() {
     return Array.prototype.filter.call(overlay.querySelectorAll('button, a[href]'), function (node) {
-      return !node.disabled && node.getClientRects().length > 0;
+      return !node.disabled && node.getClientRects().length > 0 && window.getComputedStyle(node).visibility !== 'hidden';
     });
   }
 
-  // ---- slideshow -------------------------------------------------------------------------
-  function schedule() {
-    window.clearTimeout(state.timer);
-    if (!state.open || !state.playing || state.photos.length < 2 || document.hidden) return;
-    state.timer = window.setTimeout(function () { go(1); }, INTERVAL_MS);
-  }
-
-  function updateControls() {
-    var many = state.photos.length > 1;
-    var spins = !!(state.globe && state.globe.canRotate);
-    els.prev.hidden = !many;
-    els.next.hidden = !many;
-    els.counter.hidden = !many;
-    els.toggle.hidden = !(many || spins);
-    els.controls.hidden = els.toggle.hidden && !many;
-    els.toggle.textContent = GA.t(state.playing ? 'intro.pause' : 'intro.play');
-    els.photo.setAttribute('aria-live', state.playing && many ? 'off' : 'polite');
-  }
-
-  function setPlaying(on) {
-    state.playing = on;
-    window.clearTimeout(state.resume);
-    if (state.globe) state.globe.setRotating(on);
-    updateControls();
-    schedule();
-  }
-
-  function addLink(parent, text, href, external) {
-    var a = GA.el('a', { href: href, text: text });
-    if (external) {
-      a.setAttribute('target', '_blank');
-      a.setAttribute('rel', 'noopener noreferrer');
-      a.appendChild(GA.el('span', { class: 'visually-hidden', text: ' ' + GA.t('intro.newtab') }));
-    }
-    parent.appendChild(a);
-    return a;
-  }
-
-  function separator(parent) { parent.appendChild(document.createTextNode(' · ')); }
-
-  function show(index) {
-    var photo = state.photos[index];
-    if (!photo) return;
-    state.index = index;
-
-    els.img.classList.remove('is-loaded');
-    els.img.onload = function () { els.img.classList.add('is-loaded'); };
-    els.img.onerror = function () { drop(index); };
-    els.img.alt = photo.alt_text;
-    els.img.src = photo.url;
-
-    els.caption.textContent = photo.caption;
-    var where = [];
-    if (photo.country_name) where.push(photo.country_name);
-    if (photo.taken_year) where.push(GA.t('intro.year', { year: photo.taken_year }));
-    els.meta.textContent = where.concat(GA.t('intro.credit', { credit: photo.credit })).join(' · ');
-
-    els.links.textContent = '';
-    var licenseUrl = safeUrl(photo.license_url);
-    var licenseText = GA.t('intro.license', { license: photo.license_name });
-    if (licenseUrl) addLink(els.links, licenseText, licenseUrl, true); else els.links.appendChild(document.createTextNode(licenseText));
-    var sourceUrl = safeUrl(photo.source_url);
-    if (sourceUrl) { separator(els.links); addLink(els.links, GA.t('intro.source'), sourceUrl, true); }
-    if (photo.country_iso2 && /^[A-Z]{2}$/.test(photo.country_iso2)) {
-      separator(els.links);
-      var profile = addLink(els.links, GA.t('intro.country', { name: photo.country_name || photo.country_iso2 }),
-        'country.html?code=' + encodeURIComponent(photo.country_iso2), false);
-      profile.addEventListener('click', markSeen);
-    }
-
-    els.counter.textContent = GA.t('intro.counter', { n: index + 1, total: state.photos.length });
-
-    // Turn the globe to the country in the photograph, then carry on spinning.
-    if (state.globe) {
-      var found = photo.country_iso2 ? state.globe.focusCountry(photo.country_iso2) : false;
-      if (!found) state.globe.clearSelection();
-      window.clearTimeout(state.resume);
-      if (state.playing) state.resume = window.setTimeout(function () { if (state.globe && state.playing) state.globe.setRotating(true); }, found ? 1200 : 0);
-    }
-
-    var next = state.photos[(index + 1) % state.photos.length];
-    if (next && state.photos.length > 1) { var preload = new Image(); preload.src = next.url; }
-  }
-
-  function drop(index) {
-    state.photos.splice(index, 1);
-    if (!state.photos.length) {
-      els.photo.hidden = true;
-      els.img.removeAttribute('src');
-      updateControls();
-      return;
-    }
-    show(index % state.photos.length);
-    updateControls();
-    schedule();
-  }
-
-  function go(step) {
-    var n = state.photos.length;
-    if (n < 2) return;
-    show((state.index + step + n) % n);
-    schedule();
-  }
-
-  function loadPhotos(token) {
-    GA.apiGet('/media/intro').then(function (list) {
-      if (token !== state.token || !state.open) return;
-      state.photos = (Array.isArray(list) ? list : []).filter(validPhoto);
-      if (!state.photos.length) return;
-      els.photo.hidden = false;
-      show(0);
-      updateControls();
-      schedule();
-    }, function () { /* no photos is a normal, supported state */ });
-  }
-
-  function startGlobe(token) {
-    if (!window.GAGlobe || !window.GAGlobe.webglSupported()) { els.globe.hidden = true; return; }
-    window.GAGlobe.create(els.globe, { interactive: false, autoRotate: true, speed: 0.9, altitude: 2.4, focusAltitude: 2.1 }).then(function (controller) {
-      if (token !== state.token || !state.open) { controller.destroy(); return; }
-      state.globe = controller;
-      if (!state.playing) controller.setRotating(false);
-      var photo = state.photos[state.index];
-      if (photo && photo.country_iso2) controller.focusCountry(photo.country_iso2);
-      updateControls();
-    }, function () { els.globe.hidden = true; });
-  }
-
-  // ---- open / close ----------------------------------------------------------------------
   function onKey(event) {
     if (event.key === 'Escape') { event.preventDefault(); close(); return; }
     if (event.key !== 'Tab') return;
@@ -192,51 +171,283 @@
     else if (!event.shiftKey && (active === last || !inside)) { event.preventDefault(); first.focus(); }
   }
 
+  // ---- photograph cards and pins -------------------------------------------------------------
+  function addLink(parent, text, href, external) {
+    var a = GA.el('a', { href: href, text: text });
+    if (external) {
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener noreferrer');
+      a.appendChild(GA.el('span', { class: 'visually-hidden', text: ' ' + GA.t('intro.newtab') }));
+    }
+    parent.appendChild(a);
+    return a;
+  }
+
+  function separator(parent) { parent.appendChild(document.createTextNode(' · ')); }
+
+  function buildCard(photo) {
+    var img = GA.el('img', { alt: photo.alt_text, src: photo.url, decoding: 'async' });
+    var frame = GA.el('div', { class: 'intro-frame' }, [img]);
+    var where = [];
+    if (photo.country_name) where.push(photo.country_name);
+    if (photo.taken_year) where.push(GA.t('intro.year', { year: photo.taken_year }));
+    var meta = GA.el('p', { class: 'intro-meta', text: where.concat(GA.t('intro.credit', { credit: photo.credit })).join(' · ') });
+    var links = GA.el('p', { class: 'intro-links' });
+    var licenseUrl = safeUrl(photo.license_url);
+    var licenseText = GA.t('intro.license', { license: photo.license_name });
+    if (licenseUrl) addLink(links, licenseText, licenseUrl, true); else links.appendChild(document.createTextNode(licenseText));
+    var sourceUrl = safeUrl(photo.source_url);
+    if (sourceUrl) { separator(links); addLink(links, GA.t('intro.source'), sourceUrl, true); }
+    if (photo.country_iso2 && /^[A-Z]{2}$/.test(photo.country_iso2)) {
+      separator(links);
+      var profile = addLink(links, GA.t('intro.country', { name: photo.country_name || photo.country_iso2 }),
+        'country.html?code=' + encodeURIComponent(photo.country_iso2), false);
+      profile.addEventListener('click', markSeen);
+    }
+    var caption = GA.el('figcaption', {}, [GA.el('p', { class: 'intro-caption', text: photo.caption }), meta, links]);
+    return GA.el('figure', { class: 'intro-card' }, [frame, caption]);
+  }
+
+  function buildPin(photo) {
+    var dot = GA.el('div', { class: 'intro-pin-dot' }, [GA.el('img', { alt: '', src: photo.url, decoding: 'async' })]);
+    return GA.el('div', { class: 'intro-pin', 'aria-hidden': 'true' }, [dot]);
+  }
+
+  // One pin per country (the picture of whichever photo from it is showing), placed at the country's label point.
+  function placePins(photos, controller) {
+    var byCountry = {};
+    var items = [];
+    photos.forEach(function (photo, i) {
+      var iso = photo.country_iso2;
+      if (!byCountry[iso]) {
+        var point = controller.countryPoint(iso);
+        var pin = buildPin(photo);
+        byCountry[iso] = { iso: iso, el: pin, lat: point.lat, lng: point.lng, photos: [] };
+        items.push(byCountry[iso]);
+      }
+      byCountry[iso].photos.push(i);
+    });
+    state.pins = items;
+    controller.setPins(items);
+  }
+
+  function activate(index) {
+    if (index === state.active) return;
+    var previous = state.active;
+    state.active = index;
+    if (previous >= 0 && state.cards[previous]) state.cards[previous].classList.remove('is-active');
+    state.pins.forEach(function (pin) { pin.el.classList.remove('is-active'); });
+    overlay.classList.toggle('has-card', index >= 0);
+    if (index < 0) {
+      if (state.globe) state.globe.highlight(null);
+      return;
+    }
+    var photo = state.photos[index];
+    state.cards[index].classList.add('is-active');
+    if (state.globe) state.globe.highlight(photo.country_iso2);
+    state.pins.forEach(function (pin) {
+      if (pin.iso !== photo.country_iso2) return;
+      pin.el.classList.add('is-active');
+      pin.el.querySelector('img').src = photo.url;
+    });
+    els.live.textContent = GA.t('intro.announce', {
+      n: state.order.indexOf(index) + 1, total: state.photos.length,
+      country: photo.country_name || '', caption: photo.caption
+    });
+  }
+
+  // ---- loading -------------------------------------------------------------------------------
+  // One photograph per country in turn, so a capped tour still covers as many places as it can.
+  function pickVariety(list) {
+    var queues = [];
+    var index = {};
+    list.forEach(function (photo) {
+      var key = photo.country_iso2 || '';
+      if (!(key in index)) { index[key] = queues.length; queues.push([]); }
+      queues[index[key]].push(photo);
+    });
+    var picked = [];
+    while (picked.length < MAX_PHOTOS && queues.some(function (q) { return q.length; })) {
+      queues.forEach(function (q) { if (q.length && picked.length < MAX_PHOTOS) picked.push(q.shift()); });
+    }
+    return picked;
+  }
+
+  function preload(photos) {
+    var loaded = photos.map(function () { return false; });
+    return new Promise(function (resolve) {
+      var pending = photos.length;
+      var done = false;
+      function finish() {
+        if (done) return;
+        done = true;
+        resolve(photos.filter(function (p, i) { return loaded[i]; }));
+      }
+      if (!pending) { finish(); return; }
+      window.setTimeout(finish, PRELOAD_MS);
+      photos.forEach(function (photo, i) {
+        var image = new Image();
+        image.onload = function () { loaded[i] = true; pending -= 1; if (!pending) finish(); };
+        image.onerror = function () { pending -= 1; if (!pending) finish(); };
+        image.src = photo.url;
+      });
+    });
+  }
+
+  function loadPhotos() {
+    return GA.apiGet('/media/intro').then(function (list) {
+      var seen = {};
+      var valid = (Array.isArray(list) ? list : []).filter(function (p) {
+        if (!validPhoto(p) || seen[p.url]) return false;
+        seen[p.url] = true;
+        return true;
+      });
+      return preload(pickVariety(valid));
+    }).catch(function () { return []; });  // no photographs is a normal, supported state
+  }
+
+  function startGlobe() {
+    if (reduced || !window.GAGlobe || !window.GAGlobe.webglSupported()) return Promise.resolve(null);
+    // Each run gets its own holder, so a late-finishing globe from an earlier run can never wipe this one.
+    var holder = document.createElement('div');
+    holder.className = 'intro-globe-holder';
+    els.globe.textContent = '';
+    els.globe.appendChild(holder);
+    return window.GAGlobe.create(holder, { interactive: false, autoRotate: false, altitude: 2.3, maxAltitude: 8 })
+      .then(function (controller) { return controller; }, function () { return null; });
+  }
+
+  // ---- the tour ------------------------------------------------------------------------------
+  function updateToggle() {
+    els.toggle.textContent = GA.t(state.playing ? 'intro.pause' : 'intro.play');
+  }
+
+  function setPlaying(on) {
+    state.playing = !!on;
+    updateToggle();
+  }
+
+  function apply(t) {
+    var pose = poseAt(state.plan, t);
+    var altitude = lerp(state.altitudes.spin, state.altitudes.dwell, pose.zoom);
+    state.globe.setView(pose.lat, ((pose.lng + 180) % 360 + 360) % 360 - 180, altitude);
+    activate(pose.seg.kind === 'dwell' ? pose.seg.stop : -1);
+    els.progress.style.width = (clamp(t / state.plan.duration, 0, 1) * 100).toFixed(1) + '%';
+  }
+
+  function tick(now) {
+    state.raf = 0;
+    if (!state.open || state.mode !== 'tour') return;
+    if (state.last !== null && state.playing && !document.hidden) state.t += Math.min(0.1, (now - state.last) / 1000);
+    state.last = now;
+    if (state.t >= state.plan.duration) { state.t = state.plan.duration; apply(state.t); finishTour(); return; }
+    apply(state.t);
+    state.raf = window.requestAnimationFrame(tick);
+  }
+
+  function finishTour() {
+    if (state.mode !== 'tour') return;
+    state.mode = 'ending';
+    overlay.classList.add('is-ending');
+    var token = state.token;
+    state.ending = window.setTimeout(function () { if (token === state.token) close(); }, reduced ? 0 : FADE_MS);
+  }
+
+  function startTour(photos, controller) {
+    var placeable = photos.filter(function (p) { return p.country_iso2 && controller.hasCountry(p.country_iso2); });
+    var stops = placeable.map(function (p) { return controller.countryPoint(p.country_iso2); });
+    state.globe = controller;
+    state.plan = buildPlan(stops);
+    state.order = state.plan.order;
+    state.photos = placeable;
+    state.altitudes = computeAltitudes();
+    state.cards = placeable.map(buildCard);
+    state.cards.forEach(function (card) { els.cards.appendChild(card); });
+    if (placeable.length) placePins(placeable, controller);
+    state.mode = 'tour';
+    state.t = 0;
+    state.last = null;
+    state.active = -1;
+    overlay.classList.add('is-touring');
+    els.toggle.hidden = false;
+    updateToggle();
+    apply(0);
+    state.raf = window.requestAnimationFrame(tick);
+  }
+
+  // Reduced motion or no 3D: the same photographs, standing still, and the person decides when to go on.
+  function startStatic(photos) {
+    state.mode = 'static';
+    state.photos = photos;
+    state.order = photos.map(function (p, i) { return i; });
+    state.cards = photos.map(buildCard);
+    state.cards.forEach(function (card) { els.cards.appendChild(card); });
+    overlay.classList.add('is-static');
+    els.cont.hidden = false;
+    els.cont.focus();
+  }
+
+  function begin(token, photos, controller) {
+    if (token !== state.token || !state.open) { if (controller) controller.destroy(); return; }
+    if (controller) { startTour(photos, controller); return; }
+    if (photos.length) { startStatic(photos); return; }
+    close(!reduced);  // nothing to show: leave quietly, and try again next visit unless motion was switched off on purpose
+  }
+
+  function onResize() { if (state.mode === 'tour') state.altitudes = computeAltitudes(); }
+
+  // ---- open / close --------------------------------------------------------------------------
   function open(isReplay) {
     if (state.open) return;
+    state = freshState();
     state.open = true;
     state.replay = !!isReplay;
-    state.token += 1;
-    state.photos = [];
-    state.index = 0;
-    state.playing = !reduced;
+    openCount += 1;
+    state.token = openCount;
+    state.mode = 'loading';
     state.returnFocus = document.activeElement;
 
-    els.photo.hidden = true;
-    els.controls.hidden = true;
-    els.globe.hidden = false;
+    els.cards.textContent = '';
+    els.live.textContent = '';
+    els.progress.style.width = '0%';
+    els.toggle.hidden = true;
+    els.cont.hidden = true;
+    overlay.classList.remove('is-static', 'is-ending', 'is-touring', 'has-card');
     root.classList.add('intro-open');
     setInert(true);
     document.addEventListener('keydown', onKey, true);
-    document.addEventListener('visibilitychange', schedule);
+    window.addEventListener('resize', onResize);
     if (GA.globe) GA.globe.world.pauseAnimation();
+    els.skip.focus();
 
-    updateControls();
-    els.enter.focus();
-    startGlobe(state.token);
-    loadPhotos(state.token);
+    var token = state.token;
+    Promise.all([loadPhotos(), startGlobe()]).then(function (results) {
+      begin(token, results[0], results[1]);
+    });
   }
 
-  function close() {
+  function close(dontRemember) {
     if (!state.open) return;
-    state.open = false;
-    state.token += 1;
-    window.clearTimeout(state.timer);
-    window.clearTimeout(state.resume);
+    var replay = state.replay;
+    var returnFocus = state.returnFocus;
+    window.cancelAnimationFrame(state.raf);
+    window.clearTimeout(state.ending);
+    if (state.globe) { state.globe.destroy(); }
+    setInert(false);  // before the state is reset: it remembers which parts of the page were made inert
+    state = freshState();
+    state.token = -1;  // anything still loading for the run that just ended is now stale
     document.removeEventListener('keydown', onKey, true);
-    document.removeEventListener('visibilitychange', schedule);
-    if (state.globe) { state.globe.destroy(); state.globe = null; }
-    els.img.onload = null;
-    els.img.onerror = null;
-    els.img.removeAttribute('src');
-    markSeen();
+    window.removeEventListener('resize', onResize);
+    els.cards.textContent = '';
+    els.globe.textContent = '';
+    els.live.textContent = '';
+    overlay.classList.remove('is-static', 'is-ending', 'is-touring', 'has-card');
+    if (dontRemember !== true) markSeen();
 
     root.classList.remove('intro-open');
-    setInert(false);
     if (GA.globe) GA.globe.world.resumeAnimation();
 
-    var target = state.replay && state.returnFocus && document.contains(state.returnFocus)
-      ? state.returnFocus : document.querySelector('main h1');
+    var target = replay && returnFocus && document.contains(returnFocus) ? returnFocus : document.querySelector('main h1');
     if (target) {
       var temporary = !target.hasAttribute('tabindex') && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(target.tagName);
       if (temporary) {
@@ -248,15 +459,31 @@
     document.dispatchEvent(new CustomEvent('ga:intro-closed'));
   }
 
-  els.enter.addEventListener('click', close);
-  els.skip.addEventListener('click', close);
-  els.prev.addEventListener('click', function () { go(-1); });
-  els.next.addEventListener('click', function () { go(1); });
+  els.skip.addEventListener('click', function () { close(); });
+  els.cont.addEventListener('click', function () { close(); });
   els.toggle.addEventListener('click', function () { setPlaying(!state.playing); });
+  // Someone reading a photograph's links should not have them vanish: focusing inside a card pauses the tour.
+  els.cards.addEventListener('focusin', function () { if (state.mode === 'tour' && state.playing) setPlaying(false); });
 
   window.GAIntro = {
-    open: function () { open(true); }, close: close,
-    isOpen: function () { return state.open; }, isPlaying: function () { return state.open && state.playing; }
+    open: function () { open(true); },
+    close: function () { close(); },
+    isOpen: function () { return state.open; },
+    isPlaying: function () { return state.open && state.mode === 'tour' && state.playing; },
+    // For tests: what the tour is doing right now, and the camera path as plain data.
+    status: function () {
+      var pov = state.globe ? state.globe.world.pointOfView() : null;
+      return {
+        mode: state.mode, playing: state.playing, t: state.t, active: state.active,
+        duration: state.plan ? state.plan.duration : 0,
+        progress: state.plan ? state.t / state.plan.duration : 0,
+        photos: state.photos ? state.photos.length : 0, pov: pov, order: state.order.slice(), pins: state.pins.length,
+        dwells: state.plan ? state.plan.segments.filter(function (s) { return s.kind === 'dwell'; })
+          .map(function (s) { return { t0: s.t0, t1: s.t1, stop: s.stop }; }) : []
+      };
+    },
+    _plan: function (stops) { return buildPlan(stops); },
+    _seek: function (t) { if (state.mode === 'tour') { state.t = clamp(t, 0, state.plan.duration); apply(state.t); } }
   };
 
   GA.ready.then(function () {

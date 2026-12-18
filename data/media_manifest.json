@@ -10,7 +10,9 @@
       "credit": "Caroline Gluck / Oxfam East Africa",
       "license_name": "CC BY 2.0",
       "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "accepted_licenses": ["CC BY 2.0"],
+      "accepted_licenses": [
+        "CC BY 2.0"
+      ],
       "taken_year": 2012,
       "caption": "Women walk home from an Oxfam water treatment centre in Ituri, Democratic Republic of the Congo (photographed in 2012).",
       "alt_text": "Women walking home from a water treatment centre in Ituri, Democratic Republic of the Congo",
@@ -26,12 +28,20 @@
       "credit": "Jay Jarosz",
       "license_name": "CC BY-SA 4.0",
       "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "accepted_licenses": ["CC BY-SA 4.0"],
+      "accepted_licenses": [
+        "CC BY-SA 4.0"
+      ],
       "taken_year": 2012,
       "caption": "The Badarpur coal power plant releases emissions near Delhi, India. Photographed in 2012; the Commons description says the plant was shut down in 2018.",
       "alt_text": "Emissions rising from a coal power plant at sunrise near Delhi, India",
-      "people_hint": "description mentions no people",
-      "notes": "Year comes from camera metadata (25 Feb 2012) and the Commons page does not state a capture date. The caption therefore must keep its 'photographed in 2012' wording and never imply current conditions."
+      "people_hint": "none identifiable: only a few tiny silhouettes in the far distance (viewed)",
+      "notes": "Year comes from camera metadata (25 Feb 2012) and the Commons page does not state a capture date. The caption therefore must keep its 'photographed in 2012' wording and never imply current conditions.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-17)",
+        "notes": "Viewed the downloaded image: a power plant at sunrise. Two or three tiny silhouettes far in the middle distance cannot be identified. A person should still look at it before launch."
+      }
     },
     {
       "id": "india-canal-2008",
@@ -42,12 +52,21 @@
       "credit": "McKay Savage",
       "license_name": "CC BY 2.0",
       "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "accepted_licenses": ["CC BY 2.0", "CC BY-SA 2.0"],
+      "accepted_licenses": [
+        "CC BY 2.0",
+        "CC BY-SA 2.0"
+      ],
       "taken_year": 2008,
       "caption": "Pollution and debris in a canal in India (photographed in 2008).",
       "alt_text": "Debris floating in a polluted canal in India",
-      "people_hint": "description mentions no people",
-      "notes": "The Commons page shows a license review of CC BY 2.0 but the upload was tagged CC BY-SA 2.0. Both require attribution, which this site gives. If the live check reports CC BY-SA 2.0 the site must display that instead."
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "The Commons page shows a license review of CC BY 2.0 but the upload was tagged CC BY-SA 2.0. Both require attribution, which this site gives. If the live check reports CC BY-SA 2.0 the site must display that instead.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-17)",
+        "notes": "Viewed the downloaded image: a polluted canal with debris between buildings; no people visible. A person should still look at it before launch."
+      }
     },
     {
       "id": "kibagare-nairobi-2022",
@@ -58,11 +77,13 @@
       "credit": "Ninara",
       "license_name": "CC BY 2.0",
       "license_url": "https://creativecommons.org/licenses/by/2.0/",
-      "accepted_licenses": ["CC BY 2.0"],
+      "accepted_licenses": [
+        "CC BY 2.0"
+      ],
       "taken_year": 2022,
       "caption": "Mukabi Road in Kibagare, an informal settlement in Nairobi, Kenya (photographed in 2022).",
       "alt_text": "A road in the Kibagare informal settlement in Nairobi, Kenya",
-      "people_hint": "unknown; description mentions no people",
+      "people_hint": "many identifiable people including children, and a readable vehicle plate (viewed); consent not stated on the Commons page",
       "notes": "Year comes from camera metadata (5 Oct 2022). Commons title spells Kenya as 'Kanya'; the site uses the correct spelling."
     },
     {
@@ -74,7 +95,10 @@
       "credit": "A.Savin, Wikipedia",
       "license_name": "Free Art License 1.3",
       "license_url": "https://artlibre.org/licence/lal/en/",
-      "accepted_licenses": ["Free Art License 1.3", "Free Art License"],
+      "accepted_licenses": [
+        "Free Art License 1.3",
+        "Free Art License"
+      ],
       "taken_year": 2016,
       "caption": "The Dharavi settlement near Mahim Junction in Mumbai, India (photographed in 2016).",
       "alt_text": "The Dharavi settlement near Mahim Junction in Mumbai, India",
@@ -90,17 +114,21 @@
       "credit": "NASA/GSFC/LaRC/JPL, MISR Team",
       "license_name": "Public domain (NASA)",
       "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
-      "accepted_licenses": ["Public domain", "PD NASA", "NASA"],
+      "accepted_licenses": [
+        "Public domain",
+        "PD NASA",
+        "NASA"
+      ],
       "taken_year": 2016,
       "caption": "A satellite view of thick haze over New Delhi, India, captured by NASA's MISR instrument on 5 November 2016, during a period of severe air pollution.",
-      "alt_text": "Satellite image of thick haze over New Delhi, India",
+      "alt_text": "Two satellite views side by side of thick haze over New Delhi, India: a natural-colour image on the left and a colour-coded map of airborne particle levels on the right",
       "people_hint": "none: satellite image",
       "notes": "Instrument image from NASA's Terra satellite (catalog PIA21100).",
       "prefilled_review": {
         "people_depicted": "none",
         "consent": "not_applicable",
-        "reviewed_by": "Metadata review (Claude): satellite image, no people can appear",
-        "notes": "Pre-filled because the image is satellite data. A person should still look at it before launch."
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-17)",
+        "notes": "Viewed the downloaded image: satellite data only, no people. A person should still look at it before launch."
       }
     }
   ],

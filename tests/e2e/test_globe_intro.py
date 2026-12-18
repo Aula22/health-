@@ -16,7 +16,7 @@ from playwright.sync_api import expect
 from conftest import INTRO_SEEN, real_problems
 
 SLOW = 20000  # software-rendered WebGL can take a few seconds to start
-FAST_INTRO = "window.GA_CONFIG = {introIntervalMs: 300};"
+FAST_TOUR = "window.GA_CONFIG = {introTimeScale: 20};"  # the tour runs 20 times faster
 NO_WEBGL = "HTMLCanvasElement.prototype.getContext = function () { return null; };"
 SAVE_DATA = "Object.defineProperty(navigator, 'connection', {value: {saveData: true}, configurable: true});"
 TAGLINE = "Global Awareness towards causes that matter"
@@ -64,15 +64,11 @@ def open_home(page, base_url):
     page.goto(base_url + "/")
 
 
-def counter(page):
-    return page.locator("#intro-counter")
-
-
 def pov(page):
     return page.evaluate("() => window.GA.globe.world.pointOfView()")
 
 
-def settled_pov(page, timeout_ms=6000):
+def settled_pov(page, timeout_ms=20000):  # software rendering can manage only ~5 frames a second, and the camera's glide is per frame
     """The camera position once it has stopped moving (software rendering makes tweens slow and uneven)."""
     last, waited = None, 0
     while waited < timeout_ms:
@@ -304,101 +300,344 @@ def test_globe_page_fits_a_small_phone_and_targets_are_large_enough(make_page, b
 
 
 # =============================================================================================
-# The first-visit intro
+# The first-visit intro: an automatic tour (one full turn of the globe, photographs on it, then the home page)
 # =============================================================================================
 
-def test_first_visit_shows_a_modal_intro_with_credited_photos(make_page, base_url):
-    page = make_page(init=[FAST_INTRO])
+STORAGE_BLOCKED = ("Object.defineProperty(window, 'localStorage', {get() { throw new Error('blocked'); }});"
+                   "Object.defineProperty(window, 'sessionStorage', {get() { throw new Error('blocked'); }});")
+WATCH_ENDING = ("window.__sawEnding = false;"
+                "new MutationObserver(() => { const i = document.getElementById('intro');"
+                " if (i && i.classList.contains('is-ending')) window.__sawEnding = true; })"
+                ".observe(document, {subtree: true, attributes: true, attributeFilter: ['class']});")
+
+
+def status(page):
+    return page.evaluate("() => window.GAIntro ? window.GAIntro.status() : null")
+
+
+def wait_for_mode(page, mode, timeout_ms=SLOW):
+    waited = 0
+    while waited < timeout_ms:
+        current = status(page)
+        if current and current["mode"] == mode:
+            return current
+        page.wait_for_timeout(200)
+        waited += 200
+    raise AssertionError(f"intro never reached mode {mode!r}: {status(page)}")
+
+
+def start_tour(page, base_url, photos=PHOTOS, paused=True):
+    mock_photos(page, photos)
+    open_home(page, base_url)
+    current = wait_for_mode(page, "tour")
+    if paused:
+        page.get_by_role("button", name="Pause animation").click()
+    return current
+
+
+def seek(page, seconds):
+    page.evaluate("(t) => window.GAIntro._seek(t)", seconds)
+
+
+def seek_dwell(page, k):
+    """Jump to the middle of the k-th photograph's rest (in the order the tour visits them)."""
+    d = status(page)["dwells"][k]
+    seek(page, (d["t0"] + d["t1"]) / 2)
+    return d
+
+
+def visit_all(page):
+    """Move the camera over every photograph once. The globe library only puts a pin on the page once it has
+    been in view, so DOM checks on pins start here; the tour does this by itself as it turns."""
+    for k in range(len(status(page)["dwells"])):
+        seek_dwell(page, k)
+        page.wait_for_timeout(300)
+    seek(page, 0)
+
+
+def active_card(page):
+    return page.locator(".intro-card.is-active")
+
+
+def lng_step(a, b):
+    return (b - a) % 360
+
+
+def test_first_visit_starts_an_automatic_tour_in_a_modal_dialog(make_page, base_url):
+    page = make_page(init=[FAST_TOUR])
     mock_photos(page, PHOTOS)
     open_home(page, base_url)
     dialog = page.get_by_role("dialog", name=TAGLINE)
     expect(dialog).to_be_visible()
     expect(dialog).to_have_attribute("aria-modal", "true")
-    expect(page.locator("#intro-enter")).to_be_focused()
+    expect(page.locator("#intro-skip")).to_be_focused()
     for selector in ("header", "main", "footer"):
         assert page.evaluate(f"() => document.querySelector('{selector}').inert") is True, selector
-    expect(page.locator("#intro-img")).to_have_class(re.compile("is-loaded"))
-    expect(page.locator("#intro-img")).to_have_attribute("alt", "TEST FIXTURE image 1")
-    expect(page.locator("#intro-caption")).to_have_text("TEST FIXTURE caption 1")
-    expect(page.locator("#intro-meta")).to_have_text("Congo (the Democratic Republic of the) · taken 2012 · Photo: Test Fixture Credit")
-    license_link = page.get_by_role("link", name=re.compile("License: CC BY 2.0"))
+    expect(page.locator("#intro-globe canvas")).to_have_count(1, timeout=SLOW)
+    current = wait_for_mode(page, "tour")
+    assert current["photos"] == 3
+    assert page.locator(".intro-card").count() == 3
+    # It is a tour, not a slideshow: nothing to click through, nothing that must be pressed to get to the site.
+    for gone in ("#intro-enter", "#intro-next", "#intro-prev", "#intro-counter"):
+        assert page.locator(gone).count() == 0, gone
+    expect(page.get_by_role("button", name=re.compile("Pause animation|Play animation"))).to_be_visible()
+    assert real_problems(page) == []
+
+
+def test_the_camera_turns_east_through_exactly_one_full_turn(make_page, base_url):
+    page = make_page()
+    start_tour(page, base_url)
+    duration = status(page)["duration"]
+    assert duration > 0
+    seek(page, 0)
+    first = status(page)["pov"]["lng"]
+    last, travelled = first, 0.0
+    for step in range(1, 41):
+        seek(page, duration * step / 40)
+        now = status(page)["pov"]["lng"]
+        delta = lng_step(last, now)
+        assert delta < 180, (step, last, now)  # always a small step east, never a jump or a turn back
+        travelled += delta
+        last = now
+    assert abs(travelled - 360) < 1.5, travelled  # one full turn, no more and no less
+    assert lng_step(first, last) < 1.5 or lng_step(last, first) < 1.5  # and back where it started
+
+
+@pytest.mark.parametrize("stops", [
+    [],
+    [{"lat": 0, "lng": 10}],
+    [{"lat": 22, "lng": 79}] * 3,
+    [{"lat": 22, "lng": 79}, {"lat": 0, "lng": 38}, {"lat": -3, "lng": 24}],
+    [{"lat": 10, "lng": 170}, {"lat": 5, "lng": -175}, {"lat": -20, "lng": 178}],     # either side of the date line
+    [{"lat": 0, "lng": lng} for lng in (0, 60, 120, 180, -120, -60)],                 # the busiest, evenly spread tour
+    [{"lat": 80, "lng": 30}, {"lat": -80, "lng": -30}],                               # polar countries stay in view
+    [{"lat": 0, "lng": 10}, {"lat": 0, "lng": 20}, {"lat": 0, "lng": 358}],           # bunched either side of 0 degrees
+], ids=["none", "one", "same-country-x3", "three", "date-line", "six-spread", "polar", "bunched"])
+def test_the_camera_path_is_one_continuous_eastward_turn(page, base_url, stops):
+    page.goto(base_url + "/")
+    expect(page.locator(".globe-controls")).to_be_visible(timeout=SLOW)
+    plan = page.evaluate("(s) => window.GAIntro._plan(s)", stops)
+    segs = plan["segments"]
+    assert plan["end"] - plan["start"] == 360
+    assert segs[0]["t0"] == 0 and segs[0]["lng0"] == plan["start"] and segs[-1]["lng1"] == plan["end"]
+    for a, b in zip(segs, segs[1:]):
+        assert abs(a["t1"] - b["t0"]) < 1e-9 and abs(a["lng1"] - b["lng0"]) < 1e-9, (a, b)  # no jumps
+    for s in segs:
+        assert s["lng1"] >= s["lng0"] and s["t1"] > s["t0"]  # only ever eastward, always taking time
+        assert -35 <= s["lat0"] <= 35 and -35 <= s["lat1"] <= 35 or not stops  # never aims at a pole
+    assert abs(plan["duration"] - segs[-1]["t1"]) < 1e-9
+    dwells = [s for s in segs if s["kind"] == "dwell"]
+    assert len(dwells) == len(stops) and sorted(plan["order"]) == list(range(len(stops)))
+    for d in dwells:
+        wanted = stops[d["stop"]]["lng"]
+        assert 0 <= (d["lng0"] - wanted) % 360 <= 2 * len(stops) + 0.01, (d, wanted)  # rests on its own country
+    assert plan["duration"] < 30  # an introduction, not a film
+    if stops:  # it starts inside the widest empty stretch, so there is a real approach to the first photograph and a real turn after the last
+        # (with six photographs 60 degrees apart the widest stretch is 60, half of it is 30, less the 2 degrees the last rest drifts)
+        assert segs[0]["kind"] == "move" and segs[0]["lng1"] - segs[0]["lng0"] >= 25, segs[0]
+        assert segs[-1]["kind"] == "move" and segs[-1]["lng1"] - segs[-1]["lng0"] >= 25, segs[-1]
+
+
+def test_the_tour_timing_can_be_sped_up_for_tests_and_nothing_else(make_page, base_url):
+    normal = make_page()
+    normal.goto(base_url + "/")
+    fast = make_page(init=["window.GA_CONFIG = {introTimeScale: 4};"])
+    fast.goto(base_url + "/")
+    stops = [{"lat": 22, "lng": 79}, {"lat": 0, "lng": 38}]
+    a = normal.evaluate("(s) => window.GAIntro._plan(s)", stops)
+    b = fast.evaluate("(s) => window.GAIntro._plan(s)", stops)
+    assert abs(a["duration"] / b["duration"] - 4) < 1e-6
+    assert (a["start"], a["end"], a["order"]) == (b["start"], b["end"], b["order"])
+
+
+def test_photographs_are_visited_in_the_order_the_globe_reaches_them(make_page, base_url):
+    page = make_page()
+    start_tour(page, base_url)
+    # Congo (23.7E), then Kenya (37.9E), then India (79.6E): the order of the globe's turn, not the order of the list.
+    assert status(page)["order"] == [0, 2, 1]
+    for k, expected in enumerate(["TEST FIXTURE caption 1", "TEST FIXTURE caption 3", "TEST FIXTURE caption 2"]):
+        seek_dwell(page, k)
+        expect(active_card(page)).to_have_count(1)
+        expect(active_card(page).locator(".intro-caption")).to_have_text(expected)
+    seek(page, 0)
+    expect(active_card(page)).to_have_count(0)  # between photographs the globe simply turns
+
+
+def test_each_photograph_is_credited_licensed_and_linked_while_it_is_showing(make_page, base_url):
+    page = make_page()
+    start_tour(page, base_url)
+    seek_dwell(page, 0)  # Congo
+    card = active_card(page)
+    expect(card).to_be_visible()
+    expect(card.locator("img")).to_have_attribute("alt", "TEST FIXTURE image 1")
+    expect(card.locator(".intro-caption")).to_have_text("TEST FIXTURE caption 1")
+    expect(card.locator(".intro-meta")).to_have_text("Congo (the Democratic Republic of the) · taken 2012 · Photo: Test Fixture Credit")
+    license_link = card.get_by_role("link", name=re.compile("License: CC BY 2.0"))
     expect(license_link).to_have_attribute("href", "https://creativecommons.org/licenses/by/2.0/")
     expect(license_link).to_have_attribute("target", "_blank")
     assert "noopener" in license_link.get_attribute("rel")
     expect(license_link).to_contain_text("(opens in a new tab)")
-    expect(page.get_by_role("link", name=re.compile("View original"))).to_have_attribute("href", re.compile("^https://commons"))
-    expect(page.get_by_role("link", name=re.compile("Open the Congo"))).to_have_attribute("href", "country.html?code=CD")
-    expect(counter(page)).to_have_text("Photo 1 of 3")
+    expect(card.get_by_role("link", name=re.compile("View original"))).to_have_attribute("href", re.compile("^https://commons"))
+    expect(card.get_by_role("link", name=re.compile("Open the Congo"))).to_have_attribute("href", "country.html?code=CD")
+    # Only the photograph on show is visible, so only its links can be reached.
+    assert page.locator(".intro-card:visible").count() == 1
     assert real_problems(page) == []
 
 
-def test_photos_can_be_stepped_through_by_hand_and_wrap_around(make_page, base_url):
-    page = make_page(init=[INTRO_SEEN.replace("setItem", "removeItem") + "window.GA_CONFIG = {introIntervalMs: 600000};"])
-    mock_photos(page, PHOTOS)
-    open_home(page, base_url)
-    expect(counter(page)).to_have_text("Photo 1 of 3")
-    page.get_by_role("button", name="Next photo").click()
-    expect(counter(page)).to_have_text("Photo 2 of 3")
-    expect(page.locator("#intro-img")).to_have_attribute("alt", "TEST FIXTURE image 2")
-    page.get_by_role("button", name="Next photo").click()
-    page.get_by_role("button", name="Next photo").click()
-    expect(counter(page)).to_have_text("Photo 1 of 3")
-    page.get_by_role("button", name="Previous photo").click()
-    expect(counter(page)).to_have_text("Photo 3 of 3")
-    expect(page.locator("#intro-caption")).to_have_text("TEST FIXTURE caption 3")
+def test_a_screen_reader_is_told_about_each_photograph_once(make_page, base_url):
+    page = make_page()
+    start_tour(page, base_url)
+    live = page.locator("#intro-live")
+    expect(live).to_have_attribute("role", "status")
+    expect(live).to_have_text("")
+    seek_dwell(page, 0)
+    expect(live).to_have_text("Photo 1 of 3. Congo (the Democratic Republic of the). TEST FIXTURE caption 1")
+    seek_dwell(page, 2)
+    expect(live).to_have_text("Photo 3 of 3. India. TEST FIXTURE caption 2")
+    visit_all(page)
+    assert page.locator(".intro-pin[aria-hidden=true]").count() == 3  # the pins repeat the cards, so they stay silent
+    assert page.locator(".intro-pin a, .intro-pin button").count() == 0
 
 
-def test_slideshow_advances_by_itself_and_can_be_paused_and_resumed(make_page, base_url):
-    page = make_page(init=[FAST_INTRO])
-    mock_photos(page, PHOTOS)
-    open_home(page, base_url)
-    expect(counter(page)).to_have_text("Photo 2 of 3", timeout=5000)  # advanced without any input
-    expect(page.locator("#intro-photo")).to_have_attribute("aria-live", "off")  # not chattering at screen readers
-    toggle = page.get_by_role("button", name="Pause animation")
-    toggle.click()
+def test_every_photograph_is_pinned_on_the_globe_and_the_one_showing_is_marked(make_page, base_url):
+    page = make_page()
+    start_tour(page, base_url)
+    assert status(page)["pins"] == 3
+    visit_all(page)
+    pins = page.locator(".intro-pin")
+    expect(pins).to_have_count(3)
+    srcs = {pins.nth(i).locator("img").get_attribute("src") for i in range(3)}
+    assert srcs == {f"media/test-photo-{n}.png" for n in (1, 2, 3)}
+    assert page.locator(".intro-pin.is-active").count() == 0
+    seek_dwell(page, 1)  # Kenya
+    expect(page.locator(".intro-pin.is-active")).to_have_count(1)
+    page.wait_for_timeout(1200)  # the globe slides aside while a photograph is showing
+    canvas = page.locator("#intro-globe canvas").bounding_box()
+    pin = page.locator(".intro-pin.is-active .intro-pin-dot").bounding_box()
+    assert abs((pin["x"] + pin["width"] / 2) - (canvas["x"] + canvas["width"] / 2)) < 40  # the camera is on that country
+    assert abs((pin["y"] + pin["height"] / 2) - (canvas["y"] + canvas["height"] / 2)) < 60
+    assert pin["width"] >= 30  # big enough to recognise the picture
+    seek(page, 0)  # looking at the far side of the world: the pins are not drawn floating over empty sky
+    page.wait_for_timeout(600)
+    shown = page.locator(".intro-pin .intro-pin-dot:visible").count()
+    assert shown == 0, shown
+
+
+def test_the_globe_makes_room_for_the_photograph_and_gives_it_back(make_page, base_url):
+    page = make_page()
+    start_tour(page, base_url)
+    holder = page.locator(".intro-globe-holder")
+    page.wait_for_timeout(1200)
+    resting = holder.bounding_box()["x"]
+    seek_dwell(page, 0)
+    page.wait_for_timeout(1500)
+    assert holder.bounding_box()["x"] < resting - 100  # slid left to leave the right-hand side for the photograph
+    card = active_card(page).bounding_box()
+    globe = page.locator("#intro-globe canvas").bounding_box()
+    assert card["x"] >= 0 and card["x"] + card["width"] <= 1280 and card["y"] >= 0 and card["y"] + card["height"] <= 800
+    seek(page, 0)
+    page.wait_for_timeout(1500)
+    assert abs(holder.bounding_box()["x"] - resting) < 2
+
+
+def test_the_progress_bar_follows_the_tour(make_page, base_url):
+    page = make_page()
+    start_tour(page, base_url)
+    duration = status(page)["duration"]
+
+    def width():
+        return float(page.evaluate("() => document.getElementById('intro-progress').style.width").rstrip("%"))
+
+    seek(page, 0)
+    assert width() == 0
+    seek(page, duration / 2)
+    assert abs(width() - 50) < 1
+    seek(page, duration)
+    assert width() == 100
+    assert page.locator(".intro-progress[aria-hidden=true]").count() == 1  # decoration only
+
+
+def test_pause_freezes_the_tour_and_play_carries_on(make_page, base_url):
+    page = make_page()
+    start_tour(page, base_url, paused=False)
+    expect(page.get_by_role("button", name="Pause animation")).to_be_visible()
+    assert page.evaluate("() => window.GAIntro.isPlaying()") is True
+    page.get_by_role("button", name="Pause animation").click()
     expect(page.get_by_role("button", name="Play animation")).to_be_visible()
-    expect(page.locator("#intro-photo")).to_have_attribute("aria-live", "polite")
-    frozen = counter(page).inner_text()
-    page.wait_for_timeout(1500)  # five intervals
-    assert counter(page).inner_text() == frozen
     assert page.evaluate("() => window.GAIntro.isPlaying()") is False
+    frozen = status(page)
+    page.wait_for_timeout(1500)
+    after = status(page)
+    assert after["t"] == frozen["t"] and after["pov"] == frozen["pov"]
     page.get_by_role("button", name="Play animation").click()
-    expect(counter(page)).not_to_have_text(frozen, timeout=5000)
+    page.wait_for_timeout(1500)
+    assert status(page)["t"] > frozen["t"]
 
 
-def test_escape_closes_the_intro_restores_the_page_and_it_is_not_shown_again(make_page, base_url):
-    page = make_page(init=[FAST_INTRO])
+def test_the_tour_ends_by_itself_fades_out_and_hands_over_to_the_home_page(make_page, base_url):
+    page = make_page(init=[FAST_TOUR, WATCH_ENDING])
     mock_photos(page, PHOTOS)
     open_home(page, base_url)
     expect(page.locator("#intro")).to_be_visible()
-    page.keyboard.press("Escape")
-    expect(page.locator("#intro")).to_be_hidden()
+    expect(page.locator("#intro")).to_be_hidden(timeout=40000)  # nobody pressed anything
+    assert page.evaluate("() => window.__sawEnding") is True  # it faded rather than cutting away
     assert page.evaluate("() => document.documentElement.classList.contains('intro-open')") is False
     for selector in ("header", "main", "footer"):
         assert page.evaluate(f"() => document.querySelector('{selector}').inert") is False, selector
     expect(page.locator("main h1")).to_be_focused()
+    expect(page.get_by_role("heading", level=1, name=TAGLINE)).to_be_visible()
     assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
-    assert page.evaluate("() => document.documentElement.style.overflow") == ""  # scrolling is back
+    wait_for_globe(page)  # the normal page, with its own globe
+    assert page.locator("canvas").count() == 1  # the tour's globe is gone
+    assert page.evaluate("() => window.GAIntro.isOpen()") is False
     page.reload()
     expect(page.locator(".globe-controls")).to_be_visible(timeout=SLOW)
     expect(page.locator("#intro")).to_be_hidden()
     assert real_problems(page) == []
 
 
-@pytest.mark.parametrize("button", ["Skip intro", "Enter the site"])
-def test_skip_and_enter_both_close_the_intro_and_the_globe_then_starts(make_page, base_url, button):
+def test_escape_and_skip_close_the_intro_at_any_point_and_it_is_not_shown_again(make_page, base_url):
+    page = make_page()
+    start_tour(page, base_url)
+    seek_dwell(page, 1)
+    page.keyboard.press("Escape")
+    expect(page.locator("#intro")).to_be_hidden()
+    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
+    expect(page.locator("main h1")).to_be_focused()
+    assert page.evaluate("() => document.documentElement.style.overflow") == ""  # scrolling is back
+    page.reload()
+    expect(page.locator(".globe-controls")).to_be_visible(timeout=SLOW)
+    expect(page.locator("#intro")).to_be_hidden()
+
+    other = make_page()
+    start_tour(other, base_url, paused=False)
+    other.get_by_role("button", name="Skip intro").click()
+    expect(other.locator("#intro")).to_be_hidden()
+    wait_for_globe(other)
+    assert other.locator("canvas").count() == 1
+    assert real_problems(other) == []
+
+
+def test_skipping_while_the_tour_is_still_loading_leaves_a_clean_page(make_page, base_url):
     page = make_page()
     mock_photos(page, PHOTOS)
+    held = []
+    page.route("**/api/media/intro", lambda route: held.append(route))  # the photo list is slow to arrive
     open_home(page, base_url)
-    expect(page.locator("#intro")).to_be_visible()
-    expect(page.locator("#intro-globe canvas")).to_have_count(1, timeout=SLOW)
-    page.wait_for_timeout(1500)  # long enough for a page globe to start if it were going to
-    assert page.locator("#globe canvas").count() == 0  # one 3D scene at a time: the page globe waits
-    assert page.locator("canvas").count() == 1
-    page.get_by_role("button", name=button).click()
+    for _ in range(50):
+        if held:
+            break
+        page.wait_for_timeout(100)
+    assert held and status(page)["mode"] == "loading"
+    page.get_by_role("button", name="Skip intro").click()
     expect(page.locator("#intro")).to_be_hidden()
+    held[0].fulfill(status=200, content_type="application/json", body=json.dumps(PHOTOS))  # ...and arrives after the skip
     wait_for_globe(page)
-    assert page.locator("canvas").count() == 1  # the intro's own globe was destroyed
+    page.wait_for_timeout(2500)  # long enough for the abandoned run to try to start, if it were going to
+    current = status(page)
+    assert current["mode"] == "closed" and current["pov"] is None and page.locator(".intro-card").count() == 0
+    assert page.locator("canvas").count() == 1 and page.locator("#intro-globe canvas").count() == 0
+    assert real_problems(page) == []
 
 
 def test_intro_can_be_replayed_and_focus_returns_to_the_replay_button(make_page, base_url):
@@ -409,67 +648,105 @@ def test_intro_can_be_replayed_and_focus_returns_to_the_replay_button(make_page,
     replay = page.get_by_role("button", name="Replay the intro")
     replay.click()
     expect(page.locator("#intro")).to_be_visible()
-    expect(counter(page)).to_have_text(re.compile(r"Photo \d of 3"))
+    wait_for_mode(page, "tour")
+    assert page.locator(".intro-card").count() == 3
     page.keyboard.press("Escape")
     expect(page.locator("#intro")).to_be_hidden()
     expect(replay).to_be_focused()
     assert page.evaluate("() => window.GA.globe.world !== undefined")  # the page globe resumed, not rebuilt
+    replay.click()  # and again: a second run starts cleanly
+    wait_for_mode(page, "tour")
+    assert page.locator(".intro-card").count() == 3 and page.locator("#intro-globe canvas").count() == 1
+    page.keyboard.press("Escape")
     assert real_problems(page) == []
 
 
 def test_keyboard_focus_cannot_leave_the_open_intro(make_page, base_url):
     page = make_page()
-    mock_photos(page, PHOTOS)
-    open_home(page, base_url)
-    expect(counter(page)).to_have_text("Photo 1 of 3")
+    start_tour(page, base_url)
+    seek_dwell(page, 0)
     inside = "() => document.getElementById('intro').contains(document.activeElement)"
-    for _ in range(14):
+    for _ in range(12):
         page.keyboard.press("Tab")
         assert page.evaluate(inside)
-    for _ in range(14):
+    for _ in range(12):
         page.keyboard.press("Shift+Tab")
         assert page.evaluate(inside)
 
 
-def test_with_no_approved_photos_the_intro_is_still_a_calm_globe_and_the_tagline(make_page, base_url):
-    page = make_page()  # real API: nothing has been reviewed and approved in the test database
+def test_reading_a_photographs_links_pauses_the_tour_so_they_do_not_vanish(make_page, base_url):
+    page = make_page()
+    start_tour(page, base_url, paused=False)
+    seek_dwell(page, 0)
+    assert page.evaluate("() => window.GAIntro.isPlaying()") is True
+    active_card(page).get_by_role("link", name=re.compile("View original")).focus()
+    assert page.evaluate("() => window.GAIntro.isPlaying()") is False
+    expect(page.get_by_role("button", name="Play animation")).to_be_visible()
+    held = status(page)["t"]
+    page.wait_for_timeout(1000)
+    assert status(page)["t"] == held
+
+
+def test_with_no_approved_photos_it_is_one_calm_turn_of_the_globe_then_the_home_page(make_page, base_url):
+    page = make_page(init=[FAST_TOUR])  # real API: nothing has been reviewed and approved in the test database
     open_home(page, base_url)
     expect(page.get_by_role("heading", name=TAGLINE, level=2)).to_be_visible()
-    expect(page.locator("#intro-photo")).to_be_hidden()
-    expect(page.locator("#intro-prev")).to_be_hidden()
-    expect(page.locator("#intro-next")).to_be_hidden()
-    expect(page.locator("#intro-toggle")).to_be_visible(timeout=SLOW)  # the spinning globe can still be paused
-    expect(page.locator("#intro-globe canvas")).to_have_count(1)
-    page.get_by_role("button", name="Enter the site").click()
-    expect(page.locator("#intro")).to_be_hidden()
+    current = wait_for_mode(page, "tour")
+    assert current["photos"] == 0 and current["pins"] == 0 and page.locator(".intro-card").count() == 0
+    expect(page.locator("#intro")).to_be_hidden(timeout=40000)
+    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
+    wait_for_globe(page)
     assert real_problems(page) == []
 
 
 def test_if_the_photo_service_is_down_the_intro_still_works(make_page, base_url):
-    page = make_page()
+    page = make_page(init=[FAST_TOUR])
     mock_photos(page, {"detail": "boom"}, status=500)
     open_home(page, base_url)
-    expect(page.locator("#intro-toggle")).to_be_visible(timeout=SLOW)
-    expect(page.locator("#intro-photo")).to_be_hidden()
-    page.keyboard.press("Escape")
-    expect(page.locator("#intro")).to_be_hidden()
+    wait_for_mode(page, "tour")
+    assert status(page)["photos"] == 0
+    expect(page.locator("#intro")).to_be_hidden(timeout=40000)
     assert [p for p in real_problems(page) if "Failed to load resource" not in p] == []
 
 
 def test_a_photo_that_cannot_load_is_dropped_not_shown_broken(make_page, base_url):
-    page = make_page(init=[INTRO_SEEN.replace("setItem", "removeItem") + "window.GA_CONFIG = {introIntervalMs: 600000};"])
-    mock_photos(page, PHOTOS, broken={"test-photo-1.png"})
-    open_home(page, base_url)
-    expect(counter(page)).to_have_text("Photo 1 of 2")
-    expect(page.locator("#intro-caption")).to_have_text("TEST FIXTURE caption 2")
+    page = make_page()
+    start_tour(page, base_url)  # to get the page up; then check a second page with a broken image
+    other = make_page()
+    mock_photos(other, PHOTOS, broken={"test-photo-1.png"})
+    open_home(other, base_url)
+    wait_for_mode(other, "tour")
+    assert status(other)["photos"] == 2
+    texts = other.locator(".intro-card .intro-caption").evaluate_all("els => els.map(e => e.textContent)")  # cards not on show have no innerText
+    assert sorted(texts) == ["TEST FIXTURE caption 2", "TEST FIXTURE caption 3"]
+    assert status(other)["pins"] == 2
 
 
-def test_if_every_photo_fails_the_photo_panel_disappears(make_page, base_url):
-    page = make_page(init=[INTRO_SEEN.replace("setItem", "removeItem") + "window.GA_CONFIG = {introIntervalMs: 600000};"])
+def test_if_every_photo_fails_to_load_the_tour_is_a_plain_turn_of_the_globe(make_page, base_url):
+    page = make_page(init=[FAST_TOUR])
     mock_photos(page, PHOTOS[:2], broken={"test-photo-1.png", "test-photo-2.png"})
     open_home(page, base_url)
-    expect(page.locator("#intro-photo")).to_be_hidden()
-    expect(page.get_by_role("button", name="Enter the site")).to_be_visible()
+    wait_for_mode(page, "tour")
+    assert status(page)["photos"] == 0 and page.locator(".intro-card").count() == 0
+    expect(page.locator("#intro")).to_be_hidden(timeout=40000)
+
+
+def test_a_country_the_globe_cannot_draw_is_left_out_of_the_tour_not_misplaced(make_page, base_url):
+    page = make_page()
+    start_tour(page, base_url, photos=[fixture_photo(1, "MV", "Maldives"), fixture_photo(2, "KE", "Kenya")])
+    assert status(page)["photos"] == 1 and page.locator(".intro-card").count() == 1
+    expect(page.locator(".intro-card .intro-caption")).to_have_text("TEST FIXTURE caption 2")
+
+
+def test_a_long_list_of_photos_is_cut_to_six_spread_over_different_countries(make_page, base_url):
+    many = ([fixture_photo(n, "IN", "India") for n in range(1, 8)]
+            + [fixture_photo(8, "KE", "Kenya"), fixture_photo(9, "CD", "Congo")])
+    page = make_page()
+    start_tour(page, base_url, photos=many)
+    assert status(page)["photos"] == 6
+    countries = page.locator(".intro-card .intro-meta").evaluate_all("els => els.map(e => e.textContent)")
+    assert any(c.startswith("Kenya") for c in countries) and any(c.startswith("Congo") for c in countries)
+    assert status(page)["pins"] == 3  # one pin per country, not a pile of six on India
 
 
 def test_hostile_photo_data_is_shown_as_text_and_unsafe_entries_are_ignored(make_page, base_url):
@@ -483,64 +760,106 @@ def test_hostile_photo_data_is_shown_as_text_and_unsafe_entries_are_ignored(make
         fixture_photo(5, url="media/test-photo-5.png;x"),            # odd characters
     ]
     page = make_page()
-    mock_photos(page, [hostile] + others)
-    open_home(page, base_url)
-    expect(page.locator("#intro-img")).to_have_class(re.compile("is-loaded"))
-    expect(page.locator("#intro-caption")).to_have_text("<img src=x onerror=window.__pwned=1>")
-    expect(page.locator("#intro-meta")).to_contain_text("Photo: <b>bold</b>")
-    assert page.locator("#intro-caption img, #intro-meta b").count() == 0
+    start_tour(page, base_url, photos=[hostile] + others)
+    assert status(page)["photos"] == 1
+    seek_dwell(page, 0)
+    card = active_card(page)
+    expect(card.locator(".intro-caption")).to_have_text("<img src=x onerror=window.__pwned=1>")
+    expect(card.locator(".intro-meta")).to_contain_text("Photo: <b>bold</b>")
+    assert page.locator("#intro-cards .intro-caption img, #intro-cards .intro-meta b").count() == 0
     assert page.evaluate("() => window.__pwned") is None
-    assert page.locator("#intro-links a[href^='javascript'], #intro-links a[href^='data']").count() == 0
-    expect(page.locator("#intro-links")).to_contain_text("License: CC BY 2.0")  # still named, just not a link
-    expect(page.locator("#intro-prev")).to_be_hidden()  # only one photo survived the checks
-    expect(counter(page)).to_be_hidden()
+    assert page.locator(".intro-links a[href^='javascript'], .intro-links a[href^='data']").count() == 0
+    expect(card.locator(".intro-links")).to_contain_text("License: CC BY 2.0")  # still named, just not a link
 
 
-def test_reduced_motion_intro_does_not_auto_advance_or_spin(make_page, base_url):
-    page = make_page(init=[FAST_INTRO], reduced_motion="reduce")
+# ---- no motion / no 3D: the same photographs, standing still -----------------------------------
+
+@pytest.mark.parametrize("how", ["reduced-motion", "no-webgl"])
+def test_without_motion_or_3d_the_photographs_are_a_still_gallery_the_person_leaves_when_ready(make_page, base_url, how):
+    page = make_page(init=[NO_WEBGL] if how == "no-webgl" else [], **({"reduced_motion": "reduce"} if how == "reduced-motion" else {}))
     mock_photos(page, PHOTOS)
     open_home(page, base_url)
-    expect(counter(page)).to_have_text("Photo 1 of 3")
-    expect(page.get_by_role("button", name="Play animation")).to_be_visible()
-    assert page.evaluate("() => window.GAIntro.isPlaying()") is False
-    page.wait_for_timeout(1500)
-    expect(counter(page)).to_have_text("Photo 1 of 3")
-    page.get_by_role("button", name="Next photo").click()  # manual control still works
-    expect(counter(page)).to_have_text("Photo 2 of 3")
-
-
-def test_intro_without_webgl_shows_photos_and_no_empty_globe_box(make_page, base_url):
-    page = make_page(init=[NO_WEBGL])
-    mock_photos(page, PHOTOS)
-    open_home(page, base_url)
-    expect(page.locator("#intro-img")).to_have_class(re.compile("is-loaded"))
-    expect(page.locator("#intro-globe")).to_be_hidden()
-    expect(page.get_by_role("button", name="Pause animation")).to_be_visible()  # the slideshow moves, so it can be paused
-    page.get_by_role("button", name="Enter the site").click()
+    wait_for_mode(page, "static")
+    expect(page.locator("#intro-continue")).to_be_focused()
+    assert page.locator(".intro-card:visible").count() == 3  # all of them at once, nothing timed
+    assert page.locator("#intro canvas").count() == 0
+    expect(page.locator("#intro-toggle")).to_be_hidden()  # nothing is moving, so nothing to pause
+    expect(page.locator("#intro-progress")).to_be_hidden()
+    page.wait_for_timeout(2500)
+    expect(page.locator("#intro")).to_be_visible()  # it never closes on its own
+    first = page.locator(".intro-card").first
+    expect(first.get_by_role("link", name=re.compile("License: CC BY 2.0"))).to_be_visible()
+    expect(first.locator("img")).to_have_attribute("alt", "TEST FIXTURE image 1")
+    page.get_by_role("button", name="Continue to the site").click()
     expect(page.locator("#intro")).to_be_hidden()
+    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
     assert real_problems(page) == []
 
 
-def test_intro_fits_a_small_phone_without_sideways_scrolling(make_page, base_url):
-    page = make_page(viewport={"width": 320, "height": 640}, has_touch=True, is_mobile=True)
+def test_reduced_motion_never_spins_the_intro_globe(make_page, base_url):
+    page = make_page(reduced_motion="reduce")
     mock_photos(page, PHOTOS)
     open_home(page, base_url)
-    expect(page.locator("#intro-img")).to_have_class(re.compile("is-loaded"))
-    assert page.evaluate("() => { const i = document.getElementById('intro'); return i.scrollWidth - i.clientWidth; }") <= 0
-    assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0
-    skip = page.get_by_role("button", name="Skip intro").bounding_box()
-    assert skip["x"] >= 0 and skip["x"] + skip["width"] <= 320 and skip["height"] >= 44
-    enter = page.get_by_role("button", name="Enter the site")
-    enter.scroll_into_view_if_needed()
-    box = enter.bounding_box()
-    assert 0 <= box["y"] and box["y"] + box["height"] <= 640 and box["height"] >= 44
+    wait_for_mode(page, "static")
+    assert page.locator("canvas").count() == 0 and status(page)["pov"] is None
+
+
+def test_reduced_motion_with_nothing_to_show_does_not_flash_an_empty_overlay_and_is_remembered(make_page, base_url):
+    page = make_page(reduced_motion="reduce")  # real API: no approved photos
+    open_home(page, base_url)
+    expect(page.locator("#intro")).to_be_hidden()
+    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
+    expect(page.locator("main h1")).to_be_visible()
+
+
+def test_without_webgl_and_with_nothing_to_show_it_leaves_quietly_and_tries_again_next_time(make_page, base_url):
+    page = make_page(init=[NO_WEBGL])  # real API: no approved photos
+    open_home(page, base_url)
+    expect(page.locator("#intro")).to_be_hidden()
+    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") is None  # it showed nothing, so it asks again
+    expect(page.locator("#globe-finder")).to_be_visible()
+    assert real_problems(page) == []
+
+
+def test_if_the_globe_script_fails_in_the_intro_the_photographs_still_appear(make_page, base_url):
+    page = make_page()
+    page.route("**/vendor/globe.gl.min.js", lambda r: r.abort())
+    mock_photos(page, PHOTOS)
+    open_home(page, base_url)
+    wait_for_mode(page, "static")
+    assert page.locator(".intro-card:visible").count() == 3
+    page.get_by_role("button", name="Continue to the site").click()
+    expect(page.locator("#intro")).to_be_hidden()
+
+
+# ---- small screens, other pages, storage -------------------------------------------------------
+
+def test_tour_fits_a_small_phone_without_sideways_scrolling(make_page, base_url):
+    page = make_page(viewport={"width": 320, "height": 640}, has_touch=True, is_mobile=True)
+    start_tour(page, base_url)
+    for k in range(3):
+        seek_dwell(page, k)
+        page.wait_for_timeout(900)
+        assert page.evaluate("() => { const i = document.getElementById('intro'); return i.scrollWidth - i.clientWidth; }") <= 0
+        assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0
+        card = active_card(page).bounding_box()
+        assert card["x"] >= 0 and card["x"] + card["width"] <= 320
+        globe = page.locator("#intro-globe canvas").bounding_box()
+        assert globe["width"] > 0 and globe["height"] > 0
+        links = active_card(page).locator(".intro-links").bounding_box()
+        assert links["y"] + links["height"] <= 640 + 1  # the credits are on screen, not cut off below the fold
+    for name in ("Skip intro", "Pause animation", "Play animation"):
+        button = page.get_by_role("button", name=name)
+        if button.count():
+            box = button.bounding_box()
+            assert box["x"] >= 0 and box["x"] + box["width"] <= 320 and box["height"] >= 44, name
 
 
 def test_following_a_photo_to_its_country_profile_counts_as_having_seen_the_intro(make_page, base_url):
     page = make_page()
-    mock_photos(page, PHOTOS)
-    open_home(page, base_url)
-    page.get_by_role("link", name=re.compile("Open the Congo")).click()
+    start_tour(page, base_url)
+    seek_dwell(page, 0)
+    active_card(page).get_by_role("link", name=re.compile("Open the Congo")).click()
     expect(page).to_have_url(re.compile(r"country\.html\?code=CD$"))
     page.goto(base_url + "/")
     expect(page.locator(".globe-controls")).to_be_visible(timeout=SLOW)
@@ -567,13 +886,11 @@ def test_the_intro_does_not_appear_on_other_pages(make_page, base_url):
 
 
 def test_works_when_browser_storage_is_blocked(make_page, base_url):
-    blocked = ("Object.defineProperty(window, 'localStorage', {get() { throw new Error('blocked'); }});"
-               "Object.defineProperty(window, 'sessionStorage', {get() { throw new Error('blocked'); }});")
-    page = make_page(init=[blocked])
+    page = make_page(init=[STORAGE_BLOCKED, FAST_TOUR])
     mock_photos(page, PHOTOS)
     open_home(page, base_url)
     expect(page.locator("#intro")).to_be_visible()
-    page.get_by_role("button", name="Enter the site").click()  # closing must not throw
+    page.get_by_role("button", name="Skip intro").click()  # closing must not throw
     expect(page.locator("#intro")).to_be_hidden()
     wait_for_globe(page)
     assert real_problems(page) == []
@@ -609,3 +926,37 @@ def test_pinned_style_hashes_match_exactly_what_the_globe_library_injects(browse
     empty = base64.b64encode(hashlib.sha256(b"").digest()).decode()
     assert found == set(GLOBE_STYLE_HASHES) - {empty}
     assert empty in GLOBE_STYLE_HASHES
+
+
+def test_the_tour_and_its_photo_pins_inject_no_styles_beyond_the_pinned_ones(browser, base_url):
+    """The tour has its own globe and HTML pins. Neither may add a <style> block the CSP does not already pin."""
+    from app.main import GLOBE_STYLE_HASHES
+
+    context = browser.new_context(bypass_csp=True)  # lets any style through so it can be measured
+    page = context.new_page()
+    mock_photos(page, PHOTOS)
+    page.goto(base_url + "/")
+    wait_for_mode(page, "tour")
+    page.get_by_role("button", name="Pause animation").click()
+    visit_all(page)
+    blocks = page.evaluate("() => Array.from(document.querySelectorAll('style')).map(s => s.textContent)")
+    pins = page.locator(".intro-pin").count()
+    context.close()
+    assert pins == 3
+    found = {base64.b64encode(hashlib.sha256(b.encode()).digest()).decode() for b in blocks if b}
+    assert found <= set(GLOBE_STYLE_HASHES), found - set(GLOBE_STYLE_HASHES)
+
+
+def test_the_tour_and_home_page_talk_only_to_this_site(make_page, base_url):
+    """No third-party hosts: no CDN scripts, fonts, map tiles, trackers or hot-linked photographs."""
+    from urllib.parse import urlparse
+
+    page = make_page(init=[FAST_TOUR])
+    mock_photos(page, PHOTOS)
+    seen = []
+    page.on("request", lambda r: seen.append(r.url))
+    open_home(page, base_url)
+    expect(page.locator("#intro")).to_be_hidden(timeout=40000)
+    wait_for_globe(page)
+    hosts = {urlparse(u).netloc for u in seen if not u.startswith(("data:", "blob:"))}
+    assert hosts == {urlparse(base_url).netloc}, hosts

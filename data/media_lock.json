@@ -1,1 +1,38 @@
-{}
+{
+  "delhi-badarpur-2012": {
+    "artist_checked": "Jay.Jarosz",
+    "bytes": 246894,
+    "file": "delhi-badarpur-2012.jpg",
+    "license_checked": "CC BY-SA 4.0",
+    "retrieved": "2026-12-17",
+    "sha256": "c3c8092bbb97415b19d97f7e1a7f875ab13ca7f725f59fba9a6b38f6f0de13a5",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Polluted_sunrise_in_Delhi.jpg"
+  },
+  "india-canal-2008": {
+    "artist_checked": "McKay Savage",
+    "bytes": 497845,
+    "file": "india-canal-2008.jpg",
+    "license_checked": "CC BY 2.0",
+    "retrieved": "2026-12-17",
+    "sha256": "87e60257568bf93f3f1470fe181ecff12693feb894d6ec63e5d3c50f5e4a1dcf",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Polluted_Canal_in_India.jpg"
+  },
+  "kibagare-nairobi-2022": {
+    "artist_checked": "Ninara",
+    "bytes": 391735,
+    "file": "kibagare-nairobi-2022.jpg",
+    "license_checked": "CC BY 2.0",
+    "retrieved": "2026-12-17",
+    "sha256": "a0a8c5d221b3862d1ef18b28c71a7b3dfe57b928bf4ebddd94f5dc4054b10fcf",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Kibagare_Slum_in_Nairobi,_Kanya_(52566396593).jpg"
+  },
+  "nasa-delhi-haze-2016": {
+    "artist_checked": "NASA/GSFC/LaRC/JPL, MISR Team",
+    "bytes": 355866,
+    "file": "nasa-delhi-haze-2016.jpg",
+    "license_checked": "Public domain",
+    "retrieved": "2026-12-17",
+    "sha256": "d20aa5a5c465bd73df1865b5100aaf0140638e1951a5f71385d9a9cdf4f84e11",
+    "source_url": "https://commons.wikimedia.org/wiki/File:PIA21100_Severe_Air_Pollution_in_New_Delhi_View_by_NASA's_MISR.jpg"
+  }
+}

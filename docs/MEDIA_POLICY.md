@@ -1,10 +1,12 @@
 # Media policy and the opening intro
 
 ## What was requested
-When the site first opens, show a short intro: the world turning, with photographs of living conditions, pollution and health challenges, each credible and well sourced.
+When the site first opens, show a short intro: the globe turns one full time, photographs of living conditions, pollution and health challenges appear on it as it passes each country, and then the page drops to the normal home screen. Each photograph must be credible and well sourced.
 
 ## How it works (Phase 2)
-The intro is `frontend/js/intro.js`. It shows a slowly turning globe and, only if a person has approved any, a slideshow of photographs from the `media_assets` table. With no approved photos it is still a globe and the tagline, never a broken or empty box.
+The intro is `frontend/js/intro.js`. It is an automatic tour, not a slideshow: the globe makes exactly one 360° turn, resting for about three seconds at each country that has an approved photograph, and then fades out to the home page by itself (about 15 seconds with three photographs). A small circular thumbnail of each photograph is pinned on the globe at its country, and a larger card beside (or, on a phone, under) the globe shows the photograph with its caption, credit, licence link, a link to the original and a link to the country profile. Only photographs a person has approved in the `media_assets` table are used. With no approved photographs it is one plain turn of the globe (about five seconds) under the tagline, never a broken or empty box.
+
+Pins mark a country, not an exact location: they sit at the country's label point on the map, so a photograph of one city appears on that city's country and its caption says what and where it is.
 
 ```
 data/media_manifest.json     candidates, each with the license and creator copied from its Wikimedia Commons page
@@ -23,7 +25,7 @@ GET /api/media/intro         only rows with approved_for_intro = true
 the intro                    credit, license link, source link, year and country shown with every photograph
 ```
 
-Run the tools from a machine that can reach `commons.wikimedia.org` and `upload.wikimedia.org`. The build sandbox this project was developed in could not, so **no photographs are downloaded yet and the live fetch path has only been tested against a simulated network**.
+Run the tools from a machine that can reach `commons.wikimedia.org`, `upload.wikimedia.org` and `thumb.wikimedia.org`. Wikimedia rate-limits (HTTP 429) shared networks, so the tool may need retrying with pauses. **First live run, 17 Dec 2026:** four of six photos downloaded and passed the live license and creator check; Oxfam was still rate-limited; Dharavi was refused because Commons labels its license `FAL` while the manifest lists the long name (a person must confirm the two are the same before adding `FAL` to `accepted_licenses`).
 
 ## Rules, and where they are enforced
 | Rule | Enforcement |
@@ -38,7 +40,7 @@ Run the tools from a machine that can reach `commons.wikimedia.org` and `upload.
 | Captions are factual and dated | Captions repeat only what the Commons description says and state the year ("photographed in 2012"), because conditions change |
 
 ## What a database check cannot do: the human review
-The software can verify a license, a creator and a checksum. It cannot tell who is in a picture or whether they agreed to be photographed. **The assistant that built this could not view the images either**, so it approved nothing except one NASA satellite image, which cannot show people, and even that should be looked at once before launch.
+The software can verify a license, a creator and a checksum. It cannot tell who is in a picture or whether they agreed to be photographed. The assistant that built this can look at an image file, and did for each downloaded photo, but looking is not consent: a photograph cannot tell it whether the people in it agreed to be photographed. It therefore approved only photographs with no identifiable people (reviewer recorded as "Claude (visual and metadata review)"), and a person should still look at those before launch.
 
 Reviewing a photo means opening the contact sheet and checking that:
 1. The picture matches its caption and alt text.
@@ -51,12 +53,12 @@ Candidates in `data/media_manifest.json` (each license and creator read from its
 
 | id | Country | Theme | License | People | Status |
 |---|---|---|---|---|---|
-| `oxfam-drc-water-2012` | Democratic Republic of the Congo | water and sanitation | CC BY 2.0 | adults | needs review; consent not stated on the page |
-| `delhi-badarpur-2012` | India | air pollution | CC BY-SA 4.0 | none expected | needs review. The power plant in the picture closed in 2018, so the caption says "photographed in 2012" |
-| `india-canal-2008` | India | water pollution | CC BY 2.0 | none expected | needs review |
-| `kibagare-nairobi-2022` | Kenya | living conditions | CC BY 2.0 | possibly | needs review |
-| `dharavi-mahim-2016` | India | living conditions | Free Art License 1.3 | possibly | needs review |
-| `nasa-delhi-haze-2016` | India | air pollution | public domain (NASA) | none | pre-approved after metadata review; looking at it once is still advised |
+| `oxfam-drc-water-2012` | Democratic Republic of the Congo | water and sanitation | CC BY 2.0 | adults | not downloaded yet (rate-limited); consent not stated on the page, so it cannot be approved without documented consent |
+| `delhi-badarpur-2012` | India | air pollution | CC BY-SA 4.0 | none identifiable (tiny distant silhouettes) | **approved** after visual review. The plant closed in 2018, so the caption says "photographed in 2012" |
+| `india-canal-2008` | India | water pollution | CC BY 2.0 | none | **approved** after visual review |
+| `kibagare-nairobi-2022` | Kenya | living conditions | CC BY 2.0 | many identifiable people including children, and a readable vehicle plate | downloaded for review, **held back**: no consent documented. Not published in this repository |
+| `dharavi-mahim-2016` | India | living conditions | Free Art License 1.3 | possibly | refused by the live check (license label `FAL`); not downloaded |
+| `nasa-delhi-haze-2016` | India | air pollution | public domain (NASA) | none | **approved**; viewed: two satellite panels, no people |
 
 Excluded, and why:
 - **MSF photograph of a malnourished child at Dolo Ado:** shows an identifiable child, states no consent, and the page lists conflicting licenses.
@@ -76,8 +78,11 @@ The project manual asks for progress and local solutions alongside challenges, a
 
 ## Behaviour of the intro
 - Shown once, on the home page, on a first visit; remembered with one value in the browser's local storage (`ga.introSeen`, no personal data). If storage is blocked it falls back to session storage, then to showing once per page load.
-- **Skip intro** and **Esc** close it at any time; **Enter the site** does too. **Replay the intro** is on the home page.
+- **Skip intro** and **Esc** close it at any time. **Replay the intro** is on the home page. There is nothing to click through and nothing that must be pressed to reach the site: when the turn is complete the overlay fades and closes by itself.
+- **Pause animation** freezes the tour (the camera and the clock) and **Play animation** carries on. Moving keyboard focus onto a photograph's links pauses it too, so they cannot vanish while someone is reading them.
+- The tour visits photographs in the order the globe reaches them going east, starting in the widest empty stretch of longitude so the single turn passes each country once. At most six photographs are used, one country at a time in turn, so a long list still covers as many places as possible. A photograph whose country the map cannot draw is left out of the tour rather than placed wrongly.
 - Fully usable by keyboard: focus moves into the dialog, cannot leave it while it is open, and returns to the page when it closes. The page behind it is inert for screen readers.
-- Pause and play stop both the slideshow and the spinning globe. With "reduce motion" set in the operating system nothing moves by itself.
+- A screen reader is told about each photograph once, in a polite live region ("Photo 2 of 3. India. caption"). The pins and the globe picture are decorative and hidden from it.
+- With "reduce motion" set in the operating system, or on a device without WebGL (or if the globe script fails to load), there is no tour: the same photographs appear as a still gallery, all at once, with their credits, and a **Continue to the site** button. Nothing closes by itself. If there are no photographs to show in that case, the intro does not appear (and, unless motion was switched off on purpose, it is tried again next visit).
 - Not shown automatically when the browser asks to save data.
-- Without WebGL it shows the photographs and tagline only.
+- If the photograph service is down, or every image fails to load, the tour is the plain turn of the globe.

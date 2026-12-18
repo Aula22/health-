@@ -245,14 +245,21 @@ def test_intro_dialog_is_labelled_modal_and_outside_main():
     assert page.find(id=dialog["aria-labelledby"]).get_text(strip=True) == EN["site.tagline"]
     assert page.find(id=dialog["aria-describedby"]).get_text(strip=True) == EN["intro.desc"]
     assert dialog.find_parent("main") is None
-    for button in ("intro-skip", "intro-enter", "intro-prev", "intro-next", "intro-toggle"):
+    for button in ("intro-skip", "intro-toggle", "intro-continue"):
         assert page.find("button", id=button), button
-    assert page.select_one("#intro-img")["alt"] == ""  # real alt text is set per photo by the script
+    # It is an automatic tour: nothing to click through, and nothing that has to be pressed to reach the site.
+    for gone in ("intro-enter", "intro-prev", "intro-next", "intro-counter", "intro-img"):
+        assert page.find(id=gone) is None, gone
+    assert dialog.select_one("#intro-cards[role=group][aria-label]") and not dialog.select_one("#intro-cards").find_all(True)  # filled by the script
+    live = dialog.select_one("#intro-live")
+    assert live["role"] == "status" and live["aria-live"] == "polite" and "visually-hidden" in live["class"]
+    assert dialog.select_one(".intro-progress")["aria-hidden"] == "true"  # decoration
+    assert dialog.select_one("#intro-globe")["aria-hidden"] == "true"  # the photographs carry the information, not the picture of a globe
 
 
 def test_script_dependent_controls_are_hidden_until_javascript_runs():
     page = soup("index.html")
-    for selector in (".globe-controls", "#globe-finder", "#replay-intro", "#intro-photo", "#intro-controls"):
+    for selector in (".globe-controls", "#globe-finder", "#replay-intro", "#intro-toggle", "#intro-continue"):
         assert page.select_one(selector).has_attr("hidden"), selector
 
 
