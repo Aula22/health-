@@ -342,6 +342,22 @@ def test_the_last_administrator_cannot_delete_their_account(app, people):
     assert code(other.post("/api/account/delete", {"password": PASSWORD})) == "last_admin"
 
 
+def test_export_holds_the_appeals_and_reports_the_person_made_but_never_who_reported_them(app, people):
+    ada, bob, mod, boss = people("Ada Reader"), people("Bob Reader"), people("Kind Reviewer", role="moderator"), people("Site Owner", role="admin")
+    pid = ada.new_post(title="A question for everyone").json()["post"]["id"]
+    other = bob.new_post(title="Bob asks about clinics").json()["post"]["id"]
+    assert ada.post(f"/api/community/posts/{other}/reports", {"reason": "misinformation", "details": "No source is given."}).status_code == 201
+    assert mod.post(f"/api/moderation/content/post/{pid}/action", {"action": "hide", "reason": "Contains a personal attack."}).status_code == 200
+    action_id = ada.get("/api/account/notices").json()["items"][0]["action_id"]
+    assert ada.post("/api/account/appeals", {"action_id": action_id, "message": "I was quoting the person, not agreeing."}).status_code == 201
+
+    mine = ada.get("/api/account/export").json()
+    assert [a["message"] for a in mine["appeals_you_made"]] == ["I was quoting the person, not agreeing."]
+    assert [(r["about"], r["item_id"], r["reason"], r["details"]) for r in mine["reports_you_made"]] == [("post", other, "misinformation", "No source is given.")]
+    theirs = bob.get("/api/account/export").json()          # Bob was reported, and must not learn by whom
+    assert theirs["reports_you_made"] == [] and theirs["appeals_you_made"] == [] and "Ada" not in str(theirs)
+
+
 def test_export_contains_own_data_and_no_hash(app):
     ada = Person(app, "Ada Reader")
     ada.register()

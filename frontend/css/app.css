@@ -472,3 +472,7 @@ html.intro-open { overflow: hidden; }
 .result-list li { margin-bottom: .85rem; }
 .result-snippet { margin: .15rem 0 0; color: var(--ga-text-muted); }
 .search-browse { margin-top: 2rem; }
+
+/* Long web addresses and unbroken words wrap instead of forcing sideways scrolling on small screens (WCAG 1.4.10). */
+main { overflow-wrap: break-word; }
+.legal p, .hint { overflow-wrap: anywhere; }

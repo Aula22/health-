@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     reactions_per_hour_per_user: int = 120
     content_reports_per_hour_per_user: int = 20
     privacy_requests_per_day_per_client: int = 3
+    max_request_bytes: int = 131072  # largest accepted body of an API write; the longest post is 10,000 characters
     max_failed_logins: int = 5
     lockout_minutes: int = 15
 

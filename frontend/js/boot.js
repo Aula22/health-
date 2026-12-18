@@ -11,7 +11,8 @@
     try { return !!window.sessionStorage.getItem(KEY); } catch (e) { return false; }
   }
   var connection = navigator.connection;
-  var saveData = !!(connection && connection.saveData);
+  // Data saver switched on, or a connection the browser reports as 2G: no automatic intro (it stays available from the home page).
+  var saveData = !!(connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType || '')));
   var onHome = /(^|\/)(index\.html)?$/.test(window.location.pathname);
 
   if (onHome && !saveData && !seen()) {

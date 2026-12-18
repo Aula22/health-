@@ -29,7 +29,8 @@
 
   function saveDataOn() {
     var connection = navigator.connection;
-    return !!(connection && connection.saveData);
+    // Data saver on, or a connection the browser reports as 2G: the 3D library is only downloaded when the person asks for it.
+    return !!(connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType || '')));
   }
 
   function loadScript() {

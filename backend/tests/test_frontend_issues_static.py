@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from bs4 import BeautifulSoup
 
-from app.indicator_catalog import BY_CODE
+from app.indicator_catalog import BY_CODE, db_code
 from app.models import ISSUE_CATEGORIES
 
 FRONT = Path(__file__).resolve().parents[2] / "frontend"
@@ -101,7 +101,8 @@ def test_links_to_the_compare_page_use_measures_that_exist():
     for a in PAGE.find_all("a", href=True):
         if a["href"].startswith("compare.html?"):
             code = parse_qs(urlparse(a["href"]).query)["indicator"][0]
-            assert code in BY_CODE, code
+            assert code.startswith("wdi."), "the compare page knows measures by their stored code, which starts with wdi."
+            assert code == db_code(code[len("wdi."):]) and code[len("wdi."):] in BY_CODE, code
             assert a.get("data-i18n") and EN[a["data-i18n"]].startswith("Compare countries on")
             count += 1
     assert count >= 5
@@ -109,7 +110,7 @@ def test_links_to_the_compare_page_use_measures_that_exist():
 
 def test_children_in_employment_link_is_not_presented_as_child_labor():
     """Working children are a wider group than child labor; the explainer says so, and the link text must not claim otherwise."""
-    texts = [EN[a["data-i18n"]] for a in PAGE.find_all("a", href=True) if a["href"].startswith("compare.html?indicator=SL.TLF")]
+    texts = [EN[a["data-i18n"]] for a in PAGE.find_all("a", href=True) if a["href"].startswith("compare.html?indicator=wdi.SL.TLF")]
     assert texts and all("employment" in t and "labor" not in t.lower() for t in texts)
     assert "wider group than child labor" in EN["issues.labour.caveat"]
 

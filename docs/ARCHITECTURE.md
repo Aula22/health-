@@ -137,6 +137,18 @@ The full reference is `docs/COMMUNITY.md`. In short:
 
 **Honesty.** The automatic screening is a small rule set that catches a few clear patterns, not a hate-speech detector (there is no slur list, deliberately). There are no moderators yet. Mail has been tested only against a local test SMTP server. `privacy.html` and `terms.html` describe what the software does and have not been reviewed by a lawyer.
 
+## 3e. Phase 6: security, accessibility and low bandwidth
+
+The references are `docs/SECURITY.md`, `docs/ACCESSIBILITY.md` and `docs/PRIVACY_REVIEW.md`. In short:
+
+**Middleware (`app/middleware.py`, `app/main.py`).** `BodyLimit` refuses API writes over 128 KiB (by declared length, or by counting a streamed body) with 413 before the application reads them. `SelectiveGZip` compresses text for slow connections but never the private answers (BREACH). The security-headers middleware also turns any unhandled exception into a plain JSON 500 that shows nothing about the inside, and sets the cache rules: pages, scripts, styles and words are revalidated on every visit, the heavy globe library and map data may be kept for a day, API data is never cached by the browser.
+
+**Tests that fail when a rule is forgotten.** `tests/test_security.py` derives the list of routes from the running application and requires every one to have a written access rule (visitor, member, moderator, administrator), so a new route cannot ship unprotected by accident. `tests/test_least_privilege.py` proves a database user with only `SELECT, INSERT, UPDATE, DELETE` can run the whole journey. `tests/e2e/test_accessibility.py` (axe-core, keyboard, reflow, text spacing, zoom) and `tests/e2e/test_low_bandwidth.py` (throttled network, Data Saver, 2G) run in a real browser.
+
+**Retention.** `accounts.purge_expired` and `python -m app.cli purge-expired` delete sessions and e-mail links that can never be used again; run it daily.
+
+**Data saver.** `boot.js` and `globe.js` treat `saveData` and 2G connections the same way: no opening tour, no automatic download of the globe, a button to ask for it.
+
 ## 4. Internationalization
 All interface text is in `frontend/locales/en.json`. Pages ship with the English text already in the HTML (works without JavaScript); `ga.js` loads the locale file and swaps text by `data-i18n` key, so a second language is a new JSON file plus `GA_CONFIG.locale`. Country names are stored in the database separately from interface text. Medical and humanitarian content is not machine-translated.
 
@@ -159,7 +171,7 @@ All interface text is in `frontend/locales/en.json`. Pages ship with the English
 3. **Country profiles (this release, built and tested; real data still to load).** Loader, profile and comparison API, profile page, charts with text alternatives, comparison page. Real World Bank figures are not loaded yet because the API host is blocked in the development sandbox (see `docs/DATA_SOURCES.md`).
 4. **Charity directory (built and tested; two unverified listings loaded).** Verification checks, public reports and admin commands are in place; no listing has been reviewed by a person yet.
 5. **Community with accounts and moderation (built and tested).** Backend, sixteen pages, administrator dashboard, privacy, terms and guidelines pages. Needs people (moderators) and a legal review before it is opened to the public; see `docs/COMMUNITY.md` section 7.
-6. **Security and accessibility** audit (screen-reader testing, penetration review).
+6. **Security and accessibility (built and tested by software).** Hardening, access-rule tests, least-privilege database test, axe and keyboard tests, low-bandwidth tests, the three review documents. A person must still test with screen readers, and an outside security review has not happened.
 7. **Deployment.**
 
 ## 7. Open decisions

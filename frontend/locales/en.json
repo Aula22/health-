@@ -1107,5 +1107,7 @@
   "search.kw.child_protection_labor": "child labor child labour exploitation trafficking protection",
   "search.kw.emergency_humanitarian": "disaster earthquake flood refugees displaced displacement conflict war famine emergency relief humanitarian crisis",
   "search.kw.mental_health": "depression anxiety trauma psychosocial counselling counseling wellbeing",
-  "help.unlisted.topic": "No organization is listed yet for “{topic}”, so every listing is shown."
+  "help.unlisted.topic": "No organization is listed yet for “{topic}”, so every listing is shown.",
+  "err.payload_too_large": "That is too much text to send at once. Please shorten it and try again.",
+  "err.server_error": "Something went wrong on our side. Please try again in a little while."
 }

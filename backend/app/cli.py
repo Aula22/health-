@@ -17,6 +17,7 @@
   create-staff     create an administrator or moderator account (password from GA_NEW_PASSWORD or a prompt)
   set-role         change a person's role by e-mail address
   staff-list       who has the moderator or administrator role
+  purge-expired    delete sessions and e-mail links that can never be used again (run daily)
 """
 import argparse
 import datetime as dt
@@ -30,7 +31,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import models  # noqa: F401  (registers tables)
-from . import charity, media, staff, worldbank
+from . import accounts, charity, media, staff, worldbank
 from .errors import ApiError
 from .config import Settings
 from .database import Base, make_engine
@@ -153,6 +154,7 @@ def main(argv: list[str] | None = None) -> None:
     sr.add_argument("role", choices=["user", "moderator", "admin"])
     sr.add_argument("--reason", required=True)
     sub.add_parser("staff-list")
+    sub.add_parser("purge-expired", help="delete sign-in records that can no longer be used")
     args = parser.parse_args(argv)
 
     engine = make_engine(Settings().database_url)
@@ -181,6 +183,9 @@ def main(argv: list[str] | None = None) -> None:
             print("\n".join(report.lines()))
             if report.stopped_early:
                 sys.exit(1)
+        elif args.command == "purge-expired":
+            removed = accounts.purge_expired(session, Settings())
+            print(f"Removed {removed['sessions']} finished session(s) and {removed['email_tokens']} spent or expired e-mail link(s).")
         elif args.command in ("create-staff", "set-role", "staff-list"):
             try:
                 run_staff_command(session, args)

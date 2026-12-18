@@ -55,6 +55,8 @@ ERRORS: dict[str, tuple[int, str]] = {
     "appeal_not_allowed": (422, "That decision cannot be appealed."),
     "already_decided": (409, "That has already been decided."),
     "request_invalid": (422, "Please check what you entered."),
+    "payload_too_large": (413, "That request is too large."),
+    "server_error": (500, "Something went wrong on our side. Please try again later."),
 }
 
 

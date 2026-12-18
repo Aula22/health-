@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
@@ -12,6 +14,7 @@ from .config import Settings
 from .database import make_engine
 from .deps import UNSAFE, origin_allowed
 from .errors import ERRORS
+from .middleware import BodyLimit, SelectiveGZip
 from .ratelimit import RateLimiter
 from .routers import admin, auth, community, countries, health, media, moderation, organizations, privacy, profile, sources
 
@@ -36,6 +39,10 @@ DOC_PATHS = {"/api/docs", "/api/openapi.json"}  # development only
 # Responses that depend on who is signed in must never be stored by a browser or a shared cache.
 PRIVATE_PREFIXES = ("/api/auth", "/api/account", "/api/community", "/api/moderation", "/api/admin", "/api/privacy-requests")
 HOUR, DAY = 3600, 86400
+# Heavy files that change only when a library is upgraded may be kept by browsers for a day. Everything else (pages, scripts, styles,
+# words, photos) is checked with the server on every visit: a changed file is fetched, an unchanged one costs a short "not modified" answer.
+KEEP_A_DAY = ("/vendor/", "/data/")
+log = logging.getLogger("global_awareness")
 
 
 def create_app(settings: Settings | None = None, engine: Engine | None = None) -> FastAPI:
@@ -86,6 +93,8 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
             return JSONResponse({"detail": {"code": code, "message": ERRORS[code][1], "fields": fields}}, status_code=ERRORS[code][0])
         return await request_validation_exception_handler(request, exc)
 
+    app.add_middleware(BodyLimit, max_bytes=settings.max_request_bytes)
+
     @app.middleware("http")
     async def security_headers(request, call_next):
         path = request.url.path
@@ -93,7 +102,14 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
             code = "origin_not_allowed"
             response = JSONResponse({"detail": {"code": code, "message": ERRORS[code][1]}}, status_code=ERRORS[code][0])
         else:
-            response = await call_next(request)
+            try:
+                response = await call_next(request)
+            except Exception:
+                # Log what happened (the path only: never the query, body or cookies) and tell the person nothing about the inside.
+                log.exception("Unhandled error on %s %s", request.method, path)
+                response = JSONResponse({"detail": {"code": "server_error", "message": ERRORS["server_error"][1]}}, status_code=500)
+        if not path.startswith("/api/") and response.status_code in (200, 304):
+            response.headers.setdefault("Cache-Control", "public, max-age=86400" if path.startswith(KEEP_A_DAY) else "no-cache")
         if path.startswith(PRIVATE_PREFIXES):
             response.headers["Cache-Control"] = "no-store"
             response.headers["Vary"] = "Cookie"
@@ -107,6 +123,8 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         if settings.is_production:
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         return response
+
+    app.add_middleware(SelectiveGZip, private_prefixes=PRIVATE_PREFIXES)
 
     app.include_router(health.router, prefix="/api")
     app.include_router(countries.router, prefix="/api")

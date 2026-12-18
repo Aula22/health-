@@ -338,7 +338,7 @@ def issue_section(issue_id, help_code, sources, measures):
         f'          <li><a href="{html.escape(url, quote=True)}" rel="noopener noreferrer" data-i18n="{k}.src.{n}">{{{{{k}.src.{n}}}}}</a></li>'
         for n, url in enumerate(sources, 1))
     here = [f'          <li><a href="help.html?issue={help_code}" data-i18n="issues.link.help">{{{{issues.link.help}}}}</a></li>']
-    here += [f'          <li><a href="compare.html?indicator={code}" data-i18n="{k}.compare.{n}">{{{{{k}.compare.{n}}}}}</a></li>'
+    here += [f'          <li><a href="compare.html?indicator=wdi.{code}" data-i18n="{k}.compare.{n}">{{{{{k}.compare.{n}}}}}</a></li>'
              for n, code in enumerate(measures, 1)]
     return f'''    <section class="card issue" id="{issue_id}" aria-labelledby="{issue_id}-title">
       <h2 id="{issue_id}-title" data-i18n="{k}.title">{{{{{k}.title}}}}</h2>

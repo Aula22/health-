@@ -25,6 +25,8 @@ COMMUNITY = ["tests/test_community_api.py", "tests/test_community_database.py"]
 MODERATION = ["tests/test_moderation_api.py", "tests/test_community_api.py"]
 ADMIN = ["tests/test_admin_api.py"]
 SCREEN = ["tests/test_screening.py", "tests/test_community_api.py"]
+RETENTION = ["tests/test_retention.py"]
+HARDENING = ["tests/test_security.py", "tests/test_low_bandwidth.py"]
 ALL_ACCOUNT_SIDE = ACCOUNTS + COMMUNITY + MODERATION + ADMIN
 
 # (id, file under backend/, text to find (exactly once), replacement, tests that must notice)
@@ -101,6 +103,26 @@ MUTATIONS: list[tuple[str, str, str, str, list[str]]] = [
     ("privacy-request-contact-kept", "app/admin.py", '        row.contact, row.details = "[erased]", "[erased after handling]"', "        pass", ADMIN),
     ("privacy-honeypot-ignored", "app/routers/privacy.py", "    if body.website:\n        return {\"received\": True}", "    if False:\n        return {\"received\": True}", ADMIN),
     ("private-answers-cacheable", "app/main.py", '            response.headers["Cache-Control"] = "no-store"', "            pass", ACCOUNTS),
+    # ---- hardening (Phase 6) -----------------------------------------------------------------------------
+    ("body-limit-removed", "app/main.py", "    app.add_middleware(BodyLimit, max_bytes=settings.max_request_bytes)\n", "", HARDENING),
+    ("body-limit-ignores-chunked-bodies", "app/middleware.py", "                if seen > self.max_bytes:", "                if False:", HARDENING),
+    ("body-limit-ignores-declared-length", "app/middleware.py", "if declared.isdigit() and int(declared) > self.max_bytes:", "if False:", HARDENING),
+    ("gzip-private-answers", "app/middleware.py", 'if scope["type"] == "http" and scope["path"].startswith(self.private_prefixes):', "if False:", HARDENING),
+    ("gzip-removed", "app/main.py", "    app.add_middleware(SelectiveGZip, private_prefixes=PRIVATE_PREFIXES)\n", "", HARDENING),
+    ("origin-check-removed", "app/main.py", 'if request.method in UNSAFE and path.startswith("/api/") and not origin_allowed(request):', "if False:", HARDENING),
+    ("server-errors-uncaught", "app/main.py", "            except Exception:\n", "            except ZeroDivisionError:\n", HARDENING),
+    ("nosniff-removed", "app/main.py", '        response.headers.setdefault("X-Content-Type-Options", "nosniff")', "        pass", HARDENING),
+    ("frame-protection-removed", "app/main.py", '        response.headers.setdefault("X-Frame-Options", "DENY")', "        pass", HARDENING),
+    ("csp-removed", "app/main.py", '            response.headers.setdefault("Content-Security-Policy", csp)', "            pass", HARDENING),
+    ("hsts-removed", "app/main.py", '            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")', "            pass", HARDENING),
+    ("page-cache-rules-removed", "app/main.py", '            response.headers.setdefault("Cache-Control", "public, max-age=86400" if path.startswith(KEEP_A_DAY) else "no-cache")', "            pass", HARDENING),
+    ("api-schema-open-in-production", "app/main.py", 'openapi_url=None if settings.is_production else "/api/openapi.json",', 'openapi_url="/api/openapi.json",', HARDENING),
+    # ---- retention ---------------------------------------------------------------------------------------
+    ("purge-removes-live-sessions", "app/accounts.py", "(UserSession.expires_at <= now) | (UserSession.last_seen_at <= idle_before)", "(UserSession.expires_at <= now + dt.timedelta(days=365))", RETENTION),
+    ("purge-keeps-idle-sessions", "app/accounts.py", "(UserSession.expires_at <= now) | (UserSession.last_seen_at <= idle_before)", "(UserSession.expires_at <= now)", RETENTION),
+    ("purge-keeps-spent-links", "app/accounts.py", "(EmailToken.expires_at <= now) | (EmailToken.used_at.is_not(None))", "(EmailToken.expires_at <= now)", RETENTION),
+    ("purge-removes-live-links", "app/accounts.py", "(EmailToken.expires_at <= now) | (EmailToken.used_at.is_not(None))", "(EmailToken.expires_at <= now + dt.timedelta(days=30))", RETENTION),
+    ("export-leaves-out-appeals", "app/accounts.py", '"appeals_you_made": [{"id": a.appeal_id,', '"appeals_you_made": [] and [{"id": a.appeal_id,', ["tests/test_accounts_api.py"]),
 ]
 
 

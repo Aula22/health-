@@ -118,6 +118,19 @@ def end_all_sessions(db: Session, user_id: int, except_session_id: int | None = 
     db.commit()
 
 
+def purge_expired(db: Session, settings: Settings) -> dict[str, int]:
+    """Deletes sign-in records that can never be used again: sessions past their end or idle limit, and spent or expired e-mail links.
+
+    Nothing is deleted that still works, so running it never signs anybody out. It is meant for a daily scheduled job (docs/SECURITY.md).
+    """
+    now = clock.utcnow()
+    idle_before = now - dt.timedelta(days=settings.session_idle_days)
+    sessions = db.execute(delete(UserSession).where((UserSession.expires_at <= now) | (UserSession.last_seen_at <= idle_before))).rowcount
+    tokens = db.execute(delete(EmailToken).where((EmailToken.expires_at <= now) | (EmailToken.used_at.is_not(None)))).rowcount
+    db.commit()
+    return {"sessions": sessions or 0, "email_tokens": tokens or 0}
+
+
 # ------------------------------------------------------------------------------------------- tokens
 def issue_token(db: Session, user: User, purpose: str) -> str:
     now = clock.utcnow()
@@ -325,6 +338,8 @@ def export_account(db: Session, settings: Settings, user: User) -> dict:
     comments = db.scalars(select(Comment).where(Comment.user_id == user.user_id).order_by(Comment.comment_id)).all()
     notices = db.scalars(select(ModerationAction).where(ModerationAction.affected_user_id == user.user_id)
                          .order_by(ModerationAction.action_id)).all()
+    appeals = db.scalars(select(Appeal).where(Appeal.user_id == user.user_id).order_by(Appeal.appeal_id)).all()
+    reports = db.scalars(select(ContentReport).where(ContentReport.reporter_user_id == user.user_id).order_by(ContentReport.report_id)).all()
     return {
         "account": public_view(settings, user),
         "posts": [{"id": p.post_id, "title": p.title, "content": p.content, "category": p.category,
@@ -335,5 +350,9 @@ def export_account(db: Session, settings: Settings, user: User) -> dict:
                                for m in (PostReaction, CommentReaction)),
         "moderation_decisions_about_you": [{"id": n.action_id, "action": n.action_type, "reason": n.reason,
                                             "at": n.created_at.isoformat()} for n in notices],
-        "not_included": "Your password (only a one-way hash is kept) and other people's accounts.",
+        "appeals_you_made": [{"id": a.appeal_id, "decision_id": a.action_id, "message": a.message, "status": a.status,
+                              "decision_note": a.decision_note, "at": a.created_at.isoformat()} for a in appeals],
+        "reports_you_made": [{"id": r.report_id, "about": r.content_type, "item_id": r.content_id, "reason": r.report_reason,
+                              "details": r.details, "status": r.status, "at": r.created_at.isoformat()} for r in reports],
+        "not_included": "Your password (only a one-way hash is kept), other people's accounts, and who reported your posts (reports are never shown to the person reported).",
     }
