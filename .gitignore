@@ -6,6 +6,8 @@ __pycache__/
 node_modules/
 .pytest_cache/
 data/review/
+# Optional raw API responses saved by `load-worldbank --snapshot-dir`
+data/snapshots/
 
 # Downloaded for review only: shows identifiable people including children and no consent is documented,
 # so it is neither approved for the site nor published in this repository.

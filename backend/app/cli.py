@@ -6,15 +6,17 @@
   list-media       show every photo and whether it is approved
   approve-media    record your review of one photo and approve it for the intro
   unapprove-media  take a photo out of the intro
+  load-worldbank   download country statistics from the World Bank API (see --help)
 """
 import argparse
 import sys
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import models  # noqa: F401  (registers tables)
-from . import media
+from . import media, worldbank
 from .config import Settings
 from .database import Base, make_engine
 from .models import MediaAsset
@@ -39,6 +41,14 @@ def main(argv: list[str] | None = None) -> None:
     unapprove.add_argument("slug")
     unapprove.add_argument("--reviewer", required=True)
     unapprove.add_argument("--notes")
+    load = sub.add_parser("load-worldbank", help="load statistics for the profiles from the World Bank API")
+    load.add_argument("--countries", default=",".join(worldbank.DEFAULT_COUNTRIES),
+                      help="comma-separated ISO 3166-1 alpha-2 codes, or 'all' (default: %(default)s)")
+    load.add_argument("--from-year", type=int, default=1990)
+    load.add_argument("--contact", help="your email or site; sent in the User-Agent so the World Bank can reach you")
+    load.add_argument("--base-url", default=worldbank.DEFAULT_BASE_URL)
+    load.add_argument("--pause", type=float, default=0.25, help="seconds to wait between requests (default: 0.25)")
+    load.add_argument("--snapshot-dir", type=Path, help="also save every raw API response here, for the audit trail")
     args = parser.parse_args(argv)
 
     engine = make_engine(Settings().database_url)
@@ -56,6 +66,17 @@ def main(argv: list[str] | None = None) -> None:
                 print(f"{key}: {', '.join(slugs) if slugs else '-'}")
             if report["not_downloaded"]:
                 print("\nSome photos have not been downloaded. Run: python tools/fetch_media.py --contact you@example.org")
+        elif args.command == "load-worldbank":
+            try:
+                client = worldbank.Client(args.base_url, args.contact, pause=args.pause)
+                codes = None if args.countries.strip().lower() == "all" else args.countries.split(",")
+                report = worldbank.load_worldbank(session, client, codes, from_year=args.from_year,
+                                                  snapshot_dir=args.snapshot_dir)
+            except worldbank.LoaderError as error:
+                sys.exit(f"Not done: {error}")
+            print("\n".join(report.lines()))
+            if report.stopped_early:
+                sys.exit(1)
         elif args.command == "list-media":
             for m in session.scalars(select(MediaAsset).order_by(MediaAsset.media_id)):
                 status = "APPROVED" if m.approved_for_intro else "needs review"

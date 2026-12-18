@@ -66,6 +66,28 @@
     );
   }
 
+  // 1234.5 -> "1,234.5" in the page's locale, always with exactly `decimals` decimals.
+  function formatNumber(value, decimals) {
+    var d = Math.max(0, Math.min(6, decimals | 0));
+    try {
+      return new Intl.NumberFormat(config.locale, { minimumFractionDigits: d, maximumFractionDigits: d }).format(value);
+    } catch (e) {
+      return String(value);
+    }
+  }
+
+  // "12.5" + "% of population" -> "12.5% of population"; "33.3" + "per 1,000 live births" -> "33.3 per 1,000 live births".
+  function formatValue(value, unit, decimals) {
+    var number = formatNumber(value, decimals);
+    if (!unit) return number;
+    return unit.charAt(0) === '%' ? number + unit : number + ' ' + unit;
+  }
+
+  // Links that come from stored data are only ever followed when they are plain http(s).
+  function safeUrl(url) {
+    return typeof url === 'string' && /^https?:\/\/[^\s]+$/i.test(url) ? url : null;
+  }
+
   function el(tag, attrs, children) {
     var node = document.createElement(tag);
     Object.keys(attrs || {}).forEach(function (name) {
@@ -86,6 +108,17 @@
       box.appendChild(button);
     }
     container.appendChild(box);
+  }
+
+  // A wide table inside a scrollable, keyboard-focusable region. The visible title sits above the
+  // scrolling area (so it never scrolls out of view); the table keeps the same text as its caption.
+  function scrollTable(table, title) {
+    var caption = table.querySelector('caption');
+    if (caption) caption.className = 'visually-hidden';
+    return el('div', { 'class': 'table-block' }, [
+      el('p', { 'class': 'table-title', 'aria-hidden': 'true', text: title }),
+      el('div', { 'class': 'table-scroll', role: 'region', tabindex: '0', 'aria-label': title }, [table])
+    ]);
   }
 
   function initNav() {
@@ -112,5 +145,8 @@
     initNav();
   });
 
-  window.GA = { config: config, t: t, apiGet: apiGet, el: el, showError: showError, ready: ready };
+  window.GA = {
+    config: config, t: t, apiGet: apiGet, el: el, showError: showError, ready: ready,
+    formatNumber: formatNumber, formatValue: formatValue, safeUrl: safeUrl, scrollTable: scrollTable
+  };
 })();

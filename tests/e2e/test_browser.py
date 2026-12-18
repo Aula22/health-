@@ -5,7 +5,7 @@ from playwright.sync_api import expect
 
 from conftest import INTRO_SEEN, real_problems
 
-PAGES = ["index.html", "explore.html", "country.html?code=KE", "issues.html", "help.html", "community.html", "about.html"]
+PAGES = ["index.html", "explore.html", "country.html?code=KE", "compare.html", "issues.html", "help.html", "community.html", "about.html"]
 
 
 def test_home_shows_name_and_tagline(page, base_url):
@@ -104,10 +104,10 @@ def test_api_failure_shows_error_and_retry_recovers(page, base_url):
 
 
 def test_server_error_on_profile_shows_retry(page, base_url):
-    page.route("**/api/countries/KE", lambda route: route.fulfill(status=500, body="{}"))
+    page.route("**/api/countries/KE/profile", lambda route: route.fulfill(status=500, body="{}"))
     page.goto(base_url + "/country.html?code=KE")
     expect(page.get_by_role("alert")).to_contain_text("Something went wrong")
-    page.unroute("**/api/countries/KE")
+    page.unroute("**/api/countries/KE/profile")
     page.get_by_role("button", name="Try again").click()
     expect(page.get_by_role("heading", level=1)).to_have_text("Kenya")
 

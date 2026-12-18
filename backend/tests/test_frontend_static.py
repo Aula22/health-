@@ -16,8 +16,8 @@ def soup(name):
     return BeautifulSoup((FRONT / name).read_text(encoding="utf-8"), "html.parser")
 
 
-def test_all_seven_pages_exist():
-    assert PAGES == ["about.html", "community.html", "country.html", "explore.html",
+def test_all_eight_pages_exist():
+    assert PAGES == ["about.html", "community.html", "compare.html", "country.html", "explore.html",
                      "help.html", "index.html", "issues.html"]
 
 
@@ -52,7 +52,7 @@ def test_navigation_is_consistent(name):
     assert nav["aria-label"] == "Primary"
     assert [a.get_text(strip=True) for a in nav.select("a")] == NAV_LABELS
     current = nav.select("a[aria-current=page]")
-    assert len(current) == (0 if name == "country.html" else 1)
+    assert len(current) == (0 if name in ("country.html", "compare.html") else 1)  # not in the main menu
 
 
 @pytest.mark.parametrize("name", PAGES)
@@ -332,3 +332,25 @@ def test_third_party_notices_cover_what_the_globe_bundle_is_built_from():
     bundle = (FRONT / "vendor/globe.gl.min.js").read_bytes()[:400].decode("utf-8", "ignore")
     assert "Version 2.46.2 globe.gl" in bundle
     assert "third-party-notices.txt" in (FRONT / "index.html").read_text(encoding="utf-8")
+
+
+def test_every_page_links_to_the_licence_and_credit_section():
+    for name in PAGES:
+        links = [a["href"] for a in soup(name).select(".site-footer a")]
+        assert "about.html#credit" in links, name
+
+
+def test_about_page_credits_the_world_bank_under_its_licence_without_claiming_endorsement():
+    about = soup("about.html")
+    section = about.find(id="credit")
+    assert section is not None and section.name == "h2"
+    text = section.find_next("p").get_text(" ", strip=True)
+    assert "CC BY 4.0" in text and "Creative Commons Attribution 4.0" in text
+    assert "has not reviewed or endorsed" in text
+    link = section.find_next("p").find_next("p").find("a")
+    assert link["href"] == "https://data.worldbank.org/summary-terms-of-use"
+    assert "noopener" in link["rel"] and "noreferrer" in link["rel"]
+    # Nothing on any page claims that World Bank figures are already loaded or implies endorsement.
+    for name in PAGES:
+        body = soup(name).get_text(" ", strip=True).lower()
+        assert "endorsed by the world bank" not in body and "in partnership with the world bank" not in body

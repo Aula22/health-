@@ -6,7 +6,7 @@ Source of truth for requirements: the **MedAccess Project Manual** (the project'
 ## 1. Architecture
 
 ```
- Browser (HTML / CSS / vanilla JS, globe.gl from Phase 2, Chart.js in later phases)
+ Browser (HTML / CSS / vanilla JS, globe.gl from Phase 2, a small SVG chart script from Phase 3)
     │  HTTPS, JSON, GET only so far
     ▼
  FastAPI application  ──►  SQLAlchemy ORM  ──►  MySQL 8 (SQLite for quick local development)
@@ -15,6 +15,9 @@ Source of truth for requirements: the **MedAccess Project Manual** (the project'
    /api/countries/{code}
    /api/sources
    /api/media/intro        (Phase 2: approved intro photographs, possibly none)
+   /api/countries/{code}/profile   (Phase 3: the eight profile sections with full provenance)
+   /api/indicators                 (Phase 3: measures that have data)
+   /api/compare                    (Phase 3: 2 to 5 countries, one numeric measure, with caveats)
    static frontend (development only; in production a separate static host such as Vercel)
 ```
 
@@ -85,6 +88,23 @@ Source of truth for requirements: the **MedAccess Project Manual** (the project'
 
 **Intro state.** `boot.js` (blocking, in `<head>`) decides before first paint whether the intro opens, so the page never flashes underneath it. If `intro.js` has not started after 8 seconds `boot.js` removes the overlay, so a failed script can never trap anyone.
 
+## 3b. Phase 3: country profiles, charts and comparison
+
+**Data flow.** `python -m app.cli load-worldbank` (`app/worldbank.py`) reads the World Bank's public API (series list in `app/indicator_catalog.py`) and writes `indicators`, `source_datasets` and `country_statistics` rows. The API layer (`app/profile.py`, `routers/profile.py`) reads only statistics whose source is approved and whose sex, age and scope are the defaults (`all`, `all`, `national`), and assembles them into the manual's eight sections. The browser pages (`country.js`, `compare.js`, `chart.js`) only draw what the API returns. See `docs/DATA_SOURCES.md` for licences, labelling rules and what is still unverified against the live service.
+
+**The catalog holds structure, not facts.** `indicator_catalog.py` says which series go in which section, whether up or down is better, how many decimals to show, and a comparability note for two series. Names, units and definitions always come from the publisher's own indicator record, and a series with no published definition is not loaded.
+
+**Rules enforced in code and tests.**
+- One value per country, indicator and year is shown: when several datasets report the same year, the latest retrieval wins, and different sources that disagree are listed side by side (`find_conflicts`).
+- Data older than 5 years is flagged (`OUTDATED_AFTER_YEARS`); change over time needs at least 5 years between the first and last stored value (`MIN_CHANGE_SPAN`); two countries' values are called "the same year" only when the years match, and a gap of up to 2 years is a note rather than a warning (`COMPARABLE_YEAR_GAP`).
+- "Improved" and "worsened" appear only for series whose direction is clearly good or bad; others say "increased" or "decreased".
+- Comparisons are refused for text-valued series, fewer than 2 or more than 5 countries, duplicated countries and unknown indicators (404 or 422).
+- A topic with no approved series is shown with a notice, never hidden and never filled.
+
+**Charts.** `chart.js` draws an SVG line chart from stored points only: dots for reported years, a solid segment between consecutive years, a dashed segment across years with no reported value, hollow dots for projections. Axes start at zero with round steps (`niceStep`), large numbers on the axis are abbreviated while every table and card shows the full number, the chart has a title and description for screen readers, and a "Show this chart as a table" alternative follows each chart. A series with a single stored year gets no chart. Wide tables sit in a labelled, keyboard-focusable scroll region on phones with the title above it.
+
+**Security and privacy.** No new inline code. Every string from the API is inserted with `textContent`; links from data are accepted only when they are `http(s)` (`GA.safeUrl`) and open with `rel="noopener noreferrer"`; browser tests feed hostile text (script tags, `javascript:` links) through the real loader and check it is displayed as text. The pages make requests only to this site's API.
+
 ## 4. Internationalization
 All interface text is in `frontend/locales/en.json`. Pages ship with the English text already in the HTML (works without JavaScript); `ga.js` loads the locale file and swaps text by `data-i18n` key, so a second language is a new JSON file plus `GA_CONFIG.locale`. Country names are stored in the database separately from interface text. Medical and humanitarian content is not machine-translated.
 
@@ -94,12 +114,15 @@ All interface text is in `frontend/locales/en.json`. Pages ship with the English
 - **Static pages:** structure, one `h1`, consistent navigation, labelled form controls, no inline code, translation keys present and matching, links and anchors resolve, WCAG contrast calculations for every color pair, no invented numbers on any page, "third world" used only on the page that explains why it is avoided.
 - **Globe data:** 174 mapped ISO codes all in the seed, the three unmapped shapes named, the 75 missing small countries counted, and every label point inside its country (including Russia across the antimeridian).
 - **Media:** license and creator checks, manifest sanity, the fetch tool against a simulated Commons, approval rules, intro API, contact sheet.
+- **Loader:** a simulated World Bank API (invented, labelled numbers) served over real HTTP: retries, rate limiting, rejected series codes, silent gaps, malformed values, aggregates, idempotence, early stop, approved-source rule; plus deliberate-breakage ("mutation") checks that each break one rule in `worldbank.py` and must be caught.
+- **Profile and comparison API:** provenance on every figure, latest-per-year, conflicts, old data, change over time, caveats, validation errors; mutation checks as above.
+- **Chart axes:** the real `chart.js` arithmetic run in Node.
 - **Browser (Chromium):** full user journeys, mobile menu, keyboard-only use, no horizontal scroll at 320 px, 44 px touch targets, JavaScript-disabled fallback, 200% text size, API failure and retry, no console or CSP errors on any page. Phase 2 adds: clicking and dragging the globe, finder and keyboard controls, no-WebGL, script-failure, data-saver and reduced-motion fallbacks, the intro's focus trap, Esc, skip, replay, show-once, hostile photo data, broken images, blocked storage, 320 px phones, and the CSP hash check. Photo data in these tests is labelled test fixtures served by route mocks.
 
 ## 6. Phase plan
 1. **Foundation (done).** Project, API, database, navigation, design, responsive layout, country list and profile shell, source registry.
-2. **Interactive globe and opening intro (this release).** Globe, country selection, non-globe navigation, intro, photo pipeline. Photographs themselves still need to be fetched and reviewed by a person (see `docs/MEDIA_POLICY.md`).
-3. **Country profiles** with real, sourced statistics for a small number of countries, charts with text alternatives, comparisons.
+2. **Interactive globe and opening intro (done).** Globe, country selection, non-globe navigation, intro, photo pipeline. Photographs themselves still need to be fetched and reviewed by a person (see `docs/MEDIA_POLICY.md`).
+3. **Country profiles (this release, built and tested; real data still to load).** Loader, profile and comparison API, profile page, charts with text alternatives, comparison page. Real World Bank figures are not loaded yet because the API host is blocked in the development sandbox (see `docs/DATA_SOURCES.md`).
 4. **Charity directory** with per-listing verification records.
 5. **Community** with accounts and moderation.
 6. **Security and accessibility** audit (screen-reader testing, penetration review).
@@ -107,9 +130,9 @@ All interface text is in `frontend/locales/en.json`. Pages ship with the English
 
 ## 7. Open decisions
 1. **Country naming policy.** Names follow ISO 3166 (via `pycountry`). Some are politically sensitive, and Kosovo is not in ISO 3166. Decide whether to follow ISO, UN or World Bank naming and how to treat territories.
-2. **Which first countries** to research thoroughly (the manual prefers a few reliable profiles over many incomplete ones).
-3. **Region field**: fill from World Bank regions with a citation.
-4. **License review** of each approved source's reuse terms before charts are published (`sources.license_summary` is empty on purpose until reviewed).
+2. **Which first countries** to research thoroughly (the manual prefers a few reliable profiles over many incomplete ones). Default used by the loader: India, Kenya, DR Congo, Bangladesh, Nigeria; change with `--countries`.
+3. **Region field**: now filled from the World Bank region the loader receives (shown on the profile with the retrieval date). Confirm this choice.
+4. **License review** of each approved source's reuse terms before charts are published. World Bank terms (CC BY 4.0) were read in December 2026; re-read before launch and fill `sources.license_summary`. Other sources are not reviewed.
 5. **Hosting providers** for Phase 7.
 6. **Photo review.** Who reviews and approves intro photographs, and whether to obtain consent-documented images from partner organizations.
 7. **Alembic migrations** before the first deployment (the Phase 2 `media_assets` change was made by recreating the table).

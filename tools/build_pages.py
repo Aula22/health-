@@ -39,6 +39,7 @@ FOOTER = '''<footer class="site-footer">
     <p class="footer-tagline" data-i18n="site.tagline">{{site.tagline}}</p>
     <p data-i18n="footer.disclaimer">{{footer.disclaimer}}</p>
     <p><a href="about.html#sources" data-i18n="footer.sources">{{footer.sources}}</a></p>
+    <p><a href="about.html#credit" data-i18n="footer.credit">{{footer.credit}}</a></p>
   </div>
 </footer>'''
 
@@ -169,6 +170,7 @@ home = '''  <section class="hero">
 explore = '''  <div class="page-head"><div class="wrap">
     <h1 data-i18n="explore.title">{{explore.title}}</h1>
     <p data-i18n="explore.lede">{{explore.lede}}</p>
+    <p><a href="compare.html" data-i18n="explore.compare">{{explore.compare}}</a></p>
   </div></div>
   <div class="wrap section">
     <div class="field">
@@ -183,29 +185,68 @@ explore = '''  <div class="page-head"><div class="wrap">
 
 country = '''  <div class="wrap section">
     <a class="back-link" href="explore.html" data-i18n="country.back">{{country.back}}</a>
+    <p id="country-flag" class="flag" aria-hidden="true" hidden></p>
     <h1 id="country-name" data-i18n="country.title.loading">{{country.title.loading}}</h1>
     <div id="country-error"></div>
     <div id="country-content" hidden>
-      <section class="card">
-        <h2 data-i18n="country.facts.title">{{country.facts.title}}</h2>
+      <div id="profile-banner"></div>
+      <nav class="card toc" aria-labelledby="toc-title">
+        <h2 id="toc-title" class="toc-title" data-i18n="profile.toc">{{profile.toc}}</h2>
+        <ol id="profile-toc" class="toc-list"></ol>
+      </nav>
+      <fieldset class="filters" id="profile-filters">
+        <legend data-i18n="profile.filters">{{profile.filters}}</legend>
+        <label for="filter-missing"><input type="checkbox" id="filter-missing"> <span id="filter-missing-label" data-i18n="profile.filter.hide_missing">{{profile.filter.hide_missing}}</span></label>
+        <label for="filter-old"><input type="checkbox" id="filter-old"> <span id="filter-old-label"></span></label>
+        <p id="filter-status" class="status-line" role="status"></p>
+      </fieldset>
+      <section class="card profile-section" id="sec-overview" aria-labelledby="h-overview">
+        <h2 id="h-overview" data-i18n="profile.section.overview">{{profile.section.overview}}</h2>
+        <p class="section-intro" data-i18n="profile.intro.overview">{{profile.intro.overview}}</p>
         <dl class="facts">
           <dt data-i18n="country.official">{{country.official}}</dt><dd id="fact-official"></dd>
           <dt data-i18n="country.iso2">{{country.iso2}}</dt><dd id="fact-iso2"></dd>
           <dt data-i18n="country.iso3">{{country.iso3}}</dt><dd id="fact-iso3"></dd>
-          <dt data-i18n="country.region">{{country.region}}</dt><dd id="fact-region"></dd>
+          <dt data-i18n="country.region">{{country.region}}</dt><dd><span id="fact-region"></span><span id="fact-region-note" class="fact-note"></span></dd>
+          <dt data-i18n="country.income">{{country.income}}</dt><dd><span id="fact-income"></span><span id="fact-income-note" class="fact-note"></span></dd>
           <dt data-i18n="country.status">{{country.status}}</dt><dd id="fact-status"></dd>
         </dl>
+        <div id="cards-overview" class="stat-grid"></div>
       </section>
-      <section class="section">
-        <h2 data-i18n="country.pending.title">{{country.pending.title}}</h2>
-        <p data-i18n="country.pending.text">{{country.pending.text}}</p>
-        <h3 data-i18n="country.sections.title">{{country.sections.title}}</h3>
+      <div id="profile-sections"></div>
+      <section class="card" id="how-to-read" aria-labelledby="h-read">
+        <h2 id="h-read" data-i18n="profile.read.title">{{profile.read.title}}</h2>
         <ul class="plain-list">
-''' + li("country.section", 8) + '''
+          <li id="read-1"></li>
+          <li data-i18n="profile.read.2">{{profile.read.2}}</li>
+          <li data-i18n="profile.read.3">{{profile.read.3}}</li>
+          <li data-i18n="profile.read.4">{{profile.read.4}}</li>
+          <li data-i18n="profile.read.5">{{profile.read.5}}</li>
         </ul>
+        <p><a id="compare-link" href="compare.html"></a></p>
       </section>
     </div>
     <noscript><p class="alert" data-i18n="country.noscript">{{country.noscript}}</p></noscript>
+  </div>'''
+
+compare = '''  <div class="page-head"><div class="wrap">
+    <h1 data-i18n="compare.title">{{compare.title}}</h1>
+    <p data-i18n="compare.lede">{{compare.lede}}</p>
+  </div></div>
+  <div class="wrap section">
+    <a class="back-link" href="explore.html" data-i18n="compare.back">{{compare.back}}</a>
+    <form id="compare-form" class="compare-form" aria-label="{{a:compare.form.label}}" data-i18n-aria-label="compare.form.label" novalidate>
+      <div class="field">
+        <label for="compare-indicator" data-i18n="compare.indicator">{{compare.indicator}}</label>
+        <select id="compare-indicator" required><option value="" data-i18n="compare.indicator.placeholder">{{compare.indicator.placeholder}}</option></select>
+      </div>
+      <div class="compare-countries" id="compare-countries"></div>
+      <button type="submit" class="btn btn-primary" data-i18n="compare.submit">{{compare.submit}}</button>
+    </form>
+    <p id="compare-status" class="status-line" role="status"></p>
+    <div id="compare-error"></div>
+    <div id="compare-result" hidden></div>
+    <noscript><p class="alert" data-i18n="compare.noscript">{{compare.noscript}}</p></noscript>
   </div>'''
 
 def stub(name, n):
@@ -237,12 +278,16 @@ about = '''  <div class="page-head"><div class="wrap">
     <p data-i18n="about.sources.lede">{{about.sources.lede}}</p>
     <p data-i18n="about.sources.reject">{{about.sources.reject}}</p>
     <div id="source-list" aria-live="polite"><p data-i18n="about.sources.loading">{{about.sources.loading}}</p></div>
+    <h2 id="credit" data-i18n="about.credit.title">{{about.credit.title}}</h2>
+    <p data-i18n="about.credit.text">{{about.credit.text}}</p>
+    <p><a href="https://data.worldbank.org/summary-terms-of-use" rel="noopener noreferrer" data-i18n="about.credit.link">{{about.credit.link}}</a></p>
   </div>'''
 
 SITE = "Global Awareness"
 page("index.html", SITE, "Global Awareness towards causes that matter: sourced information on healthcare, living conditions and education around the world.", "index.html", home, ["js/globe.js", "js/intro.js", "js/pages/home.js"], intro)
 page("explore.html", f"Explore countries – {SITE}", "Browse countries and territories and open their profiles.", "explore.html", explore, ["js/pages/explore.js"])
-page("country.html", f"Country profile – {SITE}", "Country profile.", None, country, ["js/pages/country.js"])
+page("country.html", f"Country profile – {SITE}", "Country profile.", None, country, ["js/chart.js", "js/pages/country.js"])
+page("compare.html", f"Compare countries – {SITE}", "Compare one measure across two to four countries, with the reasons figures may not be comparable.", None, compare, ["js/pages/compare.js"])
 page("issues.html", f"Global Issues – {SITE}", "Cross-country explainers on healthcare, water, education and child labor.", "issues.html", stub("issues", 4), [])
 page("help.html", f"Ways to Help – {SITE}", "Verified organizations with documented programs.", "help.html", stub("help", 4), [])
 page("community.html", f"Community – {SITE}", "Public discussions on healthcare inequality and humanitarian work.", "community.html", stub("community", 4), [])

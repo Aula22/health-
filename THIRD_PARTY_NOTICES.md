@@ -7,6 +7,7 @@
 | `topojson-client` 3.1.0 | Build-time conversion of the boundaries | ISC |
 | [pycountry](https://pypi.org/project/pycountry/) | ISO 3166-1 country list used to seed the database (server side, not sent to visitors) | LGPL-2.1 |
 | FastAPI, SQLAlchemy, PyMySQL, pydantic, uvicorn | Backend | MIT / BSD / MPL, see each package |
+| [World Bank Open Data](https://data.worldbank.org/) (World Development Indicators and other World Bank datasets) | Country statistics, once loaded with `python -m app.cli load-worldbank` | CC BY 4.0 unless a dataset says otherwise; some datasets carry third-party terms named in each series' record. Terms: <https://data.worldbank.org/summary-terms-of-use>. No figure has been loaded yet; the World Bank has not endorsed this site. See `docs/DATA_SOURCES.md` |
 | Wikimedia Commons photographs | Intro photographs, when added | Per photo (for example CC BY 2.0, CC BY-SA 4.0, public domain); credit and license are displayed with each photograph and stored in the database |
 
 The Blue Marble globe texture that ships with some three-globe examples is deliberately **not** used because its provenance was not verified.

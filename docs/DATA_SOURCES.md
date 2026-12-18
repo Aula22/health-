@@ -1,0 +1,117 @@
+# Data sources, licences and what has been checked
+
+*Read this before loading data or publishing a profile. It records what is loaded, on what terms, how each figure is labelled, and which parts have not yet been checked against the live service.*
+
+## 1. Rules (from the project manual)
+- Only sources in the registry with `approval_status = approved` can supply a statistic. The loader and the API both refuse anything else.
+- Every statistic carries: indicator, original source, reporting year, retrieval date, link, definition and a pointer to the limits. Missing data shows "Data unavailable". Gaps are never filled.
+- The type of figure is always stated: **observed**, **estimated**, **projected** or **modeled**. World Bank series are compilations, so the loader never labels one "observed" (see 3.3).
+- Nothing the loader writes is marked `verified`. Every row starts as `unreviewed`, and a profile moves from `not_started` to `in_review`, never to published, without a person.
+- Disagreeing sources are both kept and the profile shows them side by side with an explanation.
+- The words "third world" are not used as a classification. Countries are grouped by World Bank income group, which is shown with the date it was retrieved.
+
+## 2. What is loaded today
+
+**Real World Bank data is not loaded yet.** The `api.worldbank.org` host is not reachable from the development sandbox (the agent proxy answers 403), so the loader has been built and tested only against a **simulated** API (`backend/tests/worldbank_fake.py`). Every number in that simulation is invented and labelled "TEST FIXTURE"; test databases are separate from the real one and fixtures must never be loaded into it. Until someone with network access runs `load-worldbank` (section 5), every profile page says that no approved data is loaded.
+
+## 3. The World Bank loader
+
+### 3.1 Series requested
+Defined in `backend/app/indicator_catalog.py`. The catalog holds structure only (which series, which profile section, whether up or down is "better", how many decimals). **Names, units, definitions and notes always come from the publisher's own indicator record**, never from this project. 29 World Development Indicators series:
+
+| Series code | Section | Category | Direction used for "improved/worsened" | Extra comparability note |
+|---|---|---|---|---|
+| `SP.POP.TOTL` | A | demographics | neutral | |
+| `EN.POP.DNST` | A | demographics | neutral | |
+| `SH.XPD.CHEX.GD.ZS` | B | healthcare_access | neutral | |
+| `SH.XPD.CHEX.PC.CD` | B | healthcare_access | neutral | |
+| `SH.MED.PHYS.ZS` | B | healthcare_access | up is better | |
+| `SH.MED.NUMW.P3` | B | healthcare_access | up is better | |
+| `SH.MED.BEDS.ZS` | B | healthcare_access | up is better | |
+| `SH.IMM.MEAS` | B | healthcare_access | up is better | |
+| `SH.DYN.MORT` | B | healthcare_access | down is better | |
+| `SH.STA.MMRT` | B | healthcare_access | down is better | |
+| `SH.TBS.INCD` | C | disease_burden | down is better | |
+| `SH.HIV.INCD.TL.P3` | C | disease_burden | down is better | |
+| `SH.MLR.INCD.P3` | C | disease_burden | down is better | |
+| `SH.H2O.BASW.ZS` | D | living_conditions | up is better | |
+| `SH.STA.BASS.ZS` | D | living_conditions | up is better | |
+| `EG.ELC.ACCS.ZS` | D | living_conditions | up is better | |
+| `SN.ITK.DEFC.ZS` | D | living_conditions | down is better | |
+| `SH.STA.STNT.ZS` | D | living_conditions | down is better | |
+| `SI.POV.DDAY` | D | living_conditions | down is better | yes (poverty lines change between releases) |
+| `SE.ADT.LITR.ZS` | E | education | up is better | |
+| `SE.PRM.NENR` | E | education | up is better | |
+| `SE.PRM.UNER` | E | education | down is better | |
+| `SE.PRM.CMPT.ZS` | E | education | up is better | |
+| `SL.TLF.0714.ZS` | F | child_labor | down is better | yes (survey definitions differ) |
+| `SM.POP.REFG` | G | humanitarian | neutral | |
+| `SM.POP.REFG.OR` | G | humanitarian | neutral | |
+| `VC.IDP.TOCV` | G | humanitarian | neutral | |
+| `SP.DYN.LE00.IN` | H | development | up is better | |
+| `NY.GNP.PCAP.CD` | H | development | neutral | |
+
+"Direction" only decides the word shown next to a change ("improved", "worsened", or the neutral "increased/decreased"). It is a reading aid, not a judgement, and is `neutral` wherever a rise or fall is not clearly good or bad.
+
+Some manual topics have **no series yet** (rare diseases, neglected tropical diseases, most humanitarian analysis). They need WHO GHO, UNHCR, UNICEF and other approved sources, each reviewed one at a time. The profile names these topics and says nothing is loaded for them.
+
+### 3.2 Licence and attribution (World Bank Open Data)
+Read from <https://data.worldbank.org/summary-terms-of-use> during development (December 2026). **Re-read it before launch; terms can change.**
+- Datasets are licensed under **Creative Commons Attribution 4.0 International (CC BY 4.0)** unless a dataset page says otherwise.
+- Attribution format the Bank asks for: *The World Bank: Dataset name: Data source (if known)*.
+- No implied endorsement, and the World Bank's name and logo are not used.
+- Some datasets include third-party data with their own terms. The Bank names original providers in the series' `sourceOrganization` field; the loader stores that text and the profile shows it as "Original data providers named by the World Bank".
+
+Each statistic links to its dataset page, the terms of use and the publisher's series notes (`https://databank.worldbank.org/metadataglossary/world-development-indicators/series/{code}`). The **site footer and the About page must carry the attribution line before any real World Bank figure is published** (still to do; tracked in the open items below).
+
+### 3.3 How each row is labelled
+| Field | Value | Why |
+|---|---|---|
+| `data_type` | `modeled` if the series name says "modeled estimate"; `projected` if the year is after the retrieval year; otherwise `estimated` | These series are compilations. Calling one "observed" would claim a direct count that the source does not state. |
+| `verification_status` | `unreviewed` | Only a person sets `verified`. |
+| `reporting_year` | the year of the observation | |
+| dataset `retrieval_date` | the day the loader ran | A refresh creates a new dataset record; old ones are kept. |
+| `limitations` | a pointer to the publisher's notes | The project does **not** invent limitations. The Metadata API format was not verified (3.5), so the loader does not parse it. |
+| Region | `wb.region` text statistic, copied into `countries.region` | Taken from the country record the API returns. |
+| Income group | `wb.income_group` text statistic; the year shown is the retrieval year | The API does not return the fiscal year of the classification. The Bank updates classifications each 1 July from the previous year's GNI per capita (Atlas method); see <https://datahelpdesk.worldbank.org/knowledgebase/articles/906519>. The profile says "as returned by the World Bank on <date>". |
+
+### 3.4 Behaviour that is tested
+Retries with back-off for 429 and 5xx; no retry for other errors; a rejected series code is skipped and reported, and the chunk of countries is bisected to find which code the API refused; nulls are counted and skipped, never stored as zero; non-numeric, non-finite, absurd or wrongly dated values are counted as malformed and skipped; aggregates (regions, income groups) are never loaded as countries; re-running is idempotent; a network failure stops the run but keeps what was already committed; only an approved source can be loaded. 90 loader tests plus 28 deliberate-breakage ("mutation") checks, all caught.
+
+### 3.5 Facts about the API that have **not** been checked live
+Taken from the public documentation (WebSearch results opened with WebFetch). When `api.worldbank.org` becomes reachable, run the loader once and compare with this list.
+- Base `https://api.worldbank.org/v2`; `format=json`; `per_page` (default 50) and `page`; `date=2000:2010`; countries separated by `;` (the documentation's examples use ISO 3 codes); at most 60 indicators per request and 4,000 characters per URL; no rate limits stated.
+- Observation response is `[header, rows]`; header has `page`, `pages`, `per_page`, `total`, `sourceid`, `lastupdated`; a row has `indicator{id,value}`, `country{id,value}`, `countryiso3code`, `date` (a year as text), `value` (a number or `null`), `unit`, `obs_status`, `decimal`.
+- Indicator record `https://api.worldbank.org/v2/indicators/{code}?format=json` has `id`, `name`, `unit`, `source{id,value}`, `sourceNote`, `sourceOrganization`, `topics`. **If `sourceNote` (the definition) is missing the loader refuses the series** rather than show a figure without one.
+- Country record has `id` (ISO 3), `iso2Code`, `name`, `region{id,iso2code,value}`, `incomeLevel{...}`. Aggregates have region id `NA` (the loader tests the region, not the ISO 2 code, because Namibia's ISO 2 code is "NA").
+- **Assumed, not documented in JSON:** the shape of a JSON error (`[{"message":[{"id","key","value"}]}]`). Only the XML form is documented. The client treats any HTTP 400/404 as an error either way.
+- The loader sends a `User-Agent` containing the contact address given with `--contact`. Do not fabricate one.
+
+## 4. Other approved sources (registry only, nothing loaded)
+WHO Data, WHO Global Health Observatory, UNICEF Data, UNESCO Institute for Statistics, ILOSTAT and UNDP Human Development Reports (approved in the manual, seeded as approved). Each needs the same steps as the World Bank before use: read the terms of use from the publisher's own page, confirm the API or download format, write a loader with tests, load into a fixture first, and record the licence summary. Each additional host must be allowed in the sandbox by the project owner; the agent does not work around network blocks.
+
+Sources suggested in the research notes (IHME, JMP, FAOSTAT, NTD, Orphanet, GARD, UNHCR, HDX) stay **pending review** until a person approves them.
+
+## 5. How to load real data
+```bash
+cd backend
+python -m app.cli init-db && python -m app.cli seed
+python -m app.cli load-worldbank --contact you@example.org               # default countries: IN, KE, CD, BD, NG
+python -m app.cli load-worldbank --contact you@example.org --countries all
+python -m app.cli load-worldbank --contact you@example.org --snapshot-dir data/snapshots   # optional: keep raw responses
+```
+Exit status is 1 if the run stopped early (the report says why and what was kept). Review what was loaded before any profile is published; use a database that is **not** a test database.
+
+## 6. Known limits of the current profile pages
+- **Flags** are emoji. Windows browsers show the two letters of the country code instead of a flag, so the flag is decorative (`aria-hidden`) and the country name always appears in text.
+- **Country names and groupings** follow ISO 3166 (pycountry) and World Bank regions and income groups. This is a default, not a final decision (see ARCHITECTURE.md, open decisions).
+- **Comparisons** are offered only for numeric indicators of 2 to 5 countries, always list caveats (missing data, different years, old data, different figure types, different sources, sources that disagree), and show the same-year values when there are any.
+- **Charts** draw stored years only; dashed segments cross years with no reported value and are not data. Axes start at zero. Every chart has a table alternative and a text description.
+- **Changes over time** need at least 5 years between the first and last stored value; the shown change is first to last stored value, not a trend line.
+
+## 7. Open items before real data goes live
+1. Allow `api.worldbank.org` (project owner), run the loader, and re-check 3.5 against the live responses.
+2. Fill `sources.license_summary` for the World Bank from 3.2 after re-reading the terms.
+3. Add the attribution line to the footer and the About page.
+4. A person reviews each loaded profile (the verification workflow is part of the later admin phase).
+5. Add approved sources for the topics that currently have none (section 3.1).

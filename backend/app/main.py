@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker
 from . import __version__
 from .config import Settings
 from .database import make_engine
-from .routers import countries, health, media, sources
+from .routers import countries, health, media, profile, sources
 
 API_CSP = "default-src 'none'; frame-ancestors 'none'"
 # globe.gl injects three small <style> blocks when it starts. Rather than allow 'unsafe-inline', the
@@ -69,6 +69,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
 
     app.include_router(health.router, prefix="/api")
     app.include_router(countries.router, prefix="/api")
+    app.include_router(profile.router, prefix="/api")
     app.include_router(sources.router, prefix="/api")
     app.include_router(media.router, prefix="/api")
 

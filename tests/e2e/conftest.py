@@ -22,12 +22,15 @@ def _free_port():
         return s.getsockname()[1]
 
 
-@pytest.fixture(scope="session")
-def base_url(tmp_path_factory):
-    db_url = os.environ.get("GA_E2E_DATABASE_URL") or f"sqlite:///{tmp_path_factory.mktemp('db') / 'e2e.db'}"
+def _launch(db_url):
+    """Create tables and reference data in db_url, then start the real app on a free port."""
     env = {**os.environ, "GA_DATABASE_URL": db_url, "GA_ENVIRONMENT": "development"}
     for command in ("init-db", "seed"):
         subprocess.run([sys.executable, "-m", "app.cli", command], cwd=BACKEND, env=env, check=True, capture_output=True)
+    return env
+
+
+def _serve(env):
     port = _free_port()
     server = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "app.main:create_app", "--factory", "--port", str(port), "--log-level", "warning"],
@@ -37,12 +40,44 @@ def base_url(tmp_path_factory):
     for _ in range(50):
         try:
             urllib.request.urlopen(url + "/api/health", timeout=1)
-            break
+            return url, server
         except Exception:
             time.sleep(0.2)
-    else:
-        server.kill()
-        raise RuntimeError("server did not start: " + server.stdout.read().decode())
+    server.kill()
+    raise RuntimeError("server did not start: " + server.stdout.read().decode())
+
+
+@pytest.fixture(scope="session")
+def base_url(tmp_path_factory):
+    db_url = os.environ.get("GA_E2E_DATABASE_URL") or f"sqlite:///{tmp_path_factory.mktemp('db') / 'e2e.db'}"
+    url, server = _serve(_launch(db_url))
+    yield url
+    server.terminate()
+    server.wait(timeout=10)
+
+
+@pytest.fixture(scope="session")
+def loaded_url(tmp_path_factory):
+    """A second server whose database was filled by the REAL loader from a SIMULATED World Bank API.
+
+    The numbers are invented test fixtures (backend/tests/worldbank_fake.py). This database exists only for
+    these tests; nothing from it can reach the project's real database.
+    """
+    import datetime as dt
+
+    sys.path.insert(0, str(BACKEND / "tests"))
+    from sqlalchemy.orm import Session
+
+    from app.database import make_engine
+    from worldbank_fake import load_into
+
+    db_url = f"sqlite:///{tmp_path_factory.mktemp('loaded') / 'loaded.db'}"
+    env = _launch(db_url)
+    engine = make_engine(db_url)
+    with Session(engine) as session:
+        load_into(session, today=dt.datetime.now(dt.timezone.utc).date())
+    engine.dispose()
+    url, server = _serve(env)
     yield url
     server.terminate()
     server.wait(timeout=10)

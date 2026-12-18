@@ -34,33 +34,45 @@
 <main id="main">
   <div class="wrap section">
     <a class="back-link" href="explore.html" data-i18n="country.back">All countries</a>
+    <p id="country-flag" class="flag" aria-hidden="true" hidden></p>
     <h1 id="country-name" data-i18n="country.title.loading">Country profile</h1>
     <div id="country-error"></div>
     <div id="country-content" hidden>
-      <section class="card">
-        <h2 data-i18n="country.facts.title">Country facts</h2>
+      <div id="profile-banner"></div>
+      <nav class="card toc" aria-labelledby="toc-title">
+        <h2 id="toc-title" class="toc-title" data-i18n="profile.toc">On this page</h2>
+        <ol id="profile-toc" class="toc-list"></ol>
+      </nav>
+      <fieldset class="filters" id="profile-filters">
+        <legend data-i18n="profile.filters">Show</legend>
+        <label for="filter-missing"><input type="checkbox" id="filter-missing"> <span id="filter-missing-label" data-i18n="profile.filter.hide_missing">Hide indicators without data</span></label>
+        <label for="filter-old"><input type="checkbox" id="filter-old"> <span id="filter-old-label"></span></label>
+        <p id="filter-status" class="status-line" role="status"></p>
+      </fieldset>
+      <section class="card profile-section" id="sec-overview" aria-labelledby="h-overview">
+        <h2 id="h-overview" data-i18n="profile.section.overview">Overview</h2>
+        <p class="section-intro" data-i18n="profile.intro.overview">Basic facts about the country, each with the organization that published it.</p>
         <dl class="facts">
           <dt data-i18n="country.official">Official name</dt><dd id="fact-official"></dd>
           <dt data-i18n="country.iso2">ISO alpha-2 code</dt><dd id="fact-iso2"></dd>
           <dt data-i18n="country.iso3">ISO alpha-3 code</dt><dd id="fact-iso3"></dd>
-          <dt data-i18n="country.region">Region</dt><dd id="fact-region"></dd>
+          <dt data-i18n="country.region">Region</dt><dd><span id="fact-region"></span><span id="fact-region-note" class="fact-note"></span></dd>
+          <dt data-i18n="country.income">World Bank income group</dt><dd><span id="fact-income"></span><span id="fact-income-note" class="fact-note"></span></dd>
           <dt data-i18n="country.status">Profile status</dt><dd id="fact-status"></dd>
         </dl>
+        <div id="cards-overview" class="stat-grid"></div>
       </section>
-      <section class="section">
-        <h2 data-i18n="country.pending.title">Profile in development</h2>
-        <p data-i18n="country.pending.text">No statistics are shown for this country yet. We add figures only from approved sources, with the reporting year and definition for each, and we do not fill gaps with estimates of our own.</p>
-        <h3 data-i18n="country.sections.title">Sections this profile will include</h3>
+      <div id="profile-sections"></div>
+      <section class="card" id="how-to-read" aria-labelledby="h-read">
+        <h2 id="h-read" data-i18n="profile.read.title">How to read these figures</h2>
         <ul class="plain-list">
-      <li data-i18n="country.section.1">Healthcare access</li>
-      <li data-i18n="country.section.2">Diseases and health challenges</li>
-      <li data-i18n="country.section.3">Living conditions</li>
-      <li data-i18n="country.section.4">Education</li>
-      <li data-i18n="country.section.5">Child labor and working conditions</li>
-      <li data-i18n="country.section.6">Humanitarian challenges</li>
-      <li data-i18n="country.section.7">Progress and development</li>
-      <li data-i18n="country.section.8">Ways to help</li>
+          <li id="read-1"></li>
+          <li data-i18n="profile.read.2">An estimate is compiled by the publisher. A modeled estimate comes from a statistical model. Neither is a direct count unless the definition says so.</li>
+          <li data-i18n="profile.read.3">“Data unavailable” means the source has no figure for this country in the years we loaded. We never fill the gap.</li>
+          <li data-i18n="profile.read.4">Two countries' figures may come from different years or use different definitions. The comparison tool says when that is the case.</li>
+          <li data-i18n="profile.read.5">Income groups and regions are the World Bank's own categories. We use them instead of loose labels such as “developing country”.</li>
         </ul>
+        <p><a id="compare-link" href="compare.html"></a></p>
       </section>
     </div>
     <noscript><p class="alert" data-i18n="country.noscript">Country profiles load with JavaScript. Please enable it, or try again in a different browser.</p></noscript>
@@ -71,10 +83,12 @@
     <p class="footer-tagline" data-i18n="site.tagline">Global Awareness towards causes that matter</p>
     <p data-i18n="footer.disclaimer">Global Awareness shares public information about health and living conditions. It does not provide medical advice, diagnosis or treatment.</p>
     <p><a href="about.html#sources" data-i18n="footer.sources">How we choose sources</a></p>
+    <p><a href="about.html#credit" data-i18n="footer.credit">Licences and credit</a></p>
   </div>
 </footer>
 
 <script src="js/ga.js" defer></script>
+<script src="js/chart.js" defer></script>
 <script src="js/pages/country.js" defer></script>
 </body>
 </html>
