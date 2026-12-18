@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About – Global Awareness</title>
+<meta name="description" content="Our mission, principles and approved data sources.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/boot.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to main content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="14"/><ellipse cx="16" cy="16" rx="6" ry="14"/><path d="M2 16h28"/></svg>
+      <span data-i18n="site.name">Global Awareness</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" data-i18n="nav.menu">Menu</button>
+    <nav id="primary-nav" class="primary-nav" aria-label="Primary" data-i18n-aria-label="nav.label">
+      <ul>
+        <li><a href="index.html" data-i18n="nav.home">Home</a></li>
+        <li><a href="explore.html" data-i18n="nav.explore">Explore Countries</a></li>
+        <li><a href="issues.html" data-i18n="nav.issues">Global Issues</a></li>
+        <li><a href="help.html" data-i18n="nav.help">Ways to Help</a></li>
+        <li><a href="community.html" data-i18n="nav.community">Community</a></li>
+        <li><a href="about.html" aria-current="page" data-i18n="nav.about">About</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="page-head"><div class="wrap">
+    <h1 data-i18n="about.title">About Global Awareness</h1>
+    <p data-i18n="about.lede">Global Awareness helps people understand healthcare inequality and humanitarian challenges around the world, and find credible organizations working on them.</p>
+  </div></div>
+  <div class="wrap section">
+    <h2 data-i18n="about.principles.title">Our principles</h2>
+    <ul class="plain-list">
+      <li data-i18n="about.principle.1">Accuracy over quantity: a few thoroughly researched profiles beat many incomplete ones.</li>
+      <li data-i18n="about.principle.2">Transparency: every statistic links to its source, year and definition.</li>
+      <li data-i18n="about.principle.3">Dignity: people are more than their circumstances, so we show progress alongside challenges.</li>
+      <li data-i18n="about.principle.4">Privacy: browsing needs no account, and we collect as little personal information as possible.</li>
+      <li data-i18n="about.principle.5">Accessibility: we build to WCAG 2.2 AA so everyone can use the site.</li>
+      <li data-i18n="about.principle.6">Neutral presentation: we report evidence and explain where sources disagree.</li>
+    </ul>
+    <h2 data-i18n="about.terms.title">Language we use</h2>
+    <p data-i18n="about.terms.text">We describe countries with World Bank income groups, such as low-income and lower-middle-income. We avoid labels like “third world” that treat very different countries as one.</p>
+    <h2 id="sources" data-i18n="about.sources.title">Approved data sources</h2>
+    <p data-i18n="about.sources.lede">Statistics come only from sources that have been reviewed and approved. No source is free of limitations, so each published figure also lists its method and caveats.</p>
+    <p data-i18n="about.sources.reject">We reject sources that are anonymous, that do not say where their numbers come from, or that make unsupported claims.</p>
+    <div id="source-list" aria-live="polite"><p data-i18n="about.sources.loading">Loading sources…</p></div>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p class="footer-tagline" data-i18n="site.tagline">Global Awareness towards causes that matter</p>
+    <p data-i18n="footer.disclaimer">Global Awareness shares public information about health and living conditions. It does not provide medical advice, diagnosis or treatment.</p>
+    <p><a href="about.html#sources" data-i18n="footer.sources">How we choose sources</a></p>
+  </div>
+</footer>
+
+<script src="js/ga.js" defer></script>
+<script src="js/pages/about.js" defer></script>
+</body>
+</html>

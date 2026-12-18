@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global Awareness</title>
+<meta name="description" content="Global Awareness towards causes that matter: sourced information on healthcare, living conditions and education around the world.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/boot.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to main content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="14"/><ellipse cx="16" cy="16" rx="6" ry="14"/><path d="M2 16h28"/></svg>
+      <span data-i18n="site.name">Global Awareness</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" data-i18n="nav.menu">Menu</button>
+    <nav id="primary-nav" class="primary-nav" aria-label="Primary" data-i18n-aria-label="nav.label">
+      <ul>
+        <li><a href="index.html" aria-current="page" data-i18n="nav.home">Home</a></li>
+        <li><a href="explore.html" data-i18n="nav.explore">Explore Countries</a></li>
+        <li><a href="issues.html" data-i18n="nav.issues">Global Issues</a></li>
+        <li><a href="help.html" data-i18n="nav.help">Ways to Help</a></li>
+        <li><a href="community.html" data-i18n="nav.community">Community</a></li>
+        <li><a href="about.html" data-i18n="nav.about">About</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1 data-i18n="site.tagline">Global Awareness towards causes that matter</h1>
+        <p class="lede" data-i18n="home.lede">Explore healthcare, living conditions and education country by country, with every figure traced back to the organization that published it.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="explore.html" data-i18n="home.cta.explore">Explore countries</a>
+          <a class="btn" href="about.html#sources" data-i18n="home.cta.standards">How we choose sources</a>
+        </div>
+        <form class="hero-search" action="explore.html" method="get" role="search">
+          <h2 data-i18n="home.search.title">Find a country</h2>
+          <div class="search-row">
+            <div class="field">
+              <label for="home-search" data-i18n="home.search.label">Country name or code</label>
+              <input id="home-search" name="q" type="search" autocomplete="off" maxlength="80" required>
+            </div>
+            <button class="btn btn-primary" type="submit" data-i18n="home.search.button">Search</button>
+          </div>
+        </form>
+      </div>
+      <section class="globe-card" aria-labelledby="globe-title">
+        <h2 id="globe-title" data-i18n="home.globe.title">Explore the globe</h2>
+        <a class="skip-inline" href="#after-globe" data-i18n="home.globe.skip">Skip the globe</a>
+        <div class="globe-stage">
+          <div id="globe" class="globe" role="group" aria-label="Interactive globe of the Earth. Drag to rotate, scroll or pinch to zoom, and select a country to open its profile. The country finder below does the same without the globe." data-i18n-aria-label="home.globe.label"></div>
+          <p id="globe-note" class="globe-note" role="status"></p>
+        </div>
+        <p class="hint globe-hint" data-i18n="home.globe.hint">Drag to rotate. Scroll or pinch to zoom. Select a country to open its profile.</p>
+        <div class="globe-controls js-only" role="group" aria-label="Globe controls" data-i18n-aria-label="globe.controls" hidden>
+          <button type="button" class="btn btn-small" data-globe="left" data-i18n="globe.left">Rotate left</button>
+          <button type="button" class="btn btn-small" data-globe="right" data-i18n="globe.right">Rotate right</button>
+          <button type="button" class="btn btn-small" data-globe="up" data-i18n="globe.up">Rotate up</button>
+          <button type="button" class="btn btn-small" data-globe="down" data-i18n="globe.down">Rotate down</button>
+          <button type="button" class="btn btn-small" data-globe="zoomin" data-i18n="globe.zoomin">Zoom in</button>
+          <button type="button" class="btn btn-small" data-globe="zoomout" data-i18n="globe.zoomout">Zoom out</button>
+          <button type="button" class="btn btn-small" data-globe="pause" data-i18n="globe.pause">Pause rotation</button>
+        </div>
+        <form id="globe-finder" class="globe-finder js-only" hidden>
+          <div class="field">
+            <label for="globe-country" data-i18n="globe.finder.label">Choose a country</label>
+            <div class="search-row">
+              <select id="globe-country"><option value="" data-i18n="globe.finder.placeholder">Select a country…</option></select>
+              <button type="submit" class="btn btn-primary" data-i18n="globe.finder.open">Open profile</button>
+            </div>
+          </div>
+          <p id="finder-status" class="status-line" role="status"></p>
+        </form>
+        <p class="hint"><button type="button" class="btn btn-small js-only" id="replay-intro" data-i18n="intro.replay" hidden>Replay the intro</button></p>
+        <p class="hint" id="after-globe"><a href="explore.html" data-i18n="home.browse">Browse all countries</a></p>
+        <p class="hint globe-credit"><span data-i18n="home.globe.credit">Country boundaries: Natural Earth (public domain). Globe drawn with globe.gl (MIT license).</span> <a href="third-party-notices.txt" data-i18n="home.globe.licenses">Full license texts</a></p>
+      </section>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap">
+      <h2 data-i18n="home.pillars.title">Understand, then act</h2>
+      <div class="pillars">
+        <div class="pillar"><h3 data-i18n="home.pillar.awareness.title">Awareness</h3><p data-i18n="home.pillar.awareness.text">See the challenges different communities face, in plain language and with the context behind the numbers.</p></div>
+        <div class="pillar"><h3 data-i18n="home.pillar.education.title">Education</h3><p data-i18n="home.pillar.education.text">Every statistic names its source, year and definition, and says when data is missing or limited.</p></div>
+        <div class="pillar"><h3 data-i18n="home.pillar.action.title">Action</h3><p data-i18n="home.pillar.action.text">Find organizations with documented programs in each country, with their verification status shown openly.</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap">
+      <div class="standards">
+        <h2 data-i18n="home.standards.title">What we will not do</h2>
+        <ul class="checklist">
+      <li data-i18n="home.standards.1">Invent or estimate statistics to fill gaps. Missing data is labeled as missing.</li>
+      <li data-i18n="home.standards.2">Present an old figure as current. Every figure shows its reporting year.</li>
+      <li data-i18n="home.standards.3">Use photos of people without documented consent, or photos chosen to shock.</li>
+      <li data-i18n="home.standards.4">Describe a whole country as if everyone in it lives the same way.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p class="footer-tagline" data-i18n="site.tagline">Global Awareness towards causes that matter</p>
+    <p data-i18n="footer.disclaimer">Global Awareness shares public information about health and living conditions. It does not provide medical advice, diagnosis or treatment.</p>
+    <p><a href="about.html#sources" data-i18n="footer.sources">How we choose sources</a></p>
+  </div>
+</footer>
+<div id="intro" class="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title" aria-describedby="intro-desc">
+  <button type="button" class="btn intro-skip" id="intro-skip" data-i18n="intro.skip">Skip intro</button>
+  <div class="intro-inner">
+    <div class="intro-globe" id="intro-globe" aria-hidden="true"></div>
+    <div class="intro-content">
+      <p class="intro-brand" data-i18n="site.name">Global Awareness</p>
+      <h2 id="intro-title" data-i18n="site.tagline">Global Awareness towards causes that matter</h2>
+      <p id="intro-desc" data-i18n="intro.desc">Real conditions, documented by photographers and researchers, shown to inform and never to judge the people in them.</p>
+      <figure class="intro-photo" id="intro-photo" aria-label="Photographs" data-i18n-aria-label="intro.photos.label" hidden>
+        <div class="intro-frame"><img id="intro-img" alt="" decoding="async"></div>
+        <figcaption>
+          <p class="intro-caption" id="intro-caption"></p>
+          <p class="intro-meta" id="intro-meta"></p>
+          <p class="intro-links" id="intro-links"></p>
+        </figcaption>
+      </figure>
+      <div class="intro-bar">
+        <div class="intro-controls" id="intro-controls" role="group" aria-label="Photographs" data-i18n-aria-label="intro.photos.label" hidden>
+          <button type="button" class="btn btn-small" id="intro-prev" data-i18n="intro.prev">Previous photo</button>
+          <button type="button" class="btn btn-small" id="intro-toggle" data-i18n="intro.pause">Pause animation</button>
+          <button type="button" class="btn btn-small" id="intro-next" data-i18n="intro.next">Next photo</button>
+          <span class="intro-counter" id="intro-counter"></span>
+        </div>
+        <button type="button" class="btn btn-primary intro-enter" id="intro-enter" data-i18n="intro.enter">Enter the site</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/ga.js" defer></script>
+<script src="js/globe.js" defer></script>
+<script src="js/intro.js" defer></script>
+<script src="js/pages/home.js" defer></script>
+</body>
+</html>

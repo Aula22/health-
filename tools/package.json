@@ -1,0 +1,10 @@
+{
+  "name": "global-awareness-tools",
+  "private": true,
+  "description": "Build-time dependencies only. Nothing here runs on the website.",
+  "dependencies": {
+    "globe.gl": "2.46.2",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
+  }
+}

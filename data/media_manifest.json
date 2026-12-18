@@ -1,0 +1,125 @@
+{
+  "_about": "Photo candidates for Global Awareness. Metadata was read from each file's Wikimedia Commons description page. tools/fetch_media.py re-checks creator and license against the live Commons API before downloading and refuses to continue if they differ. Nothing here is shown on the site until a person reviews the image (python -m app.cli approve-media). Captions only repeat what the Commons description states.",
+  "candidates": [
+    {
+      "id": "oxfam-drc-water-2012",
+      "commons_title": "File:Collecting treated water (7179610707).jpg",
+      "country": "CD",
+      "theme": "water_sanitation",
+      "creator": "Caroline Gluck / Oxfam East Africa",
+      "credit": "Caroline Gluck / Oxfam East Africa",
+      "license_name": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "accepted_licenses": ["CC BY 2.0"],
+      "taken_year": 2012,
+      "caption": "Women walk home from an Oxfam water treatment centre in Ituri, Democratic Republic of the Congo (photographed in 2012).",
+      "alt_text": "Women walking home from a water treatment centre in Ituri, Democratic Republic of the Congo",
+      "people_hint": "adults (women); consent not stated on the Commons page",
+      "notes": "Originally published on Flickr by Oxfam East Africa. The Commons page says some of DR Congo's water is untreated and unsafe."
+    },
+    {
+      "id": "delhi-badarpur-2012",
+      "commons_title": "File:Polluted sunrise in Delhi.jpg",
+      "country": "IN",
+      "theme": "air_pollution",
+      "creator": "Jay Jarosz",
+      "credit": "Jay Jarosz",
+      "license_name": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "accepted_licenses": ["CC BY-SA 4.0"],
+      "taken_year": 2012,
+      "caption": "The Badarpur coal power plant releases emissions near Delhi, India. Photographed in 2012; the Commons description says the plant was shut down in 2018.",
+      "alt_text": "Emissions rising from a coal power plant at sunrise near Delhi, India",
+      "people_hint": "description mentions no people",
+      "notes": "Year comes from camera metadata (25 Feb 2012) and the Commons page does not state a capture date. The caption therefore must keep its 'photographed in 2012' wording and never imply current conditions."
+    },
+    {
+      "id": "india-canal-2008",
+      "commons_title": "File:Polluted Canal in India.jpg",
+      "country": "IN",
+      "theme": "water_pollution",
+      "creator": "McKay Savage",
+      "credit": "McKay Savage",
+      "license_name": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "accepted_licenses": ["CC BY 2.0", "CC BY-SA 2.0"],
+      "taken_year": 2008,
+      "caption": "Pollution and debris in a canal in India (photographed in 2008).",
+      "alt_text": "Debris floating in a polluted canal in India",
+      "people_hint": "description mentions no people",
+      "notes": "The Commons page shows a license review of CC BY 2.0 but the upload was tagged CC BY-SA 2.0. Both require attribution, which this site gives. If the live check reports CC BY-SA 2.0 the site must display that instead."
+    },
+    {
+      "id": "kibagare-nairobi-2022",
+      "commons_title": "File:Kibagare Slum in Nairobi, Kanya (52566396593).jpg",
+      "country": "KE",
+      "theme": "living_conditions",
+      "creator": "Ninara",
+      "credit": "Ninara",
+      "license_name": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/",
+      "accepted_licenses": ["CC BY 2.0"],
+      "taken_year": 2022,
+      "caption": "Mukabi Road in Kibagare, an informal settlement in Nairobi, Kenya (photographed in 2022).",
+      "alt_text": "A road in the Kibagare informal settlement in Nairobi, Kenya",
+      "people_hint": "unknown; description mentions no people",
+      "notes": "Year comes from camera metadata (5 Oct 2022). Commons title spells Kenya as 'Kanya'; the site uses the correct spelling."
+    },
+    {
+      "id": "dharavi-mahim-2016",
+      "commons_title": "File:Mumbai 03-2016 52 Dharavi near Mahim Junction.jpg",
+      "country": "IN",
+      "theme": "living_conditions",
+      "creator": "A.Savin",
+      "credit": "A.Savin, Wikipedia",
+      "license_name": "Free Art License 1.3",
+      "license_url": "https://artlibre.org/licence/lal/en/",
+      "accepted_licenses": ["Free Art License 1.3", "Free Art License"],
+      "taken_year": 2016,
+      "caption": "The Dharavi settlement near Mahim Junction in Mumbai, India (photographed in 2016).",
+      "alt_text": "The Dharavi settlement near Mahim Junction in Mumbai, India",
+      "people_hint": "unknown; description does not say whether people appear",
+      "notes": "Author requests the attribution 'A.Savin, Wikipedia'. Free Art License is a copyleft license; verify its terms suit the project before use."
+    },
+    {
+      "id": "nasa-delhi-haze-2016",
+      "commons_title": "File:PIA21100 Severe Air Pollution in New Delhi View by NASA's MISR.jpg",
+      "country": "IN",
+      "theme": "air_pollution",
+      "creator": "NASA/GSFC/LaRC/JPL, MISR Team",
+      "credit": "NASA/GSFC/LaRC/JPL, MISR Team",
+      "license_name": "Public domain (NASA)",
+      "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "accepted_licenses": ["Public domain", "PD NASA", "NASA"],
+      "taken_year": 2016,
+      "caption": "A satellite view of thick haze over New Delhi, India, captured by NASA's MISR instrument on 5 November 2016, during a period of severe air pollution.",
+      "alt_text": "Satellite image of thick haze over New Delhi, India",
+      "people_hint": "none: satellite image",
+      "notes": "Instrument image from NASA's Terra satellite (catalog PIA21100).",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Metadata review (Claude): satellite image, no people can appear",
+        "notes": "Pre-filled because the image is satellite data. A person should still look at it before launch."
+      }
+    }
+  ],
+  "excluded": [
+    {
+      "commons_title": "File:A malnourished child in an MSF treatment tent in Dolo Ado.jpg",
+      "reason": "Shows an identifiable child. No consent is stated, and the page gives conflicting license statements (CC BY 2.0, CC BY 3.0 and the Open Government Licence)."
+    },
+    {
+      "source": "CDC Public Health Image Library ID 23091",
+      "reason": "Shows a young girl on her mother's lap in Malawi (public domain, 2017). No consent or release is stated."
+    },
+    {
+      "commons_title": "File:Flickr - usaid.africa - Water pump.jpg",
+      "reason": "Public domain, but the page does not state the country, so it cannot be tied to a country page."
+    },
+    {
+      "commons_title": "File:Actions to end open defecation in a village in Malawi (1).jpg",
+      "reason": "Could not be retrieved during research, so its license and creator are unverified."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+/* Design tokens. Starting palette is from the project manual; text and control
+   colors were darkened where the manual's values fail WCAG 2.2 AA contrast
+   (checked by backend/tests/test_frontend_static.py). */
+:root {
+  --ga-sky: #D9EDF0;
+  --ga-blue: #B9D8E8;
+  --ga-sage: #B9DAD2;
+  --ga-pale-green: #E5F0E8;
+  --ga-bg: #F8FBFA;
+  --ga-surface: #FFFFFF;
+
+  --ga-text: #263B40;
+  --ga-text-muted: #55696D;       /* manual: #667C80 (too light for body text) */
+  --ga-accent: #438D91;           /* decorative only; not used for text */
+  --ga-accent-strong: #2B6A6E;    /* links, buttons, current-page marker */
+  --ga-accent-strong-hover: #1F5659;
+  --ga-border: #C5DAD8;
+  --ga-control-border: #6B8789;   /* 3:1 against white for form fields */
+  --ga-focus: #1D4E89;
+  --ga-on-dark: #FFFFFF;
+
+  --font-display: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --radius-card: 16px;
+  --radius-control: 8px;
+  --shadow-card: 0 1px 2px rgba(38, 59, 64, 0.06), 0 8px 24px rgba(38, 59, 64, 0.07);
+}

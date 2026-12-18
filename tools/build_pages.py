@@ -1,0 +1,260 @@
+import html, json, re
+from pathlib import Path
+
+FRONT = Path(__file__).resolve().parent.parent / "frontend"
+EN = json.loads((FRONT / "locales/en.json").read_text(encoding="utf-8"))
+
+def sub(template: str) -> str:
+    def repl(m):
+        key = m.group(2)
+        return html.escape(EN[key], quote=bool(m.group(1)))
+    return re.sub(r"\{\{(a:)?([a-z0-9_.]+)\}\}", repl, template)
+
+NAV = [("index.html", "nav.home"), ("explore.html", "nav.explore"), ("issues.html", "nav.issues"),
+       ("help.html", "nav.help"), ("community.html", "nav.community"), ("about.html", "nav.about")]
+
+def header(current):
+    items = []
+    for href, key in NAV:
+        cur = ' aria-current="page"' if href == current else ""
+        items.append(f'        <li><a href="{href}"{cur} data-i18n="{key}">{{{{{key}}}}}</a></li>')
+    return f'''<a class="skip-link" href="#main" data-i18n="a11y.skip">{{{{a11y.skip}}}}</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="14"/><ellipse cx="16" cy="16" rx="6" ry="14"/><path d="M2 16h28"/></svg>
+      <span data-i18n="site.name">{{{{site.name}}}}</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" data-i18n="nav.menu">{{{{nav.menu}}}}</button>
+    <nav id="primary-nav" class="primary-nav" aria-label="{{{{a:nav.label}}}}" data-i18n-aria-label="nav.label">
+      <ul>
+''' + "\n".join(items) + '''
+      </ul>
+    </nav>
+  </div>
+</header>'''
+
+FOOTER = '''<footer class="site-footer">
+  <div class="wrap">
+    <p class="footer-tagline" data-i18n="site.tagline">{{site.tagline}}</p>
+    <p data-i18n="footer.disclaimer">{{footer.disclaimer}}</p>
+    <p><a href="about.html#sources" data-i18n="footer.sources">{{footer.sources}}</a></p>
+  </div>
+</footer>'''
+
+def li(prefix, n):
+    return "\n".join(f'      <li data-i18n="{prefix}.{i}">{{{{{prefix}.{i}}}}}</li>' for i in range(1, n + 1))
+
+def page(filename, title, description, current, body, scripts, extra=''):
+    script_tags = "\n".join(f'<script src="{s}" defer></script>' for s in ["js/ga.js"] + scripts)
+    doc = f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(title)}</title>
+<meta name="description" content="{html.escape(description, quote=True)}">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/boot.js"></script>
+</head>
+<body>
+{header(current)}
+<main id="main">
+{body}
+</main>
+{FOOTER}
+{extra}
+{script_tags}
+</body>
+</html>
+'''
+    (FRONT / filename).write_text(sub(doc), encoding="utf-8")
+
+
+intro = '''<div id="intro" class="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title" aria-describedby="intro-desc">
+  <button type="button" class="btn intro-skip" id="intro-skip" data-i18n="intro.skip">{{intro.skip}}</button>
+  <div class="intro-inner">
+    <div class="intro-globe" id="intro-globe" aria-hidden="true"></div>
+    <div class="intro-content">
+      <p class="intro-brand" data-i18n="site.name">{{site.name}}</p>
+      <h2 id="intro-title" data-i18n="site.tagline">{{site.tagline}}</h2>
+      <p id="intro-desc" data-i18n="intro.desc">{{intro.desc}}</p>
+      <figure class="intro-photo" id="intro-photo" aria-label="{{a:intro.photos.label}}" data-i18n-aria-label="intro.photos.label" hidden>
+        <div class="intro-frame"><img id="intro-img" alt="" decoding="async"></div>
+        <figcaption>
+          <p class="intro-caption" id="intro-caption"></p>
+          <p class="intro-meta" id="intro-meta"></p>
+          <p class="intro-links" id="intro-links"></p>
+        </figcaption>
+      </figure>
+      <div class="intro-bar">
+        <div class="intro-controls" id="intro-controls" role="group" aria-label="{{a:intro.photos.label}}" data-i18n-aria-label="intro.photos.label" hidden>
+          <button type="button" class="btn btn-small" id="intro-prev" data-i18n="intro.prev">{{intro.prev}}</button>
+          <button type="button" class="btn btn-small" id="intro-toggle" data-i18n="intro.pause">{{intro.pause}}</button>
+          <button type="button" class="btn btn-small" id="intro-next" data-i18n="intro.next">{{intro.next}}</button>
+          <span class="intro-counter" id="intro-counter"></span>
+        </div>
+        <button type="button" class="btn btn-primary intro-enter" id="intro-enter" data-i18n="intro.enter">{{intro.enter}}</button>
+      </div>
+    </div>
+  </div>
+</div>'''
+
+home = '''  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1 data-i18n="site.tagline">{{site.tagline}}</h1>
+        <p class="lede" data-i18n="home.lede">{{home.lede}}</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="explore.html" data-i18n="home.cta.explore">{{home.cta.explore}}</a>
+          <a class="btn" href="about.html#sources" data-i18n="home.cta.standards">{{home.cta.standards}}</a>
+        </div>
+        <form class="hero-search" action="explore.html" method="get" role="search">
+          <h2 data-i18n="home.search.title">{{home.search.title}}</h2>
+          <div class="search-row">
+            <div class="field">
+              <label for="home-search" data-i18n="home.search.label">{{home.search.label}}</label>
+              <input id="home-search" name="q" type="search" autocomplete="off" maxlength="80" required>
+            </div>
+            <button class="btn btn-primary" type="submit" data-i18n="home.search.button">{{home.search.button}}</button>
+          </div>
+        </form>
+      </div>
+      <section class="globe-card" aria-labelledby="globe-title">
+        <h2 id="globe-title" data-i18n="home.globe.title">{{home.globe.title}}</h2>
+        <a class="skip-inline" href="#after-globe" data-i18n="home.globe.skip">{{home.globe.skip}}</a>
+        <div class="globe-stage">
+          <div id="globe" class="globe" role="group" aria-label="{{a:home.globe.label}}" data-i18n-aria-label="home.globe.label"></div>
+          <p id="globe-note" class="globe-note" role="status"></p>
+        </div>
+        <p class="hint globe-hint" data-i18n="home.globe.hint">{{home.globe.hint}}</p>
+        <div class="globe-controls js-only" role="group" aria-label="{{a:globe.controls}}" data-i18n-aria-label="globe.controls" hidden>
+          <button type="button" class="btn btn-small" data-globe="left" data-i18n="globe.left">{{globe.left}}</button>
+          <button type="button" class="btn btn-small" data-globe="right" data-i18n="globe.right">{{globe.right}}</button>
+          <button type="button" class="btn btn-small" data-globe="up" data-i18n="globe.up">{{globe.up}}</button>
+          <button type="button" class="btn btn-small" data-globe="down" data-i18n="globe.down">{{globe.down}}</button>
+          <button type="button" class="btn btn-small" data-globe="zoomin" data-i18n="globe.zoomin">{{globe.zoomin}}</button>
+          <button type="button" class="btn btn-small" data-globe="zoomout" data-i18n="globe.zoomout">{{globe.zoomout}}</button>
+          <button type="button" class="btn btn-small" data-globe="pause" data-i18n="globe.pause">{{globe.pause}}</button>
+        </div>
+        <form id="globe-finder" class="globe-finder js-only" hidden>
+          <div class="field">
+            <label for="globe-country" data-i18n="globe.finder.label">{{globe.finder.label}}</label>
+            <div class="search-row">
+              <select id="globe-country"><option value="" data-i18n="globe.finder.placeholder">{{globe.finder.placeholder}}</option></select>
+              <button type="submit" class="btn btn-primary" data-i18n="globe.finder.open">{{globe.finder.open}}</button>
+            </div>
+          </div>
+          <p id="finder-status" class="status-line" role="status"></p>
+        </form>
+        <p class="hint"><button type="button" class="btn btn-small js-only" id="replay-intro" data-i18n="intro.replay" hidden>{{intro.replay}}</button></p>
+        <p class="hint" id="after-globe"><a href="explore.html" data-i18n="home.browse">{{home.browse}}</a></p>
+        <p class="hint globe-credit"><span data-i18n="home.globe.credit">{{home.globe.credit}}</span> <a href="third-party-notices.txt" data-i18n="home.globe.licenses">{{home.globe.licenses}}</a></p>
+      </section>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap">
+      <h2 data-i18n="home.pillars.title">{{home.pillars.title}}</h2>
+      <div class="pillars">
+        <div class="pillar"><h3 data-i18n="home.pillar.awareness.title">{{home.pillar.awareness.title}}</h3><p data-i18n="home.pillar.awareness.text">{{home.pillar.awareness.text}}</p></div>
+        <div class="pillar"><h3 data-i18n="home.pillar.education.title">{{home.pillar.education.title}}</h3><p data-i18n="home.pillar.education.text">{{home.pillar.education.text}}</p></div>
+        <div class="pillar"><h3 data-i18n="home.pillar.action.title">{{home.pillar.action.title}}</h3><p data-i18n="home.pillar.action.text">{{home.pillar.action.text}}</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap">
+      <div class="standards">
+        <h2 data-i18n="home.standards.title">{{home.standards.title}}</h2>
+        <ul class="checklist">
+''' + li("home.standards", 4) + '''
+        </ul>
+      </div>
+    </div>
+  </section>'''
+
+explore = '''  <div class="page-head"><div class="wrap">
+    <h1 data-i18n="explore.title">{{explore.title}}</h1>
+    <p data-i18n="explore.lede">{{explore.lede}}</p>
+  </div></div>
+  <div class="wrap section">
+    <div class="field">
+      <label for="country-search" data-i18n="explore.search.label">{{explore.search.label}}</label>
+      <input id="country-search" type="search" autocomplete="off" maxlength="80" aria-describedby="country-hint">
+      <p class="hint" id="country-hint" data-i18n="explore.search.hint">{{explore.search.hint}}</p>
+    </div>
+    <p class="status-line" id="country-status" role="status"></p>
+    <div id="country-groups" class="country-groups"></div>
+    <noscript><p class="alert" data-i18n="explore.noscript">{{explore.noscript}}</p></noscript>
+  </div>'''
+
+country = '''  <div class="wrap section">
+    <a class="back-link" href="explore.html" data-i18n="country.back">{{country.back}}</a>
+    <h1 id="country-name" data-i18n="country.title.loading">{{country.title.loading}}</h1>
+    <div id="country-error"></div>
+    <div id="country-content" hidden>
+      <section class="card">
+        <h2 data-i18n="country.facts.title">{{country.facts.title}}</h2>
+        <dl class="facts">
+          <dt data-i18n="country.official">{{country.official}}</dt><dd id="fact-official"></dd>
+          <dt data-i18n="country.iso2">{{country.iso2}}</dt><dd id="fact-iso2"></dd>
+          <dt data-i18n="country.iso3">{{country.iso3}}</dt><dd id="fact-iso3"></dd>
+          <dt data-i18n="country.region">{{country.region}}</dt><dd id="fact-region"></dd>
+          <dt data-i18n="country.status">{{country.status}}</dt><dd id="fact-status"></dd>
+        </dl>
+      </section>
+      <section class="section">
+        <h2 data-i18n="country.pending.title">{{country.pending.title}}</h2>
+        <p data-i18n="country.pending.text">{{country.pending.text}}</p>
+        <h3 data-i18n="country.sections.title">{{country.sections.title}}</h3>
+        <ul class="plain-list">
+''' + li("country.section", 8) + '''
+        </ul>
+      </section>
+    </div>
+    <noscript><p class="alert" data-i18n="country.noscript">{{country.noscript}}</p></noscript>
+  </div>'''
+
+def stub(name, n):
+    return f'''  <div class="page-head"><div class="wrap">
+    <h1 data-i18n="{name}.title">{{{{{name}.title}}}}</h1>
+    <p data-i18n="{name}.lede">{{{{{name}.lede}}}}</p>
+  </div></div>
+  <div class="wrap section">
+    <p class="pill" data-i18n="stub.status">{{{{stub.status}}}}</p>
+    <p data-i18n="stub.text">{{{{stub.text}}}}</p>
+    <h2 data-i18n="stub.includes">{{{{stub.includes}}}}</h2>
+    <ul class="plain-list">
+''' + li(f"{name}.item", n) + '''
+    </ul>
+  </div>'''
+
+about = '''  <div class="page-head"><div class="wrap">
+    <h1 data-i18n="about.title">{{about.title}}</h1>
+    <p data-i18n="about.lede">{{about.lede}}</p>
+  </div></div>
+  <div class="wrap section">
+    <h2 data-i18n="about.principles.title">{{about.principles.title}}</h2>
+    <ul class="plain-list">
+''' + li("about.principle", 6) + '''
+    </ul>
+    <h2 data-i18n="about.terms.title">{{about.terms.title}}</h2>
+    <p data-i18n="about.terms.text">{{about.terms.text}}</p>
+    <h2 id="sources" data-i18n="about.sources.title">{{about.sources.title}}</h2>
+    <p data-i18n="about.sources.lede">{{about.sources.lede}}</p>
+    <p data-i18n="about.sources.reject">{{about.sources.reject}}</p>
+    <div id="source-list" aria-live="polite"><p data-i18n="about.sources.loading">{{about.sources.loading}}</p></div>
+  </div>'''
+
+SITE = "Global Awareness"
+page("index.html", SITE, "Global Awareness towards causes that matter: sourced information on healthcare, living conditions and education around the world.", "index.html", home, ["js/globe.js", "js/intro.js", "js/pages/home.js"], intro)
+page("explore.html", f"Explore countries – {SITE}", "Browse countries and territories and open their profiles.", "explore.html", explore, ["js/pages/explore.js"])
+page("country.html", f"Country profile – {SITE}", "Country profile.", None, country, ["js/pages/country.js"])
+page("issues.html", f"Global Issues – {SITE}", "Cross-country explainers on healthcare, water, education and child labor.", "issues.html", stub("issues", 4), [])
+page("help.html", f"Ways to Help – {SITE}", "Verified organizations with documented programs.", "help.html", stub("help", 4), [])
+page("community.html", f"Community – {SITE}", "Public discussions on healthcare inequality and humanitarian work.", "community.html", stub("community", 4), [])
+page("about.html", f"About – {SITE}", "Our mission, principles and approved data sources.", "about.html", about, ["js/pages/about.js"])
+print("built")

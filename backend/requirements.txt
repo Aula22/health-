@@ -1,0 +1,7 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+pymysql>=1.1
+cryptography>=42        # PyMySQL needs this for MySQL 8 password authentication
+pydantic-settings>=2.4
+pycountry>=24.6         # ISO 3166-1 country names and codes (identity data only)

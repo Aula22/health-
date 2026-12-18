@@ -1,0 +1,14 @@
+# Third-party notices
+
+| Component | Use | License |
+|---|---|---|
+| [globe.gl](https://globe.gl) 2.46.2 and its dependencies (three.js, three-globe, d3 modules and others) | The interactive globe, vendored as `frontend/vendor/globe.gl.min.js` | MIT, ISC and other permissive licenses; full texts in `frontend/third-party-notices.txt`, which the site serves |
+| [Natural Earth](https://www.naturalearthdata.com) 110 m admin-0 boundaries, via `world-atlas` 2.0.2 | Country shapes on the globe | Public domain (package under ISC) |
+| `topojson-client` 3.1.0 | Build-time conversion of the boundaries | ISC |
+| [pycountry](https://pypi.org/project/pycountry/) | ISO 3166-1 country list used to seed the database (server side, not sent to visitors) | LGPL-2.1 |
+| FastAPI, SQLAlchemy, PyMySQL, pydantic, uvicorn | Backend | MIT / BSD / MPL, see each package |
+| Wikimedia Commons photographs | Intro photographs, when added | Per photo (for example CC BY 2.0, CC BY-SA 4.0, public domain); credit and license are displayed with each photograph and stored in the database |
+
+The Blue Marble globe texture that ships with some three-globe examples is deliberately **not** used because its provenance was not verified.
+
+Regenerate the globe notices with `python tools/build_notices.py` after upgrading libraries.
