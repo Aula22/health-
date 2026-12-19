@@ -321,6 +321,56 @@
     list.appendChild(GA.el('li', {}, [GA.el('a', { href: '#ways-to-help', text: GA.t('ways.title') })]));
   }
 
+  // ---- Photographs: the approved, credited photographs taken in this country ---------------------
+  function safeLink(value) { return typeof value === 'string' && /^https?:\/\//i.test(value) ? value : null; }
+
+  function externalLink(label, href) {
+    var a = GA.el('a', { href: href, text: label, target: '_blank', rel: 'noopener noreferrer' });
+    a.appendChild(GA.el('span', { 'class': 'visually-hidden', text: ' ' + GA.t('intro.newtab') }));
+    return a;
+  }
+
+  function photoFigure(photo) {
+    var img = GA.el('img', { src: photo.url, alt: photo.alt_text, loading: 'lazy', decoding: 'async' });
+    var meta = [];
+    if (photo.taken_year) meta.push(GA.t('intro.year', { year: photo.taken_year }));
+    meta.push(GA.t('intro.credit', { credit: photo.credit }));
+    var links = GA.el('p', { 'class': 'photo-links' });
+    var licenseText = GA.t('intro.license', { license: photo.license_name });
+    var licenseUrl = safeLink(photo.license_url);
+    if (licenseUrl) links.appendChild(externalLink(licenseText, licenseUrl)); else links.appendChild(document.createTextNode(licenseText));
+    var sourceUrl = safeLink(photo.source_url);
+    if (sourceUrl) {
+      links.appendChild(document.createTextNode(' · '));
+      links.appendChild(externalLink(GA.t('intro.source'), sourceUrl));
+    }
+    return GA.el('figure', { 'class': 'country-photo' }, [
+      GA.el('div', { 'class': 'photo-frame' }, [img]),
+      GA.el('figcaption', {}, [text('p', 'photo-caption', photo.caption), text('p', 'photo-meta', meta.join(' · ')), links])
+    ]);
+  }
+
+  function loadPhotos(country) {
+    var section = document.getElementById('country-photos');
+    var host = document.getElementById('photos-list');
+    section.hidden = true;
+    host.textContent = '';
+    var old = document.getElementById('toc-photos');
+    if (old) old.parentNode.removeChild(old);
+    GA.apiGet('/media/intro').then(function (list) {
+      var mine = (Array.isArray(list) ? list : []).filter(function (p) {
+        return p && p.country_iso2 === country.iso2 && typeof p.url === 'string' && /^media\/[A-Za-z0-9._-]+$/.test(p.url) && p.alt_text;
+      });
+      if (!mine.length) return;  // no approved photograph from here yet: the section simply is not shown
+      document.getElementById('photos-intro').textContent = GA.t('photos.intro', { country: country.name });
+      mine.forEach(function (photo) { host.appendChild(photoFigure(photo)); });
+      section.hidden = false;
+      var toc = document.getElementById('profile-toc');
+      var item = GA.el('li', { id: 'toc-photos' }, [GA.el('a', { href: '#country-photos', text: GA.t('photos.title') })]);
+      toc.insertBefore(item, toc.lastChild);  // just before "Ways to Help"
+    }, function () { /* photographs are an extra: a failure to load them never gets in the way of the profile */ });
+  }
+
   // ---- Ways to Help: organizations with a documented program in this country ----------------
   var WAYS_LIMIT = 5;
 
@@ -403,6 +453,7 @@
     applyFilters();
     content.hidden = false;
     loadWays(p.country);
+    loadPhotos(p.country);
   }
 
   function load() {

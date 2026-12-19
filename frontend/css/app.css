@@ -305,6 +305,14 @@ html.intro-open { overflow: hidden; }
   .intro, .intro-card, .intro-pin-dot, .intro-globe-holder, .intro-reel { transition: none; }
 }
 
+/* Country page: the approved photographs taken there */
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.25rem; }
+.country-photo { margin: 0; }
+.photo-frame { background: #0C1A1C; border-radius: var(--radius-card); overflow: hidden; }
+.photo-frame img { display: block; width: 100%; height: clamp(11rem, 26vw, 15rem); object-fit: contain; }
+.photo-caption { margin: .6rem 0 .25rem; }
+.photo-meta, .photo-links { margin: 0 0 .25rem; font-size: .9rem; color: var(--ga-text-muted); }
+
 /* Country profile: sections, indicator cards, charts (Phase 3) */
 .flag { font-size: 2.5rem; line-height: 1; margin: 0 0 .25rem; }
 .toc { margin-block: 1rem 1.5rem; }

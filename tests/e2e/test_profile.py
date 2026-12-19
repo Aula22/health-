@@ -225,6 +225,89 @@ def test_hostile_text_in_data_is_shown_as_text_and_bad_links_are_dropped(page, l
     assert real_problems(page) == []
 
 
+# ------------------------------------------------------------------------------------ photographs
+# TEST FIXTURES: invented photo records and a one-pixel image, served through route mocks. Nothing here is a real photograph.
+PIXEL = __import__("base64").b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
+
+
+def fixture_photo(n, iso, name, **overrides):
+    photo = {
+        "slug": f"test-{n}", "url": f"media/test-photo-{n}.png", "caption": f"TEST FIXTURE caption {n}",
+        "alt_text": f"TEST FIXTURE image {n}", "credit": f"Test Fixture Credit {n}",
+        "license_name": "CC BY 2.0", "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Example.jpg", "taken_year": 2012,
+        "theme": "water", "country_iso2": iso, "country_name": name,
+    }
+    photo.update(overrides)
+    return photo
+
+
+def mock_photos(page, photos, status=200):
+    page.route("**/api/media/intro", lambda r: r.fulfill(status=status, content_type="application/json", body=json.dumps(photos)))
+    page.route("**/media/test-photo-*", lambda r: r.fulfill(status=200, content_type="image/png", body=PIXEL))
+
+
+def test_a_country_page_shows_the_approved_photographs_taken_there_with_credit_and_license(page, loaded_url):
+    mock_photos(page, [fixture_photo(1, "IN", "India"), fixture_photo(2, "KE", "Kenya"), fixture_photo(3, "IN", "India")])
+    open_profile(page, loaded_url, "IN")
+    section = page.locator("#country-photos")
+    expect(section).to_be_visible()
+    expect(section.get_by_role("heading", level=2, name="Photographs")).to_be_visible()
+    expect(section.locator("#photos-intro")).to_contain_text("taken in India")
+    figures = section.locator("figure.country-photo")
+    expect(figures).to_have_count(2)  # the two taken in India, not the one taken in Kenya
+    first = figures.nth(0)
+    expect(first.locator("img")).to_have_attribute("alt", "TEST FIXTURE image 1")
+    expect(first.locator(".photo-caption")).to_have_text("TEST FIXTURE caption 1")
+    expect(first.locator(".photo-meta")).to_have_text("taken 2012 · Photo: Test Fixture Credit 1")
+    license_link = first.get_by_role("link", name=re.compile("License: CC BY 2.0"))
+    expect(license_link).to_have_attribute("href", "https://creativecommons.org/licenses/by/2.0/")
+    expect(license_link).to_have_attribute("target", "_blank")
+    assert "noopener" in license_link.get_attribute("rel")
+    expect(first.get_by_role("link", name=re.compile("View original"))).to_have_attribute("href", re.compile("^https://commons"))
+    expect(page.locator("#profile-toc a")).to_have_count(10)  # eight sections, Photographs, Ways to Help
+    expect(page.locator("#profile-toc li").nth(8).locator("a")).to_have_text("Photographs")
+    page.locator("#profile-toc a", has_text="Photographs").click()
+    expect(page).to_have_url(re.compile(r"#country-photos$"))
+    assert real_problems(page) == []
+
+
+def test_a_country_with_no_approved_photograph_has_no_photographs_section(page, loaded_url):
+    mock_photos(page, [fixture_photo(2, "KE", "Kenya")])
+    open_profile(page, loaded_url, "IN")
+    expect(page.locator("#country-photos")).to_be_hidden()
+    expect(page.locator("#profile-toc a")).to_have_count(9)
+    assert real_problems(page) == []
+
+
+def test_photographs_never_get_in_the_way_of_the_profile(page, loaded_url):
+    mock_photos(page, {"detail": "boom"}, status=500)
+    open_profile(page, loaded_url, "IN")
+    expect(page.locator("#country-photos")).to_be_hidden()
+    expect(page.get_by_role("heading", level=1)).to_have_text("India")
+    expect(page.locator("#ways-to-help")).to_be_visible()
+
+
+def test_hostile_photograph_data_is_shown_as_text_and_unsafe_entries_are_ignored(page, loaded_url):
+    hostile = fixture_photo(1, "IN", "India", caption="<img src=x onerror=window.__pwned=1>", credit="<b>bold</b>",
+                            license_url="javascript:window.__pwned=2", source_url="data:text/html,<script>1</script>")
+    others = [
+        fixture_photo(2, "IN", "India", url="https://evil.example/a.png"),     # not a local media file
+        fixture_photo(3, "IN", "India", url="media/../../etc/passwd"),         # path tricks
+        fixture_photo(4, "IN", "India", alt_text=""),                          # no alt text: never shown
+    ]
+    mock_photos(page, [hostile] + others)
+    open_profile(page, loaded_url, "IN")
+    figures = page.locator("#country-photos figure.country-photo")
+    expect(figures).to_have_count(1)
+    expect(figures.locator(".photo-caption")).to_have_text("<img src=x onerror=window.__pwned=1>")
+    expect(figures.locator(".photo-meta")).to_contain_text("Photo: <b>bold</b>")
+    assert page.locator("#country-photos .photo-caption img, #country-photos .photo-meta b").count() == 0
+    assert page.evaluate("() => window.__pwned") is None
+    assert page.locator("#country-photos a[href^='javascript'], #country-photos a[href^='data']").count() == 0
+    expect(figures.locator(".photo-links")).to_contain_text("License: CC BY 2.0")  # still named, just not a link
+
+
 def test_structure_headings_ids_and_requests(page, loaded_url):
     requests = []
     page.on("request", lambda r: requests.append(r.url))

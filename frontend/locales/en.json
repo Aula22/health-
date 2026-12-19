@@ -1136,5 +1136,7 @@
   "static.compare.body": "Country comparisons need statistics from approved sources, and this site does not show them side by side yet. Each country's own page lists the figures that are available for it.",
   "static.notfound.title": "Page not found",
   "static.notfound.body": "That page does not exist on this site. It may have moved or the address may have a typing mistake.",
-  "static.notfound.read": "Try one of these pages:"
+  "static.notfound.read": "Try one of these pages:",
+  "photos.title": "Photographs",
+  "photos.intro": "Credited, openly licensed photographs taken in {country}. Each was reviewed before it was published and shows when it was taken. One photograph shows one place at one time, not a whole country, and not necessarily how things are today."
 }

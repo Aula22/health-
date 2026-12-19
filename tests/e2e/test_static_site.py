@@ -220,6 +220,27 @@ def test_a_first_visit_runs_the_opening_tour_with_the_reviewed_photos_and_can_sk
     assert real_problems(page) == []
 
 
+def test_a_country_page_shows_the_published_photographs_taken_there(make_page, url, static_site):
+    photos = json.loads((static_site[1] / "api" / "media" / "intro.json").read_text(encoding="utf-8"))
+    by_country = {}
+    for photo in photos:
+        by_country.setdefault(photo["country_iso2"], []).append(photo)
+    page = make_page(init=[INTRO_SEEN])
+    for iso, mine in by_country.items():
+        page.goto(f"{url}/country.html?code={iso}")
+        figures = page.locator("#country-photos figure.country-photo")
+        expect(figures).to_have_count(len(mine))
+        for photo, figure in zip(mine, [figures.nth(i) for i in range(len(mine))]):
+            expect(figure.locator("img")).to_have_attribute("alt", photo["alt_text"])
+            expect(figure.locator(".photo-meta")).to_contain_text(photo["credit"])
+            page.wait_for_function("(el) => el.complete && el.naturalWidth > 0", arg=figure.locator("img").element_handle())
+    absent = next(code for code in ("KE", "BR", "NG") if code not in by_country)
+    page.goto(f"{url}/country.html?code={absent}")
+    expect(page.get_by_role("heading", level=1)).to_be_visible()
+    expect(page.locator("#country-photos")).to_be_hidden()
+    assert real_problems(page) == []
+
+
 def test_the_opening_photo_reel_plays_first_names_every_creator_and_passes_axe(make_page, url, static_site):
     photos = json.loads((static_site[1] / "api" / "media" / "intro.json").read_text(encoding="utf-8"))
     page = make_page(init=[], bypass_csp=True)  # bypass_csp only so the accessibility checker can be injected

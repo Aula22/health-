@@ -226,6 +226,11 @@ country = '''  <div class="wrap section">
         <div id="cards-overview" class="stat-grid"></div>
       </section>
       <div id="profile-sections"></div>
+      <section class="card" id="country-photos" aria-labelledby="h-photos" hidden>
+        <h2 id="h-photos" data-i18n="photos.title">{{photos.title}}</h2>
+        <p class="section-intro" id="photos-intro"></p>
+        <div id="photos-list" class="photo-grid"></div>
+      </section>
       <section class="card" id="ways-to-help" aria-labelledby="h-ways">
         <h2 id="h-ways" data-i18n="ways.title">{{ways.title}}</h2>
         <p class="section-intro" id="ways-intro"></p>
