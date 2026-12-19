@@ -213,7 +213,8 @@ def test_a_first_visit_runs_the_opening_tour_with_the_reviewed_photos_and_can_sk
     first = page.get_by_role("dialog").locator("img").first
     expect(first).to_be_attached()
     page.wait_for_function("() => [...document.querySelectorAll('[role=dialog] img')].some(i => i.complete && i.naturalWidth > 0)")
-    expect(page.get_by_role("dialog")).to_contain_text(photos[0]["credit"])   # the creator is named next to the picture
+    # the reel shows a different handful of the published photographs on every visit, so check that the creator of the picture on screen is named
+    page.wait_for_function("(credits) => credits.some(c => document.querySelector('[role=dialog]').textContent.includes(c))", arg=[p["credit"] for p in photos])
     page.get_by_role("button", name="Skip intro").click()
     expect(page.get_by_role("dialog")).to_be_hidden()
     expect(page.get_by_role("heading", level=1)).to_be_visible()
@@ -233,8 +234,9 @@ def test_a_country_page_shows_the_published_photographs_taken_there(make_page, u
         for photo, figure in zip(mine, [figures.nth(i) for i in range(len(mine))]):
             expect(figure.locator("img")).to_have_attribute("alt", photo["alt_text"])
             expect(figure.locator(".photo-meta")).to_contain_text(photo["credit"])
+            figure.scroll_into_view_if_needed()   # the pictures load lazily, only once they are near the screen
             page.wait_for_function("(el) => el.complete && el.naturalWidth > 0", arg=figure.locator("img").element_handle())
-    absent = next(code for code in ("KE", "BR", "NG") if code not in by_country)
+    absent = next(code for code in ("FR", "DE", "JP", "CA", "AU") if code not in by_country)   # a country with no published photograph
     page.goto(f"{url}/country.html?code={absent}")
     expect(page.get_by_role("heading", level=1)).to_be_visible()
     expect(page.locator("#country-photos")).to_be_hidden()

@@ -130,6 +130,750 @@
         "reviewed_by": "Claude (visual and metadata review, 2026-12-17)",
         "notes": "Viewed the downloaded image: satellite data only, no people. A person should still look at it before launch."
       }
+    },
+    {
+      "id": "afghanistan-flood-kabul",
+      "commons_title": "File:2010 Afghanistan floods.jpg",
+      "country": "AF",
+      "theme": "floods",
+      "creator": "ISAF Headquarters Public Affairs Office",
+      "credit": "MC1(SW) Kurt Riggs, ISAF Headquarters Public Affairs Office",
+      "license_name": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "accepted_licenses": [
+        "CC BY 2.0"
+      ],
+      "taken_year": 2009,
+      "caption": "Flooding across the Musahi municipality of Kabul, Afghanistan (dated 2009 by the camera; the file name says 2010). Heavy rains caused a retaining wall along a local river to collapse, destroying crops and displacing many people from their homes.",
+      "alt_text": "Aerial view of brown flood water covering farm fields and reaching mud-walled buildings, with green fields and rows of trees beyond",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "Commons gives conflicting dates: the camera data says 20 June 2009, but the file is named 2010 and the caption says so. Photo by MC1(SW) Kurt Riggs, IJC Public Affairs.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: aerial view of flooded fields and compounds, no people visible. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "bolivia-la-paz-2007",
+      "commons_title": "File:Slums in La Paz.jpg",
+      "country": "BO",
+      "theme": "living_conditions",
+      "creator": "Filipe Fortes",
+      "credit": "Filipe Fortes",
+      "license_name": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "accepted_licenses": [
+        "CC BY-SA 2.0"
+      ],
+      "taken_year": 2007,
+      "caption": "Houses covering a hillside in La Paz, Bolivia (photographed in 2007). The photographer's description calls the area a slum.",
+      "alt_text": "Dense brick houses covering a steep hillside in La Paz under a cloudy sky",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "Commons description: 'Slums in La Paz, Bolivia.'",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: hillside houses seen from a distance, no people visible. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "albania-durres-2014",
+      "commons_title": "File:Durres train station slum.JPG",
+      "country": "AL",
+      "theme": "living_conditions",
+      "creator": "Jan Pešula",
+      "credit": "Jan Pešula",
+      "license_name": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "accepted_licenses": [
+        "CC0"
+      ],
+      "taken_year": 2014,
+      "caption": "A slum next to a train station in Durrës, Albania (photographed in 2014).",
+      "alt_text": "Rail tracks beside a grassy lot with low sheds and scattered rubbish near a station",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: sheds and rubbish beside railway tracks, no people visible. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "colombia-magdalena-2021",
+      "commons_title": "File:Contaminacion Río Magdalena a la altura de la ciudad de Neiva.jpg",
+      "country": "CO",
+      "theme": "water_pollution",
+      "creator": "CesarRincon",
+      "credit": "CesarRincon",
+      "license_name": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "accepted_licenses": [
+        "CC0"
+      ],
+      "taken_year": 2021,
+      "caption": "Pollution in the Magdalena River, Colombia, with egrets and other birds feeding among contaminated waste. Seen from the Santander bridge on the approach to Neiva (photographed in 2021; our translation of the Commons description).",
+      "alt_text": "A river bank heaped with debris and plastic, with white egrets standing in the brown water",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "Commons description is in Spanish; the caption is our translation.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: river, egrets and debris, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "bangladesh-camp-storage-2020",
+      "commons_title": "File:MSU of WFP.jpg",
+      "country": "BD",
+      "theme": "displacement",
+      "creator": "Masum-al-Hasan Rocky",
+      "credit": "Masum-al-Hasan Rocky",
+      "license_name": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "accepted_licenses": [
+        "CC BY-SA 4.0"
+      ],
+      "taken_year": 2020,
+      "caption": "A Mobile Storage Unit of the World Food Programme at the Rohingya refugee camp in Balukhali, Ukhiya, Cox's Bazar, Bangladesh (photographed in 2020).",
+      "alt_text": "White storage tents marked W.F.P. on a sandy site in a refugee camp",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: storage tents on bare ground, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "fiji-ba-flood-2010",
+      "commons_title": "File:Ba Floods 2010 (1).jpg",
+      "country": "FJ",
+      "theme": "floods",
+      "creator": "Stemoc",
+      "credit": "Stemoc",
+      "license_name": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "accepted_licenses": [
+        "CC0"
+      ],
+      "taken_year": 2010,
+      "caption": "Flooding in Ba, Fiji, during a tropical cyclone (photographed in 2010).",
+      "alt_text": "A swollen brown river seen past a bridge railing, with another bridge in the distance",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "Modest image quality (taken from a bridge in the rain).",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: flooded river, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "brazil-rio-doce-2015",
+      "commons_title": "File:Contaminated Rio Doce Water Flows into the Atlantic - NASA.jpg",
+      "country": "BR",
+      "theme": "water_pollution",
+      "creator": "Joshua Stevens",
+      "credit": "Joshua Stevens, NASA Earth Observatory (Landsat data, U.S. Geological Survey)",
+      "license_name": "Public domain (NASA)",
+      "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "accepted_licenses": [
+        "Public domain"
+      ],
+      "taken_year": 2015,
+      "caption": "A satellite image from December 2015: almost two weeks after the Bento Rodrigues dam disaster in Brazil, iron waste reaches the Atlantic Ocean.",
+      "alt_text": "Satellite view of a brown river carrying sediment into green coastal water, with white clouds over the land",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "NASA Earth Observatory image by Joshua Stevens using Landsat data from the U.S. Geological Survey. Public domain (Commons category PD NASA).",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: satellite view of a river mouth, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "myanmar-haze-2026",
+      "commons_title": "File:Aerosols Over Myanmar (MODIS 2026-03-29).jpg",
+      "country": "MM",
+      "theme": "air_pollution",
+      "creator": "MODIS Land Rapid Response Team",
+      "credit": "MODIS Land Rapid Response Team, NASA GSFC",
+      "license_name": "Public domain (NASA)",
+      "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "accepted_licenses": [
+        "Public domain"
+      ],
+      "taken_year": 2026,
+      "caption": "Heavy haze over Myanmar on 27 March 2026, seen by NASA's Terra satellite. NASA's description says the haze appears to come mainly from widespread agricultural fires.",
+      "alt_text": "Satellite view of Myanmar covered by thick grey haze",
+      "people_hint": "none: satellite image",
+      "notes": "NASA Terra satellite MODIS true-colour image. Public domain (Commons category PD NASA).",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: satellite view of haze over land, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "iraq-dora-smoke-2007",
+      "commons_title": "File:Power plant in Dora.jpg",
+      "country": "IQ",
+      "theme": "air_pollution",
+      "creator": "Jonathan Doti",
+      "credit": "Jonathan Doti, U.S. Air Force",
+      "license_name": "Public domain (U.S. government work)",
+      "license_url": "https://www.usa.gov/government-works",
+      "accepted_licenses": [
+        "Public domain"
+      ],
+      "taken_year": 2007,
+      "caption": "Smoke rises from one of the chimneys at the power plant in Dora, southern Baghdad, Iraq, on 1 August 2007. The plant generates much of the electricity used in Baghdad.",
+      "alt_text": "Four tall chimneys at a power plant, one releasing dark smoke, behind palm trees and low buildings",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "U.S. Air Force photograph, public domain on Commons (category PD US Air Force).",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: chimneys, palm trees and buildings, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "cape-verde-dump-2022",
+      "commons_title": "File:Garbage dump 294A0043 São Vicente.jpg",
+      "country": "CV",
+      "theme": "waste",
+      "creator": "Christian Pirkl",
+      "credit": "Christian Pirkl",
+      "license_name": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "accepted_licenses": [
+        "CC BY-SA 4.0"
+      ],
+      "taken_year": 2022,
+      "caption": "A garbage dump in Mindelo, São Vicente, Cape Verde (photographed in 2022).",
+      "alt_text": "Smoke rising from a rubbish dump on bare ground, with scattered waste and a plastic crate in the foreground",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: a smoking waste dump, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "nepal-flood-2019",
+      "commons_title": "File:Monsoonal flooding near PG Chowk, Triyuga, Nepal 2019 1913.jpg",
+      "country": "NP",
+      "theme": "floods",
+      "creator": "Rmfenner",
+      "credit": "Rmfenner",
+      "license_name": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "accepted_licenses": [
+        "CC BY-SA 4.0"
+      ],
+      "taken_year": 2019,
+      "caption": "Monsoonal flooding near PG Chowk, Triyuga Municipality, Udayapur District, Nepal (photographed in 2019).",
+      "alt_text": "Flood water around houses with blue roofs among green fields, seen from above",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: flooded yards and houses seen from a balcony, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "chad-flood-2012",
+      "commons_title": "File:Flight from Kome 5 to N'Djamena 01 (8080025405).jpg",
+      "country": "TD",
+      "theme": "floods",
+      "creator": "Ken Doerr",
+      "credit": "Ken Doerr",
+      "license_name": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "accepted_licenses": [
+        "CC BY 2.0"
+      ],
+      "taken_year": 2012,
+      "caption": "Flood water covering lowlands, seen from a flight between Kome 5 and N'Djamena, Chad (photographed in 2012). The photographer says the heaviest rains for over 10 years left most of the lowlands inundated.",
+      "alt_text": "Aerial view of shallow flood water covering a wide lowland, with trees and bushes standing in the water",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: aerial view of flooded land, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "kenya-naivasha-flood-2025",
+      "commons_title": "File:Flooded hotel on Lake Naivasha, Kenya.jpg",
+      "country": "KE",
+      "theme": "floods",
+      "creator": "GiveMeMollusks",
+      "credit": "GiveMeMollusks",
+      "license_name": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "accepted_licenses": [
+        "CC0"
+      ],
+      "taken_year": 2025,
+      "caption": "A hotel on the east shore flooded by rising water levels in Lake Naivasha, Kenya (photographed in 2025).",
+      "alt_text": "A low white building standing in flood water beside a leaning utility pole under a cloudy sky",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: flooded building and pole, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "mexico-ramos-arizpe-2003",
+      "commons_title": "File:Ramos Arizpe slums.jpg",
+      "country": "MX",
+      "theme": "living_conditions",
+      "creator": "Codo from chitown",
+      "credit": "Codo from chitown",
+      "license_name": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "accepted_licenses": [
+        "CC BY-SA 2.0"
+      ],
+      "taken_year": 2003,
+      "caption": "Makeshift homes in Ramos Arizpe, Mexico (photographed in 2003). The photographer calls it 'the other side of the tracks'; Commons files the photo under slums.",
+      "alt_text": "Shelters built of corrugated metal and tarpaulin on dry ground, with steel rebar posts in the foreground and a hill behind",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: makeshift shelters, no people visible. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "peru-hillside-houses-2012",
+      "commons_title": "File:Field of Houses (6930199633).jpg",
+      "country": "PE",
+      "theme": "living_conditions",
+      "creator": "Alex Proimos",
+      "credit": "Alex Proimos",
+      "license_name": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "accepted_licenses": [
+        "CC BY 2.0"
+      ],
+      "taken_year": 2012,
+      "caption": "Houses in the slums of Peru, as the photographer describes them (photographed in 2012).",
+      "alt_text": "Dense brick and concrete houses covering a dry hillside",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "Commons description: 'Field of Houses in slums of Peru'.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: a dense neighbourhood seen from a distance, no people visible. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "egypt-old-cairo-2002",
+      "commons_title": "File:Slums of Egypt Cairo.jpg",
+      "country": "EG",
+      "theme": "living_conditions",
+      "creator": "Mohammed Shamma",
+      "credit": "Mohammed Shamma",
+      "license_name": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "accepted_licenses": [
+        "CC BY 2.0"
+      ],
+      "taken_year": 2002,
+      "caption": "Part of Old Cairo, Egypt (photographed in 2002). The photographer writes that slums abound in Egypt's major cities and that the streets between these buildings have piles of solid waste.",
+      "alt_text": "Densely packed brick and concrete apartment blocks in Old Cairo, with a mosque dome and minarets at the left edge",
+      "people_hint": "none identifiable (a few specks of distant figures in a street)",
+      "notes": "",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image and a 1280-pixel crop: dense buildings; at most a few specks of distant figures in one street, none identifiable. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "honduras-mitch-1998",
+      "commons_title": "File:Wea02459 - Flickr - NOAA Photo Library.jpg",
+      "country": "HN",
+      "theme": "floods",
+      "creator": "Debbie Larson",
+      "credit": "Debbie Larson, NWS International Activities (NOAA Photo Library)",
+      "license_name": "Public domain (U.S. government work)",
+      "license_url": "https://www.usa.gov/government-works",
+      "accepted_licenses": [
+        "Public domain"
+      ],
+      "taken_year": 1998,
+      "caption": "Flood damage along the Choluteca River caused by Hurricane Mitch in Tegucigalpa, Honduras (November 1998). NOAA's description says more than 9,000 deaths and 9,000 missing were attributed to the hurricane.",
+      "alt_text": "Flood-damaged buildings and heaps of wreckage beside brown river water",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "NOAA Photo Library image, public domain on Commons.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: wrecked buildings and river, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "jamaica-kingston-flood-2007",
+      "commons_title": "File:Flooded road in Kingston during Hurricane Dean.jpg",
+      "country": "JM",
+      "theme": "floods",
+      "creator": "crimsonninjagirl",
+      "credit": "crimsonninjagirl",
+      "license_name": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "accepted_licenses": [
+        "CC BY-SA 2.0"
+      ],
+      "taken_year": 2007,
+      "caption": "A flooded road in Kingston, Jamaica, during Hurricane Dean (photographed in 2007).",
+      "alt_text": "Fast brown flood water rushing down a channel and across a road between green banks",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: flooded channel and road, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "cameroon-douala-flood-2023",
+      "commons_title": "File:Inondation à Bonamoussadi.jpg",
+      "country": "CM",
+      "theme": "floods",
+      "creator": "Felixdiga",
+      "credit": "Felixdiga",
+      "license_name": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "accepted_licenses": [
+        "CC BY-SA 4.0"
+      ],
+      "taken_year": 2023,
+      "caption": "Flooding in Bonamoussadi, Douala, Cameroon (photographed in 2023). The Commons description says the day's rain caused the flooding (our translation from French).",
+      "alt_text": "A street under brown flood water, with a parked motorbike at the left and buildings along both sides",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "Commons description is in French; the caption is our translation.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: flooded street, a parked motorbike, no people visible. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "burundi-bujumbura-wastewater-2012",
+      "commons_title": "File:Domestic wastewater running into Lac Tanganyika (6908388791).jpg",
+      "country": "BI",
+      "theme": "water_pollution",
+      "creator": "SuSanA Secretariat",
+      "credit": "SuSanA Secretariat",
+      "license_name": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "accepted_licenses": [
+        "CC BY 2.0"
+      ],
+      "taken_year": 2012,
+      "caption": "Domestic wastewater running into Lake Tanganyika in Bujumbura, Burundi (photographed in 2012). Commons describes the photograph as 'Sanitation in Bujumbura'.",
+      "alt_text": "Dark water flowing across a muddy shore into a lake, among plastic bottles, bags and plant debris",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "From the Sustainable Sanitation Alliance (SuSanA) photo collection, uploaded to Commons from Flickr.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: wastewater and litter on a lake shore, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "india-kerala-drought-2017",
+      "commons_title": "File:Drought in kerala 2017 drinking water supply.jpg",
+      "country": "IN",
+      "theme": "drought",
+      "creator": "Kottakkalnet",
+      "credit": "Kottakkalnet",
+      "license_name": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "accepted_licenses": [
+        "CC BY-SA 4.0"
+      ],
+      "taken_year": 2017,
+      "caption": "Drinking water supply during the 2017 drought in Kerala, India: a water tanker lorry with a banner on its front (photographed in 2017).",
+      "alt_text": "A red lorry carrying white water tanks and a banner on its front, parked among palm trees",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "The banner is in Malayalam; its text is not translated here.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: a water-tanker lorry, cab empty, no people visible. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "armenia-alaverdi-smelter-2012",
+      "commons_title": "File:Vallex Alaverdi Smelter in Armenia.jpg",
+      "country": "AM",
+      "theme": "air_pollution",
+      "creator": "Sara Anjargolian",
+      "credit": "Sara Anjargolian",
+      "license_name": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "accepted_licenses": [
+        "CC BY-SA 3.0"
+      ],
+      "taken_year": 2012,
+      "caption": "The copper smelter in the town of Alaverdi in Armenia's northern province of Lori (photographed in 2012). Commons files the photograph under air pollution in Armenia.",
+      "alt_text": "A copper smelter with a tall chimney and plumes of smoke below a green mountainside under a grey sky",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "Creator is credited on Commons as 'Photograph courtesy of Sara Anjargolian'.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: a smelter, chimney and smoke, no people visible. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "cote-divoire-abidjan-lagoon-2023",
+      "commons_title": "File:Lagune polluée par les ordures à M’pouto, Abidjan 07.jpg",
+      "country": "CI",
+      "theme": "water_pollution",
+      "creator": "Manouka",
+      "credit": "Manouka",
+      "license_name": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "accepted_licenses": [
+        "CC BY-SA 4.0"
+      ],
+      "taken_year": 2023,
+      "caption": "A lagoon polluted by rubbish at M'pouto, Abidjan, Côte d'Ivoire (photographed in 2023).",
+      "alt_text": "A dark lagoon edged with black, rubbish-covered ground, with a small fire, a broken yellow container and buildings on the far shore",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "Commons uses the name Ivory Coast; the site uses Côte d'Ivoire.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: polluted lagoon shore with rubbish, no people visible. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "senegal-mbeubeuss-dump-2014",
+      "commons_title": "File:Mbeubeusse, trash dump Dakar, Senegal.JPG",
+      "country": "SN",
+      "theme": "waste",
+      "creator": "Alweaver2",
+      "credit": "Alweaver2",
+      "license_name": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "accepted_licenses": [
+        "CC BY-SA 4.0"
+      ],
+      "taken_year": 2014,
+      "caption": "Mbeubeuss, a trash dump near Dakar, Senegal (photographed in 2014).",
+      "alt_text": "A wide slope of plastic bags and other rubbish at a waste dump, under a pale sky",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: a waste dump seen at close range, no people visible. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "somalia-shabeelle-floods-2005",
+      "commons_title": "File:Ethiopia Somalia floods NASA.jpg",
+      "country": "SO",
+      "theme": "floods",
+      "creator": "NASA satellite",
+      "credit": "NASA",
+      "license_name": "Public domain (NASA)",
+      "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "accepted_licenses": [
+        "Public domain"
+      ],
+      "taken_year": 2005,
+      "caption": "A NASA satellite picture of floods along the Shabeelle (Shebeli) River in Ethiopia and southern Somalia, 4 May 2005.",
+      "alt_text": "Satellite view of green and tan land crossed by the dark line of the Shabeelle River",
+      "people_hint": "none: satellite image",
+      "notes": "Public domain (Commons category PD NASA). Shown under Somalia; the flood also covered part of Ethiopia.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: satellite view, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "south-africa-crocodile-river-2013",
+      "commons_title": "File:Plastic bag litter in Crocodile river, Pelindaba.jpg",
+      "country": "ZA",
+      "theme": "water_pollution",
+      "creator": "JMK",
+      "credit": "JMK",
+      "license_name": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "accepted_licenses": [
+        "CC BY-SA 3.0"
+      ],
+      "taken_year": 2013,
+      "caption": "Plastic bag litter in the Crocodile River at Pelindaba, a few kilometres upstream of Hartbeespoort Dam, which is known for poor water quality (photographed in 2013).",
+      "alt_text": "Plastic bags caught in the bare branches on the bank of a fast-flowing river",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: plastic bags caught on branches above a river, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "tanzania-arusha-garbage-2023",
+      "commons_title": "File:Garbage collection point at Murieti Arusha.jpg",
+      "country": "TZ",
+      "theme": "waste",
+      "creator": "Praygod mwanga",
+      "credit": "Praygod mwanga",
+      "license_name": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "accepted_licenses": [
+        "CC BY-SA 4.0"
+      ],
+      "taken_year": 2023,
+      "caption": "A garbage collection point at Murieti, Arusha, Tanzania (photographed in 2023).",
+      "alt_text": "Piles of blue sacks of rubbish beside a roadside wall and a utility pole with a transformer",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: sacks of rubbish by a roadside, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "nigeria-oworo-2020",
+      "commons_title": "File:The Slum in Oworo.jpg",
+      "country": "NG",
+      "theme": "living_conditions",
+      "creator": "Kofoshotit",
+      "credit": "Kofoshotit",
+      "license_name": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "accepted_licenses": [
+        "CC BY-SA 4.0"
+      ],
+      "taken_year": 2020,
+      "caption": "A slum in Oworo, Nigeria, with rubbish covering the ground between the houses (photographed in 2020). The photographer titled the picture 'The Slum in Oworo'.",
+      "alt_text": "Rubbish covering the ground in front of low houses with rusty metal roofs, under a bright blue sky with white clouds",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "Commons description only says the photo was entered for the Wiki Loves Africa theme 'Home + Habitat in Africa'; the caption states what is visible and the photographer's title.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: rubbish-covered ground and houses, no people visible. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "uganda-lake-victoria-2021",
+      "commons_title": "File:Water Pollution in lake Victoria.jpg",
+      "country": "UG",
+      "theme": "water_pollution",
+      "creator": "MDK-MUSO",
+      "credit": "MDK-MUSO",
+      "license_name": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "accepted_licenses": [
+        "CC BY-SA 4.0"
+      ],
+      "taken_year": 2021,
+      "caption": "Litter on the shore of Lake Victoria in the Entebbe wildlife sanctuary area, Uganda (photographed in 2021). The photographer writes that the area is polluted and prone to water contamination.",
+      "alt_text": "A lake shore covered with plastic bottles, bags and other rubbish, with trees and rooftops in the distance",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: litter on a lake shore, no people visible. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "zimbabwe-waste-disposal-2023",
+      "commons_title": "File:Improper waste disposal.jpg",
+      "country": "ZW",
+      "theme": "waste",
+      "creator": "Siphetha",
+      "credit": "Siphetha",
+      "license_name": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "accepted_licenses": [
+        "CC BY-SA 4.0"
+      ],
+      "taken_year": 2023,
+      "caption": "Improper waste disposal leading to land contamination (photographed in 2023). Commons files the photograph under waste in Zimbabwe.",
+      "alt_text": "Rubbish bags, bottles and plastic dumped in a grassy drainage channel beside a concrete edge",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "The Commons description does not name the place; the country comes from the Commons category 'Waste in Zimbabwe'.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: rubbish in a drainage channel, no people. A person should still look at it before launch."
+      }
+    },
+    {
+      "id": "ecuador-puyo-rain-2015",
+      "commons_title": "File:Las lluvias en el Puyo.JPG",
+      "country": "EC",
+      "theme": "floods",
+      "creator": "Wendy Jimpikit",
+      "credit": "Wendy Jimpikit",
+      "license_name": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "accepted_licenses": [
+        "CC BY-SA 4.0"
+      ],
+      "taken_year": 2015,
+      "caption": "Rain in Puyo, Ecuador, with muddy water running across a cobbled road (photographed in 2015). The Commons description reads 'No existe alcantarillas', meaning there are no sewers (our translation).",
+      "alt_text": "Brown rain water running across a cobbled road between green bushes and a utility pole",
+      "people_hint": "none: no people visible (viewed)",
+      "notes": "Commons description is in Spanish; the caption is our translation. Commons files it under floods in Ecuador.",
+      "prefilled_review": {
+        "people_depicted": "none",
+        "consent": "not_applicable",
+        "reviewed_by": "Claude (visual and metadata review, 2026-12-18)",
+        "notes": "Viewed the downloaded image: a wet road with muddy water, no people. A person should still look at it before launch."
+      }
     }
   ],
   "excluded": [

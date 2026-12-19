@@ -1,4 +1,112 @@
 {
+  "afghanistan-flood-kabul": {
+    "artist_checked": "ISAF Headquarters Public Affairs Office from Kabul, Afghanistan",
+    "bytes": 357320,
+    "file": "afghanistan-flood-kabul.jpg",
+    "license_checked": "CC BY 2.0",
+    "retrieved": "2026-12-18",
+    "sha256": "9241e84d7e986a47ed7b4eb7f09630168c7313fc37e2a45a1dbec75509be8dac",
+    "source_url": "https://commons.wikimedia.org/wiki/File:2010_Afghanistan_floods.jpg"
+  },
+  "albania-durres-2014": {
+    "artist_checked": "Jan Pe\u0161ula",
+    "bytes": 327495,
+    "file": "albania-durres-2014.jpg",
+    "license_checked": "CC0",
+    "retrieved": "2026-12-18",
+    "sha256": "a91efe072da855c5939ebd844fb824d3878080459e9eccea4d7eba163f9dae1b",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Durres_train_station_slum.JPG"
+  },
+  "armenia-alaverdi-smelter-2012": {
+    "artist_checked": "Photograph courtesy of Sara Anjargolian",
+    "bytes": 180902,
+    "file": "armenia-alaverdi-smelter-2012.jpg",
+    "license_checked": "CC BY-SA 3.0",
+    "retrieved": "2026-12-18",
+    "sha256": "0a409181dae55ae795996334c534513d28c6584966e81153bf262b077e2a930d",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Vallex_Alaverdi_Smelter_in_Armenia.jpg"
+  },
+  "bangladesh-camp-storage-2020": {
+    "artist_checked": "Rocky Masum This work was made by Masum-al-Hasan Rocky and released under the license(s) stated below. Please feel free to use it for any purpose as long as you credit Masum-al-Hasan Rocky as author and follow the terms of the chosen license. If you use this work outside of the Wikimedia projects, I would very much like to get a note from you. Thanks!",
+    "bytes": 360309,
+    "file": "bangladesh-camp-storage-2020.jpg",
+    "license_checked": "CC BY-SA 4.0",
+    "retrieved": "2026-12-18",
+    "sha256": "8b469c90957993ab06f0afa8f303f9dd7a5c44ea3bddd73c32cf2eb3f29cfa06",
+    "source_url": "https://commons.wikimedia.org/wiki/File:MSU_of_WFP.jpg"
+  },
+  "bolivia-la-paz-2007": {
+    "artist_checked": "Filipe Fortes from Seattle, United States",
+    "bytes": 888956,
+    "file": "bolivia-la-paz-2007.jpg",
+    "license_checked": "CC BY-SA 2.0",
+    "retrieved": "2026-12-18",
+    "sha256": "f6a5c6b9346424ad06169d2516662ceb039a14c6a1eb06f73f408e73cadf0d7e",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Slums_in_La_Paz.jpg"
+  },
+  "brazil-rio-doce-2015": {
+    "artist_checked": "NASA Earth Observatory image by Joshua Stevens, using Landsat data from the U.S. Geological Survey.",
+    "bytes": 526726,
+    "file": "brazil-rio-doce-2015.jpg",
+    "license_checked": "Public domain",
+    "retrieved": "2026-12-18",
+    "sha256": "1742de28aee30240606965e97d268dd720115463b149e02869270079f9fae2f1",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Contaminated_Rio_Doce_Water_Flows_into_the_Atlantic_-_NASA.jpg"
+  },
+  "burundi-bujumbura-wastewater-2012": {
+    "artist_checked": "SuSanA Secretariat",
+    "bytes": 418355,
+    "file": "burundi-bujumbura-wastewater-2012.jpg",
+    "license_checked": "CC BY 2.0",
+    "retrieved": "2026-12-18",
+    "sha256": "20ec74d18d69473e583749f538d2d0e5b0fdb46b84ad4e7a159b8930c49b4f7b",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Domestic_wastewater_running_into_Lac_Tanganyika_(6908388791).jpg"
+  },
+  "cameroon-douala-flood-2023": {
+    "artist_checked": "Felixdiga",
+    "bytes": 185304,
+    "file": "cameroon-douala-flood-2023.jpg",
+    "license_checked": "CC BY-SA 4.0",
+    "retrieved": "2026-12-18",
+    "sha256": "63a2b4fd02d46e0de8a46777f0b39155d1886d5c9ed5e05bc5e72cff338ec29f",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Inondation_%C3%A0_Bonamoussadi.jpg"
+  },
+  "cape-verde-dump-2022": {
+    "artist_checked": "Christian Pirkl",
+    "bytes": 351340,
+    "file": "cape-verde-dump-2022.jpg",
+    "license_checked": "CC BY-SA 4.0",
+    "retrieved": "2026-12-18",
+    "sha256": "1127e82b3924bcbdb385f37a29fcd89731ea85a9f586e2077ef77ba8bff2a30a",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Garbage_dump_294A0043_S%C3%A3o_Vicente.jpg"
+  },
+  "chad-flood-2012": {
+    "artist_checked": "Ken Doerr from Chester, UK",
+    "bytes": 280971,
+    "file": "chad-flood-2012.jpg",
+    "license_checked": "CC BY 2.0",
+    "retrieved": "2026-12-18",
+    "sha256": "55f6b224b54bf17df0d2c121823052e4f170a5860ec92ce5b465872af1abd3e6",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Flight_from_Kome_5_to_N'Djamena_01_(8080025405).jpg"
+  },
+  "colombia-magdalena-2021": {
+    "artist_checked": "CesarRincon",
+    "bytes": 451426,
+    "file": "colombia-magdalena-2021.jpg",
+    "license_checked": "CC0",
+    "retrieved": "2026-12-18",
+    "sha256": "fc828c00cb19c576e0bf86d5cc5e0b0b60e9c324d5247df2923a2cc1431350a9",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Contaminacion_R%C3%ADo_Magdalena_a_la_altura_de_la_ciudad_de_Neiva.jpg"
+  },
+  "cote-divoire-abidjan-lagoon-2023": {
+    "artist_checked": "Manouka",
+    "bytes": 370486,
+    "file": "cote-divoire-abidjan-lagoon-2023.jpg",
+    "license_checked": "CC BY-SA 4.0",
+    "retrieved": "2026-12-18",
+    "sha256": "4985655beb4fc673cab6a24eb9c1ceb131e11dadb3ad878ddff0ddaa5e2bd159",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Lagune_pollu%C3%A9e_par_les_ordures_%C3%A0_M%E2%80%99pouto,_Abidjan_07.jpg"
+  },
   "delhi-badarpur-2012": {
     "artist_checked": "Jay.Jarosz",
     "bytes": 246894,
@@ -7,6 +115,42 @@
     "retrieved": "2026-12-17",
     "sha256": "c3c8092bbb97415b19d97f7e1a7f875ab13ca7f725f59fba9a6b38f6f0de13a5",
     "source_url": "https://commons.wikimedia.org/wiki/File:Polluted_sunrise_in_Delhi.jpg"
+  },
+  "ecuador-puyo-rain-2015": {
+    "artist_checked": "Wendy Jimpikit",
+    "bytes": 487385,
+    "file": "ecuador-puyo-rain-2015.jpg",
+    "license_checked": "CC BY-SA 4.0",
+    "retrieved": "2026-12-18",
+    "sha256": "341ba0c1b2b6ebff2dbbde4eef9d5df5991ca61fa5922e7123f945614b37ce9e",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Las_lluvias_en_el_Puyo.JPG"
+  },
+  "egypt-old-cairo-2002": {
+    "artist_checked": "Mohammed Shamma",
+    "bytes": 256742,
+    "file": "egypt-old-cairo-2002.jpg",
+    "license_checked": "CC BY 2.0",
+    "retrieved": "2026-12-18",
+    "sha256": "fa03a9c87b63c0abf8155fa0d152a1cbade0181eac761574ae532883025133c3",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Slums_of_Egypt_Cairo.jpg"
+  },
+  "fiji-ba-flood-2010": {
+    "artist_checked": "Stemoc",
+    "bytes": 152709,
+    "file": "fiji-ba-flood-2010.jpg",
+    "license_checked": "CC0",
+    "retrieved": "2026-12-18",
+    "sha256": "4eba2e6968da870ad7db53cf34cf4c5d70427768b2b070c0cfef41f4ba1fb7a4",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Ba_Floods_2010_(1).jpg"
+  },
+  "honduras-mitch-1998": {
+    "artist_checked": "Debbie Larson, NWS, International Activities.",
+    "bytes": 274005,
+    "file": "honduras-mitch-1998.jpg",
+    "license_checked": "Public domain",
+    "retrieved": "2026-12-18",
+    "sha256": "6bf86f3db95aacf447d90ab7eef78596847161413a214adbc405f0756a6b757d",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Wea02459_-_Flickr_-_NOAA_Photo_Library.jpg"
   },
   "india-canal-2008": {
     "artist_checked": "McKay Savage",
@@ -17,6 +161,42 @@
     "sha256": "87e60257568bf93f3f1470fe181ecff12693feb894d6ec63e5d3c50f5e4a1dcf",
     "source_url": "https://commons.wikimedia.org/wiki/File:Polluted_Canal_in_India.jpg"
   },
+  "india-kerala-drought-2017": {
+    "artist_checked": "Kottakkalnet",
+    "bytes": 443755,
+    "file": "india-kerala-drought-2017.jpg",
+    "license_checked": "CC BY-SA 4.0",
+    "retrieved": "2026-12-18",
+    "sha256": "8cac1ad8933e5f37de274a4de3d2af46a8f18981f9060a7827cbd841da19e0d3",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Drought_in_kerala_2017_drinking_water_supply.jpg"
+  },
+  "iraq-dora-smoke-2007": {
+    "artist_checked": "Jonathan Doti, U.S. Air Force",
+    "bytes": 233752,
+    "file": "iraq-dora-smoke-2007.jpg",
+    "license_checked": "Public domain",
+    "retrieved": "2026-12-18",
+    "sha256": "c1d841e620378b4f7ee92319ffaaf73d03d9e24232a5a49231926c96e56f986d",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Power_plant_in_Dora.jpg"
+  },
+  "jamaica-kingston-flood-2007": {
+    "artist_checked": "crimsonninjagirl from Kingston, Jamaica",
+    "bytes": 295048,
+    "file": "jamaica-kingston-flood-2007.jpg",
+    "license_checked": "CC BY-SA 2.0",
+    "retrieved": "2026-12-18",
+    "sha256": "b8e46108095a55c0725977357aeb8edb378490f57b2cf328a2933647664cc74b",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Flooded_road_in_Kingston_during_Hurricane_Dean.jpg"
+  },
+  "kenya-naivasha-flood-2025": {
+    "artist_checked": "GiveMeMollusks",
+    "bytes": 364350,
+    "file": "kenya-naivasha-flood-2025.jpg",
+    "license_checked": "CC0",
+    "retrieved": "2026-12-18",
+    "sha256": "87813dd5778b0d724d4cff5943d5059cb6a6b895e0b0863329fedee641e7d634",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Flooded_hotel_on_Lake_Naivasha,_Kenya.jpg"
+  },
   "kibagare-nairobi-2022": {
     "artist_checked": "Ninara",
     "bytes": 391735,
@@ -26,6 +206,24 @@
     "sha256": "a0a8c5d221b3862d1ef18b28c71a7b3dfe57b928bf4ebddd94f5dc4054b10fcf",
     "source_url": "https://commons.wikimedia.org/wiki/File:Kibagare_Slum_in_Nairobi,_Kanya_(52566396593).jpg"
   },
+  "mexico-ramos-arizpe-2003": {
+    "artist_checked": "Codo from chitown (the city where crime pays)",
+    "bytes": 332987,
+    "file": "mexico-ramos-arizpe-2003.jpg",
+    "license_checked": "CC BY-SA 2.0",
+    "retrieved": "2026-12-18",
+    "sha256": "1b79b93d7ec3afbfed6b9a8c4977bf63a99c8849a6963b674bf1d6918bbaaa7a",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Ramos_Arizpe_slums.jpg"
+  },
+  "myanmar-haze-2026": {
+    "artist_checked": "MODIS Land Rapid Response Team, NASA GSFC",
+    "bytes": 251810,
+    "file": "myanmar-haze-2026.jpg",
+    "license_checked": "Public domain",
+    "retrieved": "2026-12-18",
+    "sha256": "287019316aa4d8f3a4621ec9301acdb5c417d3e8f61625698504e6d0dd09376e",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Aerosols_Over_Myanmar_(MODIS_2026-03-29).jpg"
+  },
   "nasa-delhi-haze-2016": {
     "artist_checked": "NASA/GSFC/LaRC/JPL, MISR Team",
     "bytes": 355866,
@@ -34,5 +232,86 @@
     "retrieved": "2026-12-17",
     "sha256": "d20aa5a5c465bd73df1865b5100aaf0140638e1951a5f71385d9a9cdf4f84e11",
     "source_url": "https://commons.wikimedia.org/wiki/File:PIA21100_Severe_Air_Pollution_in_New_Delhi_View_by_NASA's_MISR.jpg"
+  },
+  "nepal-flood-2019": {
+    "artist_checked": "Rmfenner",
+    "bytes": 470915,
+    "file": "nepal-flood-2019.jpg",
+    "license_checked": "CC BY-SA 4.0",
+    "retrieved": "2026-12-18",
+    "sha256": "6b6af376b2bbc55dbe73fd694aa024cc91331649ec7a6742690b475c4e11edca",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Monsoonal_flooding_near_PG_Chowk,_Triyuga,_Nepal_2019_1913.jpg"
+  },
+  "nigeria-oworo-2020": {
+    "artist_checked": "Kofoshotit",
+    "bytes": 371143,
+    "file": "nigeria-oworo-2020.jpg",
+    "license_checked": "CC BY-SA 4.0",
+    "retrieved": "2026-12-18",
+    "sha256": "a461e23401b98556a73bc10512345eb6c3b2034666de4949391f01a664c5fd50",
+    "source_url": "https://commons.wikimedia.org/wiki/File:The_Slum_in_Oworo.jpg"
+  },
+  "peru-hillside-houses-2012": {
+    "artist_checked": "Alex Proimos from Sydney, Australia",
+    "bytes": 507144,
+    "file": "peru-hillside-houses-2012.jpg",
+    "license_checked": "CC BY 2.0",
+    "retrieved": "2026-12-18",
+    "sha256": "ba6ae3700874b7ea8eae51ab4b670ee72f47cd288a6ace3b8bde76dd7e1ce9e0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Field_of_Houses_(6930199633).jpg"
+  },
+  "senegal-mbeubeuss-dump-2014": {
+    "artist_checked": "Alweaver2",
+    "bytes": 550513,
+    "file": "senegal-mbeubeuss-dump-2014.jpg",
+    "license_checked": "CC BY-SA 4.0",
+    "retrieved": "2026-12-18",
+    "sha256": "dd74c2a9b7236b2828e0e4b244ce3c127aa11bc097ab9f3bc22b029d9c768264",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Mbeubeusse,_trash_dump_Dakar,_Senegal.JPG"
+  },
+  "somalia-shabeelle-floods-2005": {
+    "artist_checked": "NASA satellite",
+    "bytes": 385481,
+    "file": "somalia-shabeelle-floods-2005.jpg",
+    "license_checked": "Public domain",
+    "retrieved": "2026-12-18",
+    "sha256": "51f3fee484bbce507b3f6f35d9ff1a3d836dc81bb02c0441def6888caef20faa",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Ethiopia_Somalia_floods_NASA.jpg"
+  },
+  "south-africa-crocodile-river-2013": {
+    "artist_checked": "JMK",
+    "bytes": 513046,
+    "file": "south-africa-crocodile-river-2013.jpg",
+    "license_checked": "CC BY-SA 3.0",
+    "retrieved": "2026-12-18",
+    "sha256": "e039ae26b4b4c85f908b448a9cc6e3dc2074bd6d5c08b8dc0ae957322fb95eac",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Plastic_bag_litter_in_Crocodile_river,_Pelindaba.jpg"
+  },
+  "tanzania-arusha-garbage-2023": {
+    "artist_checked": "Praygod mwanga",
+    "bytes": 275025,
+    "file": "tanzania-arusha-garbage-2023.jpg",
+    "license_checked": "CC BY-SA 4.0",
+    "retrieved": "2026-12-18",
+    "sha256": "6374b042e2f22290f5a7066ae0e36fb2bf1ebd4d15a9efe15e53dd7a0840dc67",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Garbage_collection_point_at_Murieti_Arusha.jpg"
+  },
+  "uganda-lake-victoria-2021": {
+    "artist_checked": "MDK-MUSO",
+    "bytes": 533999,
+    "file": "uganda-lake-victoria-2021.jpg",
+    "license_checked": "CC BY-SA 4.0",
+    "retrieved": "2026-12-18",
+    "sha256": "661d232dcef93aaf8e3b2e8d26c839c516ec2e73666089fd0d04ee414ba63964",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Water_Pollution_in_lake_Victoria.jpg"
+  },
+  "zimbabwe-waste-disposal-2023": {
+    "artist_checked": "Siphetha",
+    "bytes": 1135006,
+    "file": "zimbabwe-waste-disposal-2023.jpg",
+    "license_checked": "CC BY-SA 4.0",
+    "retrieved": "2026-12-18",
+    "sha256": "eaf5f9966a7606ad618631d9020a7801d9c0975b99becedca5e65db589c54821",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Improper_waste_disposal.jpg"
   }
 }

@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import fetch_media  # noqa: E402
 import media_contact_sheet  # noqa: E402
+import media_credits  # noqa: E402
 
 MANIFEST = json.loads((ROOT / "data" / "media_manifest.json").read_text(encoding="utf-8"))
 ENTRY = next(c for c in MANIFEST["candidates"] if c["id"] == "oxfam-drc-water-2012")
@@ -90,6 +91,28 @@ def test_every_manifest_entry_is_well_formed():
 
 
 PREREVIEWED = {c["id"] for c in MANIFEST["candidates"] if "prefilled_review" in c}
+
+
+def test_the_credits_file_is_generated_from_the_manifest_and_lists_every_published_photo():
+    """docs/MEDIA_CREDITS.md is written by tools/media_credits.py, so a photo cannot go on the site without its credit being listed."""
+    lock = json.loads((ROOT / "data" / "media_lock.json").read_text(encoding="utf-8"))
+    text = (ROOT / "docs" / "MEDIA_CREDITS.md").read_text(encoding="utf-8")
+    assert text == media_credits.render(MANIFEST, lock), "run python tools/media_credits.py"
+    for slug in PREREVIEWED:
+        assert f"frontend/media/{lock[slug]['file']}" in text
+
+
+def test_published_photographs_cover_at_least_thirty_countries():
+    """The project's standing request: photographs from as many countries as possible, at least thirty."""
+    countries = {c["country"] for c in MANIFEST["candidates"] if c["id"] in PREREVIEWED}
+    assert len(countries) >= 30, sorted(countries)
+
+
+def test_every_published_photo_names_a_country_a_creator_and_a_description_of_what_it_shows():
+    for c in MANIFEST["candidates"]:
+        if c["id"] in PREREVIEWED:
+            assert len(c["credit"]) >= 3 and len(c["alt_text"]) >= 20 and len(c["caption"]) >= 20, c["id"]
+            assert c["alt_text"] != c["caption"], c["id"]
 
 
 def test_manifest_never_prefills_a_review_for_a_photo_that_may_show_people():
@@ -193,7 +216,7 @@ def test_loaded_photos_need_review_except_those_with_a_recorded_visual_review(se
     folder, lock = downloaded
     media.sync_manifest(seeded, MANIFEST, lock, media_dir=folder)
     rows = {m.slug: m for m in seeded.scalars(select(MediaAsset))}
-    assert len(rows) == 6
+    assert len(rows) == len(MANIFEST["candidates"])
     approved = {slug for slug, m in rows.items() if m.approved_for_intro}
     assert approved == PREREVIEWED
     assert rows["nasa-delhi-haze-2016"].people_depicted == "none"
