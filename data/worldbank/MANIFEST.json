@@ -2,13 +2,183 @@
   "about": "Raw answers of the World Bank Indicators API, compressed, exactly as returned (see tools/worldbank_pack.py). backend/app/worldbank_replay.py loads them through the normal loader code; nothing here is edited by hand.",
   "countries_retrieved": "2026-12-19",
   "files": {
+    "EG.ELC.ACCS.ZS-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 58299,
+      "code": "EG.ELC.ACCS.ZS",
+      "retrieved": "2026-12-19",
+      "sha256": "4e098ac89053abc9ee533a6117d2815ea1331c31ec65db0872cfbce646c04b38"
+    },
     "EN.POP.DNST-2026-12-19.json.gz": {
+      "api": "v2",
       "bytes": 79051,
       "code": "EN.POP.DNST",
       "retrieved": "2026-12-19",
       "sha256": "19700976ca0f2a0ac0baa8757c6b82e0a03b6af28d70a9181406900308e64459"
     },
+    "NY.GNP.PCAP.CD-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 63948,
+      "code": "NY.GNP.PCAP.CD",
+      "retrieved": "2026-12-19",
+      "sha256": "6120701368fcbdbdcc2d39ccfe757ca72e550a4cdafbf2655b31a09d4b891bbe"
+    },
+    "SE.ADT.LITR.ZS-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 24557,
+      "code": "SE.ADT.LITR.ZS",
+      "retrieved": "2026-12-19",
+      "sha256": "179f9a616256361193c37579bd2ffb35629aece73c729215bcaf3e873eb74d5e"
+    },
+    "SE.PRM.CMPT.ZS-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 58490,
+      "code": "SE.PRM.CMPT.ZS",
+      "retrieved": "2026-12-19",
+      "sha256": "cf32b6146cbb18ee074adea2e94a400fd3bceca4234eaf4ea49f71756330e718"
+    },
+    "SE.PRM.NENR-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 39656,
+      "code": "SE.PRM.NENR",
+      "retrieved": "2026-12-19",
+      "sha256": "9083fb37b77b55f80d2c6d793780ad95431cc21f6d6225792e20a2c2c2dae78b"
+    },
+    "SE.PRM.UNER-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 39548,
+      "code": "SE.PRM.UNER",
+      "retrieved": "2026-12-19",
+      "sha256": "e9a18d57fe5f37513b0d17ab70c39ed8ee096ddbc00eddc3119f900382cac72e"
+    },
+    "SH.DYN.MORT-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 57709,
+      "code": "SH.DYN.MORT",
+      "retrieved": "2026-12-19",
+      "sha256": "97a266443fcb2ddd6ea934f195df979fd05ded69a20a44dd4b1b476a651d6648"
+    },
+    "SH.H2O.BASW.ZS-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 77192,
+      "code": "SH.H2O.BASW.ZS",
+      "retrieved": "2026-12-19",
+      "sha256": "4e5ed4d074bdc07a85c4dd72cd0c5ac2f0d05e2f36dbe41fb73afa411e7492de"
+    },
+    "SH.HIV.INCD.TL.P3-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 33510,
+      "code": "SH.HIV.INCD.TL.P3",
+      "retrieved": "2026-12-19",
+      "sha256": "ce4af072e39cdf87cabb15a4d74a2fc8e4723c5964165a4131ed298ac2110be8"
+    },
+    "SH.IMM.MEAS-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 51666,
+      "code": "SH.IMM.MEAS",
+      "retrieved": "2026-12-19",
+      "sha256": "2dd9ab84644310f3f37b83f89820f96accafa778c5dad8edc23f51ac6a1ec1c9"
+    },
+    "SH.MED.BEDS.ZS-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 37113,
+      "code": "SH.MED.BEDS.ZS",
+      "retrieved": "2026-12-19",
+      "sha256": "94fe60cafc1b11c77734f73b077e2e8f7aef951eb632bca4260326b310148f97"
+    },
+    "SH.MED.NUMW.P3-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 33647,
+      "code": "SH.MED.NUMW.P3",
+      "retrieved": "2026-12-19",
+      "sha256": "1b537206271e71c00a554303de546b49792f227d9168aebda6e7400e098ff793"
+    },
+    "SH.MED.PHYS.ZS-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 32658,
+      "code": "SH.MED.PHYS.ZS",
+      "retrieved": "2026-12-19",
+      "sha256": "b40bf8252da4e30ef62252a230c8ab5c9f3127fdbfbcc5e9d8353e4cbd2ebe98"
+    },
+    "SH.MLR.INCD.P3-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 36347,
+      "code": "SH.MLR.INCD.P3",
+      "retrieved": "2026-12-19",
+      "sha256": "26e24a07d6b7ab02a1a5596c27971092f807d7e9cea2c29f3b0b2538d1942b26"
+    },
+    "SH.STA.BASS.ZS-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 79939,
+      "code": "SH.STA.BASS.ZS",
+      "retrieved": "2026-12-19",
+      "sha256": "efa8054d2a0b6a305797a83d97e3cc5031d12e20ed5a19961b7e22c13a728f67"
+    },
+    "SH.STA.MMRT-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 48217,
+      "code": "SH.STA.MMRT",
+      "retrieved": "2026-12-19",
+      "sha256": "ab625a8f018f837c2136a35128e5c6a1f7fe204c04e7f50a25fe6010839d9487"
+    },
+    "SH.STA.STNT.ZS-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 12323,
+      "code": "SH.STA.STNT.ZS",
+      "retrieved": "2026-12-19",
+      "sha256": "dce5f621c4ff56a5e2e0b9770b31dcb6b81dd44884777a060bba7c5876caf439"
+    },
+    "SH.TBS.INCD-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 47670,
+      "code": "SH.TBS.INCD",
+      "retrieved": "2026-12-19",
+      "sha256": "bc48083aa50a434990b260e94da345a7b33e3750db16f1d286ddcfac1762724e"
+    },
+    "SH.XPD.CHEX.GD.ZS-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 67766,
+      "code": "SH.XPD.CHEX.GD.ZS",
+      "retrieved": "2026-12-19",
+      "sha256": "44fd2705af0eeb9dee766d59e7ee6ef305d7f346a81eda71225cd2c7c7f10e6c"
+    },
+    "SH.XPD.CHEX.PC.CD-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 77110,
+      "code": "SH.XPD.CHEX.PC.CD",
+      "retrieved": "2026-12-19",
+      "sha256": "7343fee004ae674602eeeddc4636eb6ccbf257b3e6dcaa86074e05344f26ebf3"
+    },
+    "SI.POV.DDAY-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 23670,
+      "code": "SI.POV.DDAY",
+      "retrieved": "2026-12-19",
+      "sha256": "5e78d0464d8d29676f1b49806ed99d0dcc98b00b4c9b56f6e20a47a795a7adb1"
+    },
+    "SL.TLF.0714.ZS-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 6805,
+      "code": "SL.TLF.0714.ZS",
+      "retrieved": "2026-12-19",
+      "sha256": "81d6c6f1109d6d9dbae16ee9a89330293a4985de3267d777f8fce4f1ec31963f"
+    },
+    "SN.ITK.DEFC.ZS-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 46314,
+      "code": "SN.ITK.DEFC.ZS",
+      "retrieved": "2026-12-19",
+      "sha256": "61db223f3c8e9618dec3dd83da8cf49c44f612f00316548bf604fa92cac837d4"
+    },
+    "SP.DYN.LE00.IN-2026-12-19.json.gz": {
+      "api": "data360",
+      "bytes": 72988,
+      "code": "SP.DYN.LE00.IN",
+      "retrieved": "2026-12-19",
+      "sha256": "ec5318a824dfe8751903ef7a819cd49e9fc1a134ec62418970db3de5c44e62dd"
+    },
     "SP.POP.TOTL-2026-12-19.json.gz": {
+      "api": "v2",
       "bytes": 53883,
       "code": "SP.POP.TOTL",
       "retrieved": "2026-12-19",
@@ -22,6 +192,6 @@
     }
   },
   "from_year": 2000,
-  "packed_on": "2026-12-18",
+  "packed_on": "2026-12-19",
   "source": "https://api.worldbank.org/v2"
 }

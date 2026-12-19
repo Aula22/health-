@@ -5,7 +5,7 @@
 the build needs no network, the numbers are exactly the ones the World Bank returned on the recorded date, and each one still
 goes through the same loader code (`load_worldbank`) with the same checks, units, definitions, source and retrieval date.
 
-`ReplayClient` has the same two methods the loader calls on the live `Client` (`get` and `get_all`) and answers them from the recording.
+`ReplayClient` has the methods the loader calls on the live clients (`get` and `get_all` for the v2 API, `fetch` for Data360) and answers them from the recording.
 It never invents a value: a country or series that was not recorded simply returns nothing.
 """
 from __future__ import annotations
@@ -37,7 +37,8 @@ class ReplayClient:
         if not manifest_path.is_file():
             raise LoaderError(f"No recorded World Bank answers in {directory} (there is no {MANIFEST_NAME})")
         self.manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        self._series: dict[str, list] = {}
+        self._series: dict[str, list | dict] = {}
+        self.apis: dict[str, str] = {}                     # where each series' figures were read from: "v2" or "data360"
         self._countries: list = []
         self.dates: dict[str, dt.date] = {}
         for name, entry in self.manifest["files"].items():
@@ -51,6 +52,7 @@ class ReplayClient:
                 self._countries = payloads
             else:
                 self._series[entry["code"]] = payloads
+                self.apis[entry["code"]] = entry.get("api", "v2")
                 self.dates[entry["code"]] = dt.date.fromisoformat(entry["retrieved"])
         self.countries_date = dt.date.fromisoformat(self.manifest["countries_retrieved"])
         self.from_year = int(self.manifest["from_year"])
@@ -62,8 +64,18 @@ class ReplayClient:
     def get(self, path: str, **params):
         match = re.fullmatch(r"indicators/([A-Za-z0-9._]+)", path.strip("/"))
         if match and match.group(1) in self._series:
-            return self._series[match.group(1)][0]       # the first recorded answer for a series is its description
+            recorded = self._series[match.group(1)]
+            if isinstance(recorded, dict) and recorded.get("indicator_meta") is None:
+                raise worldbank.FetchError("the v2 description was not available when this series was recorded")   # Data360 describes it then
+            return recorded["indicator_meta"] if isinstance(recorded, dict) else recorded[0]   # the series description
         raise WorldBankError("this series was not recorded")
+
+    def fetch(self, code: str, from_year: int, to_year: int) -> tuple[dict, list]:
+        """The Data360 side (what worldbank.Data360.fetch gives for a live call): the recorded metadata answer and data pages."""
+        recorded = self._series.get(code)
+        if self.apis.get(code) != "data360" or not isinstance(recorded, dict):
+            raise WorldBankError("this series was not recorded from Data360")
+        return recorded["data360_metadata"], recorded["data360_pages"]   # the loader keeps the years asked for
 
     def get_all(self, path: str, per_page: int = 1000, max_pages: int = 200, **params) -> tuple[list, list]:
         path = path.strip("/")
@@ -73,6 +85,8 @@ class ReplayClient:
             code = series.group(2)
             if code not in self._series:
                 raise WorldBankError("this series was not recorded")
+            if self.apis[code] != "v2":
+                raise WorldBankError("this series was recorded from Data360, not from the v2 API")
             first, last = _year_range(params.get("date"))
             pages = self._series[code][1:]
             rows = []
@@ -106,8 +120,9 @@ def load_recorded(session, directory: Path, countries=None) -> "worldbank.LoadRe
         entry = next((e for e in worldbank.CATALOG if e.code == code), None)
         if entry is None:
             raise LoaderError(f"{code} is recorded but is not in the indicator catalog")
-        report = worldbank.load_worldbank(session, client, countries, entries=[entry], from_year=client.from_year,
-                                          today=date, country_facts=False)
+        api = client.apis[code]
+        report = worldbank.load_worldbank(session, client, countries, entries=[entry], from_year=client.from_year, today=date,
+                                          country_facts=False, api=api, data360=client if api == "data360" else None)
         combined.indicators_loaded += report.indicators_loaded
         combined.indicators_skipped.update(report.indicators_skipped)
         for name in ("statistics_added", "statistics_updated", "statistics_unchanged", "null_values_skipped",

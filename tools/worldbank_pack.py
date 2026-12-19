@@ -5,6 +5,8 @@
 
        cd backend
        python -m app.cli load-worldbank --countries all --from-year 2000 --contact you@example.org --snapshot-dir /tmp/wb-snapshots
+       # if api.worldbank.org is failing, the figures can come from the World Bank's Data360 service instead (series descriptions still
+       # need the v2 API's indicator records); add --api data360, and --only CODE,CODE to load just some series
 
 2. Pack them (checks every file; keeps the newest recording of each series; writes compressed copies and MANIFEST.json):
 
@@ -42,16 +44,34 @@ def newest_recordings(folder: Path) -> dict[str, tuple[str, Path]]:
     return found
 
 
-def check(code: str, payloads: list) -> int:
+def check(code: str, payloads) -> int:
     """Raise if a recording is not what the loader expects. Returns the earliest year it holds."""
+    if code == "countries":
+        if not isinstance(payloads, list) or not payloads:
+            raise ValueError("empty recording")
+        for payload in payloads:
+            worldbank.split_payload(payload)
+        return 9999
+    if isinstance(payloads, dict):                                   # a series read from Data360
+        if payloads.get("format") != "data360" or not {"indicator_meta", "data360_metadata", "data360_pages"} <= set(payloads):
+            raise ValueError("not a Data360 recording")
+        described = worldbank.parse_data360_meta(payloads["data360_metadata"], code)
+        if payloads["indicator_meta"] is None:                       # the v2 API did not answer: Data360 must describe the series
+            described.as_indicator_meta(code)
+        else:
+            worldbank.parse_indicator_meta(payloads["indicator_meta"], code)
+        years = [o.year for o in worldbank.parse_data360_rows(payloads["data360_pages"])]
+        if not years:
+            raise ValueError("the recording holds no figures")
+        return min(years)
     if not isinstance(payloads, list) or not payloads:
         raise ValueError("empty recording")
     earliest = 9999
     for index, payload in enumerate(payloads):
         _, rows = worldbank.split_payload(payload)
-        if code != "countries" and index == 0:
+        if index == 0:
             worldbank.parse_indicator_meta(payload, code)
-        elif code != "countries":
+        else:
             for row in rows:
                 if isinstance(row, dict) and str(row.get("date", "")).isdigit():
                     earliest = min(earliest, int(row["date"]))
@@ -74,15 +94,17 @@ def pack(source: Path, out: Path = OUT) -> dict:
         packed = gzip.compress(json.dumps(payloads, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), 9, mtime=0)
         name = f"{code}-{date}.json.gz"
         (out / name).write_bytes(packed)
-        files[name] = {"sha256": hashlib.sha256(packed).hexdigest(), "bytes": len(packed), "code": code, "retrieved": date}
-    if len(from_years) != 1:
-        raise SystemExit(f"The recordings cover different first years: {sorted(from_years)}; load them with the same --from-year.")
+        files[name] = {"sha256": hashlib.sha256(packed).hexdigest(), "bytes": len(packed), "code": code, "retrieved": date,
+                       "api": "data360" if isinstance(payloads, dict) else "v2"} if code != "countries" else {
+            "sha256": hashlib.sha256(packed).hexdigest(), "bytes": len(packed), "code": code, "retrieved": date}
+    if not from_years or min(from_years) < 1900:
+        raise SystemExit("The recordings hold no figures.")
     manifest = {
         "about": "Raw answers of the World Bank Indicators API, compressed, exactly as returned (see tools/worldbank_pack.py). "
                  "backend/app/worldbank_replay.py loads them through the normal loader code; nothing here is edited by hand.",
         "source": worldbank.DEFAULT_BASE_URL,
         "packed_on": dt.date.today().isoformat(),
-        "from_year": from_years.pop(),
+        "from_year": min(from_years),                       # the earliest year any series holds; the replay keeps everything from there
         "countries_retrieved": recordings["countries"][0],
         "files": files,
     }

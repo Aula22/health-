@@ -46,6 +46,11 @@ CLASSIFICATION_URL = "https://datahelpdesk.worldbank.org/knowledgebase/articles/
 INDICATOR_PAGE = "https://data.worldbank.org/indicator/{code}"
 GLOSSARY_PAGE = "https://databank.worldbank.org/metadataglossary/world-development-indicators/series/{code}"
 WDI_SOURCE_ID = "2"
+# The World Bank's newer Data360 service publishes the same World Development Indicators database (WB_WDI) from a separate server,
+# in an earlier release than the v2 API at the time of writing; each statistic says which of the two it was read from and the release date.
+DATA360_BASE_URL = "https://data360api.worldbank.org/data360"
+DATA360_DATABASE = "WB_WDI"
+DATA360_PAGE_SIZE = 1000
 
 _SIX_PLACES = Decimal("0.000001")
 _MAX_ABS = Decimal(10) ** 17  # Numeric(24, 6) holds 18 digits before the decimal point
@@ -70,11 +75,12 @@ class LoaderError(Exception):
 
 # --------------------------------------------------------------------------------------- HTTP
 
-Fetch = Callable[[str, dict, float], tuple[int, bytes]]
+Fetch = Callable[..., tuple[int, bytes]]   # (url, headers, timeout) for a GET; a fourth argument, the JSON body, for a POST
 
 
-def urllib_fetch(url: str, headers: dict, timeout: float) -> tuple[int, bytes]:
-    request = urllib.request.Request(url, headers=headers)
+def urllib_fetch(url: str, headers: dict, timeout: float, body: bytes | None = None) -> tuple[int, bytes]:
+    """One GET (or, when `body` is given, one POST of JSON). Only http and https addresses are ever opened (checked by Client)."""
+    request = urllib.request.Request(url, headers=headers, data=body, method="POST" if body is not None else "GET")
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 (http/https only, checked)
             return response.status, response.read()
@@ -89,7 +95,7 @@ class Client:
 
     def __init__(self, base_url: str = DEFAULT_BASE_URL, contact: str | None = None, *, fetch: Fetch = urllib_fetch,
                  sleep: Callable[[float], None] | None = None, pause: float = 0.25, retries: int = 4,
-                 timeout: float = 60):
+                 timeout: float = 60, default_params: dict | None = None):
         if urllib.parse.urlsplit(base_url).scheme not in ("http", "https"):
             raise LoaderError("The World Bank base URL must start with http:// or https://")
         self.base_url = base_url.rstrip("/")
@@ -99,14 +105,20 @@ class Client:
         self._fetch, self._sleep = fetch, sleep or time.sleep
         self.pause, self.retries, self.timeout = max(0.0, pause), retries, timeout
         self.requests_made = 0
+        self.default_params = {"format": "json"} if default_params is None else dict(default_params)
 
     def url(self, path: str, **params) -> str:
-        query = urllib.parse.urlencode({"format": "json", **params}, safe=":;,")
-        return f"{self.base_url}/{path.strip('/')}?{query}"
+        query = urllib.parse.urlencode({**self.default_params, **params}, safe=":;,")
+        return f"{self.base_url}/{path.strip('/')}" + (f"?{query}" if query else "")
 
-    def get(self, path: str, **params):
+    def post(self, path: str, body: dict, **params):
+        """Like get, but sends `body` as JSON (the Data360 metadata search is a POST)."""
+        return self.get(path, _body=json.dumps(body).encode("utf-8"), **params)
+
+    def get(self, path: str, _body: bytes | None = None, **params):
         """Parsed JSON for one call. Raises WorldBankError (API said no) or FetchError (could not ask)."""
         url = self.url(path, **params)
+        headers = {**self.headers, "Content-Type": "application/json"} if _body is not None else self.headers
         last = "no attempt made"
         for attempt in range(self.retries + 1):
             if attempt:
@@ -115,7 +127,8 @@ class Client:
                 self._sleep(self.pause)
             self.requests_made += 1
             try:
-                status, body = self._fetch(url, self.headers, self.timeout)
+                status, body = (self._fetch(url, headers, self.timeout) if _body is None
+                                else self._fetch(url, headers, self.timeout, _body))
             except FetchError as error:
                 last = str(error)
                 continue
@@ -251,6 +264,124 @@ def parse_observations(rows: Sequence, tally: Tally | None = None) -> list[Obser
         iso2 = str(country.get("id") or "").upper()
         kept.append(Observation(iso3 if len(iso3) == 3 else None, iso2 if len(iso2) == 2 else None, year, number))
     return kept
+
+
+# ------------------------------------------------------------------------------ Data360 (second route to the same database)
+
+
+def data360_id(code: str) -> str:
+    """'SP.POP.TOTL' -> 'WB_WDI_SP_POP_TOTL', the way Data360 names a World Development Indicators series."""
+    return f"{DATA360_DATABASE}_{code.replace('.', '_')}"
+
+
+@dataclass(frozen=True)
+class Data360Meta:
+    indicator_id: str
+    name: str
+    version_date: dt.date | None  # the release of the database that the figures belong to, as Data360 states it
+    license_name: str | None
+    definition: str = ""
+    organization: str | None = None
+
+    def as_indicator_meta(self, code: str) -> "IndicatorMeta":
+        """The series description, for when the v2 API will not give it. The same rules as for the v2 description apply."""
+        if not self.name:
+            raise WorldBankError("Data360 gives the series no name")
+        if not self.definition:
+            raise WorldBankError("the World Bank publishes no definition for this indicator, so it is not loaded")
+        return IndicatorMeta(code, self.name, WDI_SOURCE_ID, "World Development Indicators", self.definition, self.organization)
+
+
+def parse_data360_meta(payload, expected_code: str) -> Data360Meta:
+    """The metadata search answers {"value": [{"series_description": {...}}]}; the series we asked for must be in it."""
+    wanted = data360_id(expected_code)
+    rows = payload.get("value") if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        raise WorldBankError("unexpected Data360 metadata response (no list of results)")
+    for row in rows:
+        description = row.get("series_description") if isinstance(row, dict) else None
+        if isinstance(description, dict) and str(description.get("idno", "")).upper() == wanted.upper():
+            version = description.get("version_statement") if isinstance(description.get("version_statement"), dict) else {}
+            try:
+                released = dt.date.fromisoformat(str(version.get("version_date"))[:10]) if version.get("version_date") else None
+            except ValueError:
+                released = None
+            licenses = description.get("license") if isinstance(description.get("license"), list) else []
+            name = _clean(licenses[0].get("name")) if licenses and isinstance(licenses[0], dict) else None
+            authors = description.get("authoring_entity") if isinstance(description.get("authoring_entity"), list) else []
+            organization = "; ".join(dict.fromkeys(_clean(a.get("affiliation") or a.get("name")) for a in authors if isinstance(a, dict)
+                                                   and _clean(a.get("affiliation") or a.get("name"))))
+            return Data360Meta(wanted, _clean(description.get("name")), released, name or None,
+                               _clean(description.get("definition_long") or description.get("definition_short")), organization or None)
+    raise WorldBankError(f"Data360 does not describe series {wanted}")
+
+
+def parse_data360_rows(pages: Sequence, tally: Tally | None = None, first: int = 1900, last: int = 2100) -> list[Observation]:
+    """Keep only national totals with a real annual number. A row for a breakdown (by sex, age or urban/rural), a scaled value or
+    anything odd is counted as malformed, never converted. Places that are not countries are dropped later, by the caller."""
+    tally = tally if tally is not None else Tally()
+    kept = []
+    for page in pages:
+        rows = page.get("value") if isinstance(page, dict) else None
+        if not isinstance(rows, list):
+            raise WorldBankError("unexpected Data360 response (no list of rows)")
+        for row in rows:
+            if not isinstance(row, dict):
+                tally.malformed += 1
+                continue
+            raw = row.get("OBS_VALUE")
+            if raw is None or str(raw).strip() == "":
+                tally.null_values += 1
+                continue
+            year_text = str(row.get("TIME_PERIOD", ""))
+            total = (row.get("SEX") in (None, "_T") and row.get("AGE") in (None, "_T") and row.get("URBANISATION") in (None, "_T")
+                     and row.get("UNIT_MULT") in (None, 0, "0") and row.get("FREQ") in (None, "A"))
+            if not total or not re.fullmatch(r"\d{4}", year_text) or isinstance(raw, bool):
+                tally.malformed += 1
+                continue
+            try:
+                number = Decimal(str(raw).strip())
+                if not number.is_finite():
+                    raise InvalidOperation
+                number = number.quantize(_SIX_PLACES, rounding=ROUND_HALF_EVEN)
+            except InvalidOperation:
+                tally.malformed += 1
+                continue
+            year = int(year_text)
+            if abs(number) >= _MAX_ABS or not first <= year <= last:
+                tally.malformed += 1
+                continue
+            iso3 = str(row.get("REF_AREA") or "").upper()
+            kept.append(Observation(iso3 if len(iso3) == 3 else None, None, year, number))
+    return kept
+
+
+class Data360:
+    """The two Data360 calls the loader needs, on top of a Client pointed at DATA360_BASE_URL (with default_params={})."""
+
+    def __init__(self, client: "Client"):
+        self.client = client
+
+    @property
+    def requests_made(self) -> int:
+        return self.client.requests_made
+
+    def fetch(self, code: str, from_year: int, to_year: int, max_pages: int = 200) -> tuple[dict, list]:
+        """(the metadata answer, every page of the data answer) for one series, all places, from_year to to_year."""
+        indicator = data360_id(code)
+        wanted = indicator.replace("'", "")
+        meta = self.client.post("metadata", {"query": f"&$filter=series_description/idno eq '{wanted}'&$select=series_description"})
+        pages, skip = [], 0
+        while len(pages) < max_pages:
+            page = self.client.get("data", DATABASE_ID=DATA360_DATABASE, INDICATOR=indicator, timePeriodFrom=from_year,
+                                   timePeriodTo=to_year, skip=skip)
+            if not isinstance(page, dict) or not isinstance(page.get("value"), list):
+                raise WorldBankError("unexpected Data360 response (no list of rows)")
+            pages.append(page)
+            skip += len(page["value"])
+            if not page["value"] or skip >= _int(page.get("count")):
+                break
+        return meta, pages
 
 
 @dataclass(frozen=True)
@@ -445,10 +576,17 @@ def _store_text_statistic(session: Session, country: Country, indicator: Indicat
 
 def load_worldbank(session: Session, client: Client, countries: Sequence[str] | None = None, *,
                    entries: Sequence[CatalogEntry] = CATALOG, from_year: int = 1990, today: dt.date | None = None,
-                   snapshot_dir: Path | None = None, chunk_size: int = 50, country_facts: bool = True) -> LoadReport:
+                   snapshot_dir: Path | None = None, chunk_size: int = 50, country_facts: bool = True,
+                   api: str = "v2", data360=None) -> LoadReport:
     """Load the catalog for the given ISO 3166-1 alpha-2 codes (None = every country in the database).
 
-    `country_facts=False` skips the region and income-group step (used when loading recorded answers series by series)."""
+    `country_facts=False` skips the region and income-group step (used when loading recorded answers series by series).
+    `api="data360"` reads each series' figures from the Data360 service (`data360` must offer `fetch`, see Data360); the series
+    description still comes from `client`, the v2 API. A series that Data360 does not carry is skipped with a reason."""
+    if api not in ("v2", "data360"):
+        raise LoaderError("api must be 'v2' or 'data360'")
+    if api == "data360" and data360 is None:
+        raise LoaderError("Loading from Data360 needs a Data360 client")
     today = today or dt.datetime.now(dt.timezone.utc).date()
     report = LoadReport(retrieval_date=today)
     if not 1900 <= from_year <= today.year:
@@ -482,7 +620,8 @@ def load_worldbank(session: Session, client: Client, countries: Sequence[str] | 
         else:
             report.countries_matched = len(wanted)
         for entry in entries:
-            _load_indicator(session, client, source, entry, by_iso3, report, today, from_year, chunk_size, snapshot_dir)
+            _load_indicator(session, client, source, entry, by_iso3, report, today, from_year, chunk_size, snapshot_dir,
+                            data360 if api == "data360" else None)
     except FetchError as error:
         session.rollback()
         report.stopped_early = str(error)
@@ -493,7 +632,7 @@ def load_worldbank(session: Session, client: Client, countries: Sequence[str] | 
         if country.country_id in loaded_ids and country.profile_status == "not_started":
             country.profile_status = "in_review"  # a person publishes it later; this never auto-publishes
     session.commit()
-    report.requests_made = client.requests_made
+    report.requests_made = client.requests_made + (data360.requests_made if api == "data360" else 0)
     return report
 
 
@@ -550,33 +689,57 @@ def _load_country_facts(session, client, source, wanted, by_iso3, report, today,
     session.commit()
 
 
-def _load_indicator(session, client, source, entry, by_iso3, report, today, from_year, chunk_size, snapshot_dir):
+def _load_indicator(session, client, source, entry, by_iso3, report, today, from_year, chunk_size, snapshot_dir, data360=None):
     code = entry.code
     if not _CODE.match(code):
         report.indicators_skipped[code] = "not a valid series code"
         return
+    meta_payload, meta = None, None
     try:
         meta_payload = client.get(f"indicators/{code}")
         meta = parse_indicator_meta(meta_payload, code)
+    except FetchError:
+        if data360 is None:
+            raise
+        meta_payload = None          # the v2 API would not answer: the series is described by Data360 instead (below)
     except WorldBankError as error:
         report.indicators_skipped[code] = str(error)
         return
 
-    base_name, api_unit, modeled = split_name_unit(meta.name)
-    payloads: list = [meta_payload]
+    payloads: list | dict = [meta_payload]
     bad_codes: list[str] = []
     tally = Tally()
     last_updated: list[dt.date] = []
+    route_note = None
 
-    def fetch(codes: list[str]) -> list[Observation]:
-        pages, rows = client.get_all(f"country/{';'.join(codes)}/indicator/{code}", date=f"{from_year}:{today.year}")
-        payloads.extend(pages)
-        last_updated.extend(h.last_updated for h in (split_payload(p)[0] for p in pages) if h.last_updated)
-        return parse_observations(rows, tally)
+    if data360 is not None:
+        try:
+            d360_meta, d360_pages = data360.fetch(code, from_year, today.year)
+            version = parse_data360_meta(d360_meta, code)
+            if meta is None:
+                meta = version.as_indicator_meta(code)
+            observations = parse_data360_rows(d360_pages, tally, from_year, today.year)
+        except WorldBankError as error:
+            report.indicators_skipped[code] = f"Data360: {error}"
+            return
+        payloads = {"format": "data360", "indicator_meta": meta_payload, "data360_metadata": d360_meta, "data360_pages": d360_pages}
+        if version.version_date:
+            last_updated.append(version.version_date)
+        route_note = (f"Figures read from the World Bank Data360 service (database {DATA360_DATABASE}, series {version.indicator_id}"
+                      + (f", release of {version.version_date}" if version.version_date else "") + ")."
+                      + (" The series description was read from Data360 too, because the v2 API did not answer for it."
+                         if meta_payload is None else ""))
+    else:
+        def fetch(codes: list[str]) -> list[Observation]:
+            pages, rows = client.get_all(f"country/{';'.join(codes)}/indicator/{code}", date=f"{from_year}:{today.year}")
+            payloads.extend(pages)
+            last_updated.extend(h.last_updated for h in (split_payload(p)[0] for p in pages) if h.last_updated)
+            return parse_observations(rows, tally)
 
-    observations: list[Observation] = []
-    for chunk in _chunks(sorted(by_iso3), chunk_size):
-        observations += _bisect(fetch, chunk, bad_codes)
+        observations = []
+        for chunk in _chunks(sorted(by_iso3), chunk_size):
+            observations += _bisect(fetch, chunk, bad_codes)
+    base_name, api_unit, modeled = split_name_unit(meta.name)
     _save_snapshot(snapshot_dir, f"{code}-{today.isoformat()}", payloads)
     report.null_values_skipped += tally.null_values
     report.malformed_rows_skipped += tally.malformed
@@ -584,7 +747,8 @@ def _load_indicator(session, client, source, entry, by_iso3, report, today, from
     published = max(last_updated) if last_updated else None
     unit = api_unit or entry.fallback_unit
     unit = unit[:60] if unit else None
-    org = f"Original data providers named by the World Bank: {meta.organization}." if meta.organization else None
+    org = " ".join(part for part in (f"Original data providers named by the World Bank: {meta.organization}." if meta.organization else None,
+                                     route_note) if part) or None
     source_label = meta.source_name or "World Bank"
     indicator = _upsert_indicator(
         session, db_code(code), name=base_name[:200], category=entry.category,
@@ -594,7 +758,7 @@ def _load_indicator(session, client, source, entry, by_iso3, report, today, from
         session, source, INDICATOR_PAGE.format(code=code), today,
         title=f"{source_label}: {base_name}"[:300],
         methodology_url=GLOSSARY_PAGE.format(code=code) if meta.source_id == WDI_SOURCE_ID else None,
-        license_url=TERMS_URL, version_label=(f"{source_label}, last updated {published}" if published else source_label)[:100],
+        license_url=TERMS_URL, version_label=(f"{source_label}, {'release' if data360 is not None else 'last updated'} {published}" if published else source_label)[:100],
         publication_date=published, geographic_coverage="Selected countries", notes=org)
 
     existing = {(s.country_id, s.reporting_year): s for s in session.scalars(select(CountryStatistic).where(

@@ -29,6 +29,7 @@ DEPLOY = ["tests/test_deployment.py"]
 RETENTION = ["tests/test_retention.py"]
 HARDENING = ["tests/test_security.py", "tests/test_low_bandwidth.py"]
 REPLAY = ["tests/test_worldbank_replay.py", "tests/test_worldbank_recorded_data.py"]
+DATA360 = ["tests/test_worldbank_data360.py"]
 STATIC_COMPARE = ["tests/test_static_api.py"]     # the copy must answer comparisons exactly as the server does
 PUBLIC = ["tests/test_static_export.py"]       # the public website built by tools/export_static.py
 ALL_ACCOUNT_SIDE = ACCOUNTS + COMMUNITY + MODERATION + ADMIN
@@ -50,6 +51,16 @@ MUTATIONS: list[tuple[str, str, str, str, list[str]]] = [
     ('compare-picks-the-earliest-common-year', '../frontend/js/static-api.js', 'common = Math.max.apply(null, shared);', 'common = Math.min.apply(null, shared);', STATIC_COMPARE),
     ('compare-takes-text-facts-as-unknown', '../frontend/js/static-api.js', "failure(TEXT_FACTS.indexOf(p.indicator) !== -1 ? 422 : 404, 'indicator')", "failure(404, 'indicator')", STATIC_COMPARE),
     ('compare-keeps-duplicate-countries', '../frontend/js/static-api.js', "if (!found.some(function (f) { return f.iso2 === c.iso2; })) found.push(c);", "found.push(c);", STATIC_COMPARE),
+    ('data360-keeps-breakdown-rows', 'app/worldbank.py', 'total = (row.get("SEX") in (None, "_T") and row.get("AGE") in (None, "_T")', 'total = (row.get("AGE") in (None, "_T")', DATA360),
+    ('data360-keeps-scaled-values', 'app/worldbank.py', 'and row.get("UNIT_MULT") in (None, 0, "0")', 'and True', DATA360),
+    ('data360-ignores-the-year-range', 'app/worldbank.py', 'if abs(number) >= _MAX_ABS or not first <= year <= last:', 'if abs(number) >= _MAX_ABS:', DATA360),
+    ('data360-accepts-another-series-description', 'app/worldbank.py', 'if isinstance(description, dict) and str(description.get("idno", "")).upper() == wanted.upper():', 'if isinstance(description, dict):', DATA360),
+    ('data360-forgets-the-release-date', 'app/worldbank.py', 'last_updated.append(version.version_date)', 'pass', DATA360),
+    ('data360-hides-the-route', 'app/worldbank.py', '                                     route_note) if part) or None', '                                     None) if part) or None', DATA360),
+    ('data360-hides-the-fallback-description', 'app/worldbank.py', 'if meta_payload is None else ""))', 'if False else ""))', DATA360),
+    ('data360-stops-when-the-v2-description-fails', 'app/worldbank.py', '        if data360 is None:\n            raise\n        meta_payload = None', '        if True:\n            raise\n        meta_payload = None', DATA360),
+    ('data360-search-is-not-exact', 'app/worldbank.py', "idno eq '{wanted}'&$select", "idno eq '{wanted}x'&$select", DATA360),
+    ('data360-recording-labelled-as-v2', '../tools/worldbank_pack.py', '"api": "data360" if isinstance(payloads, dict) else "v2"}', '"api": "v2"}', DATA360),
     # ---- sessions and sign-in -----------------------------------------------------------------------------
     ("session-never-expires", "app/accounts.py", "    if row.expires_at <= now or row.last_seen_at + dt.timedelta(days=settings.session_idle_days) <= now:", "    if False:", ACCOUNTS),
     ("session-no-absolute-limit", "app/accounts.py", "if row.expires_at <= now or row.last_seen_at", "if row.last_seen_at", ACCOUNTS),

@@ -41,36 +41,59 @@ def test_the_recording_comes_from_the_real_api_and_holds_no_test_fixture():
         assert "TEST FIXTURE" not in text and "example.org" not in text.lower()
 
 
-def test_every_recorded_series_is_in_the_catalog_with_the_worlds_banks_own_definition():
+def description_of(client, code):
+    """The series description the loader would use: the v2 one if it was recorded, else the one Data360 gave."""
+    try:
+        return wb.parse_indicator_meta(client.get(f"indicators/{code}"), code)
+    except wb.FetchError:
+        return wb.parse_data360_meta(client.fetch(code, 2000, 2026)[0], code).as_indicator_meta(code)
+
+
+def test_every_recorded_series_is_in_the_catalog_with_the_world_banks_own_definition():
     codes = [e["code"] for n, e in manifest()["files"].items() if e["code"] != "countries"]
     assert codes and set(codes) <= {e.code for e in indicator_catalog.CATALOG}
     client = replay.ReplayClient(FOLDER)
     for code in codes:
-        meta = wb.parse_indicator_meta(client.get(f"indicators/{code}"), code)
-        assert meta.definition and len(meta.definition) > 20
+        meta = description_of(client, code)
+        assert meta.definition and len(meta.definition) > 20 and meta.name
+
+
+def test_every_series_says_which_route_it_came_from_and_data360_series_carry_their_release():
+    client = replay.ReplayClient(FOLDER)
+    assert set(client.apis.values()) <= {"v2", "data360"} and client.apis
+    for code, api in client.apis.items():
+        if api == "data360":
+            meta, pages = client.fetch(code, 2000, 2026)
+            assert wb.parse_data360_meta(meta, code).version_date is not None and pages
 
 
 def test_the_loaded_numbers_are_exactly_the_recorded_numbers(tmp_path):
     engine = make_engine(f"sqlite:///{tmp_path}/r.db")
     Base.metadata.create_all(engine)
     client = replay.ReplayClient(FOLDER)
+    first = manifest()["from_year"]
     with Session(engine) as session:
         seed_reference_data(session)
         report = replay.load_recorded(session, FOLDER)
         assert report.requests_made == 0 and not report.indicators_skipped and not report.stopped_early
+        everyone = {c.iso3 for c in session.scalars(select(Country))}
         checked = 0
         for code in client.codes:
-            first = manifest()["from_year"]
-            _, found = client.get_all("country/" + ";".join(sorted({c.iso3 for c in session.scalars(select(Country))})) + f"/indicator/{code}", date=f"{first}:2026")
-            for row in found[::97]:                                   # a spread of rows from every series
-                if row.get("value") is None:
-                    continue
-                stored = session.scalars(select(CountryStatistic).join(Country, Country.country_id == CountryStatistic.country_id)
-                                         .join(Indicator, Indicator.indicator_id == CountryStatistic.indicator_id)
-                                         .where(Country.iso3 == row["countryiso3code"], Indicator.code == wb.db_code(code),
-                                                CountryStatistic.reporting_year == int(row["date"]))).one()
-                # the loader keeps six decimal places (it only removes floating-point noise, see parse_observations)
-                assert Decimal(stored.value_numeric) == Decimal(str(row["value"])).quantize(Decimal("0.000001"), rounding=ROUND_HALF_EVEN)
-                checked += 1
-        assert checked > 20
-        assert session.scalar(select(func.count()).select_from(CountryStatistic)) > 1000
+            if client.apis[code] == "data360":
+                observed = wb.parse_data360_rows(client.fetch(code, first, 2026)[1], None, first, 2026)
+            else:
+                _, found = client.get_all("country/" + ";".join(sorted(everyone)) + f"/indicator/{code}", date=f"{first}:2026")
+                observed = wb.parse_observations(found)
+            observed = [o for o in observed if o.iso3 in everyone]
+            assert observed, code
+            stored = {(r.iso3, r.year): r.value for r in (
+                type("Row", (), {"iso3": i3, "year": y, "value": v}) for i3, y, v in session.execute(
+                    select(Country.iso3, CountryStatistic.reporting_year, CountryStatistic.value_numeric)
+                    .join(CountryStatistic, CountryStatistic.country_id == Country.country_id)
+                    .join(Indicator, Indicator.indicator_id == CountryStatistic.indicator_id)
+                    .where(Indicator.code == wb.db_code(code))))}
+            # every recorded figure is stored as recorded (the loader keeps six decimals and drops floating-point noise only)
+            assert {(o.iso3, o.year): o.value for o in observed} == {k: Decimal(v) for k, v in stored.items()}, code
+            checked += len(observed)
+        assert checked > 50000
+        assert session.scalar(select(func.count()).select_from(CountryStatistic)) > 50000

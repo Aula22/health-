@@ -133,6 +133,11 @@ def main(argv: list[str] | None = None) -> None:
     load.add_argument("--from-year", type=int, default=1990)
     load.add_argument("--contact", help="your email or site; sent in the User-Agent so the World Bank can reach you")
     load.add_argument("--base-url", default=worldbank.DEFAULT_BASE_URL)
+    load.add_argument("--api", choices=["v2", "data360"], default="v2",
+                      help="where the figures come from: the v2 API (default) or the World Bank's Data360 service, which publishes the same "
+                           "database from another server (the series descriptions still come from the v2 API)")
+    load.add_argument("--data360-url", default=worldbank.DATA360_BASE_URL)
+    load.add_argument("--only", help="comma-separated series codes from the catalog (default: all of them), for example SP.POP.TOTL,SH.DYN.MORT")
     load.add_argument("--pause", type=float, default=0.25, help="seconds to wait between requests (default: 0.25)")
     load.add_argument("--snapshot-dir", type=Path, help="also save every raw API response here, for the audit trail")
     load.add_argument("--timeout", type=float, default=60.0,
@@ -199,8 +204,19 @@ def main(argv: list[str] | None = None) -> None:
             try:
                 client = worldbank.Client(args.base_url, args.contact, pause=args.pause, timeout=args.timeout, retries=args.retries)
                 codes = None if args.countries.strip().lower() == "all" else args.countries.split(",")
-                report = worldbank.load_worldbank(session, client, codes, from_year=args.from_year,
-                                                  snapshot_dir=args.snapshot_dir)
+                entries = worldbank.CATALOG
+                if args.only:
+                    wanted = [c.strip() for c in args.only.split(",") if c.strip()]
+                    unknown = [c for c in wanted if c not in {e.code for e in entries}]
+                    if unknown:
+                        raise worldbank.LoaderError(f"Not in the indicator catalog: {', '.join(unknown)}")
+                    entries = [e for e in entries if e.code in wanted]
+                data360 = None
+                if args.api == "data360":
+                    data360 = worldbank.Data360(worldbank.Client(
+                        args.data360_url, args.contact, pause=args.pause, timeout=args.timeout, retries=args.retries, default_params={}))
+                report = worldbank.load_worldbank(session, client, codes, entries=entries, from_year=args.from_year,
+                                                  snapshot_dir=args.snapshot_dir, api=args.api, data360=data360)
             except worldbank.LoaderError as error:
                 sys.exit(f"Not done: {error}")
             print("\n".join(report.lines()))
