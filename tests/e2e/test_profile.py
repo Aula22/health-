@@ -121,11 +121,11 @@ def test_missing_data_says_so_and_never_draws_anything(page, loaded_url):
 def test_topics_without_any_approved_data_are_named_not_hidden(page, loaded_url):
     open_profile(page, loaded_url, "IN")
     diseases = page.locator("#sec-diseases")
-    expect(diseases).to_contain_text("No approved data is loaded yet for this topic: Diseases with a major burden.")
-    expect(diseases).to_contain_text("No approved data is loaded yet for this topic: Neglected tropical diseases.")
-    expect(diseases).to_contain_text("No approved data is loaded yet for this topic: Rare diseases.")
+    expect(diseases).to_contain_text("No country statistics are loaded yet for this topic: Diseases with a major burden.")
+    expect(diseases).to_contain_text("No country statistics are loaded yet for this topic: Neglected tropical diseases.")
+    expect(diseases).to_contain_text("No country statistics are loaded yet for this topic: Rare diseases.")
     expect(diseases).to_contain_text("not medical advice")
-    expect(page.locator("#sec-child_labor")).to_contain_text("No approved data is loaded yet for this topic: Child labor.")
+    expect(page.locator("#sec-child_labor")).to_contain_text("No country statistics are loaded yet for this topic: Child labor.")
     expect(page.locator("#sec-education")).to_contain_text("Enrollment counts children registered at school")
     expect(page.locator("#sec-humanitarian")).to_contain_text("Interpretation is kept separate")
     # Where the site has a sourced explainer for an empty topic, the notice points to it; where it has none, it does not invent one.

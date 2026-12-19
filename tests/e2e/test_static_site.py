@@ -111,11 +111,76 @@ def test_a_country_profile_shows_the_recorded_statistics_with_their_source_and_s
     expect(content).to_contain_text(f"{latest['value']:,.0f}")                       # the recorded number, written with thousands separators
     expect(content).to_contain_text(f"Reporting year {latest['year']}")
     expect(content).to_contain_text("These figures were loaded automatically from World Bank data. A person has not reviewed them yet")
-    expect(content).to_contain_text("No approved data is loaded yet for this topic")  # topics with no series (rare diseases and so on) say so
+    expect(content).to_contain_text("No country statistics are loaded yet for this topic")  # topics with no series (rare diseases and so on) say so
     assert latest["provenance"]["retrieval_date"] and latest["provenance"]["license_url"].startswith("https://data.worldbank.org/")
     assert real_problems(page) == []
     page.goto(url + "/country.html?code=IND")                     # the three-letter code works too
     expect(page.get_by_role("heading", level=1)).to_contain_text("India")
+
+
+def facts_box(page, topic):
+    return page.locator(f"#profile-sections .sourced-facts[data-topic='{topic}']")
+
+
+def test_topics_with_no_statistics_show_sourced_statements_for_the_country_and_for_the_world(page, url):
+    """Kenya has two statements of its own about neglected tropical diseases; every country gets the worldwide ones."""
+    page.goto(url + "/country.html?code=KE")
+    page.wait_for_load_state("networkidle")
+    ntd = facts_box(page, "neglected_tropical_disease")
+    expect(ntd.get_by_role("heading", name="From official sources: Kenya")).to_be_visible()
+    expect(ntd).to_contain_text("WHO validated Kenya as having eliminated human African trypanosomiasis")
+    expect(ntd).to_contain_text("WHO certified Kenya free of Guinea-worm disease in 2018")
+    expect(ntd.get_by_role("heading", name="From official sources: worldwide")).to_be_visible()
+    expect(ntd).to_contain_text("about 1.4 billion people needed interventions against neglected tropical diseases in 2024")
+    # every statement names its source, links to it, and says what period it covers and the day it was read
+    items = ntd.locator("li.fact")
+    assert items.count() >= 9
+    for i in range(items.count()):
+        item = items.nth(i)
+        expect(item.locator("a").first).to_have_attribute("href", re.compile(r"^https://"))
+        expect(item).to_contain_text("Source:")
+        expect(item).to_contain_text("Covers:")
+        expect(item).to_contain_text("Read on 2026-12-19.")
+    expect(ntd.locator("a").first).to_have_attribute("rel", "noopener noreferrer")
+    # a peer-reviewed article is labelled as one, and links to its DOI
+    rare = facts_box(page, "rare_disease")
+    expect(rare).to_contain_text("peer-reviewed article")
+    expect(rare.get_by_role("link", name=re.compile("Estimating cumulative point prevalence")).first).to_have_attribute("href", "https://doi.org/10.1038/s41431-019-0508-0")
+    expect(rare).to_contain_text("between 3.5% and 5.9%")
+    expect(rare).to_contain_text("covers only the 67.6% of diseases")
+    assert real_problems(page) == []
+
+
+def test_a_country_with_no_statements_of_its_own_gets_the_worldwide_ones_and_says_so(page, url):
+    page.goto(url + "/country.html?code=CL")
+    page.wait_for_load_state("networkidle")
+    box = facts_box(page, "humanitarian")
+    expect(box.get_by_role("heading", name="From official sources: worldwide")).to_be_visible()
+    expect(box.get_by_role("heading", name=re.compile("^From official sources: Chile"))).to_have_count(0)
+    expect(box).to_contain_text("117.8 million people worldwide were forcibly displaced")
+    expect(box).not_to_contain_text("hosted 2.8 million")                    # Colombia's own figure is not shown on Chile's page
+
+
+def test_figures_for_one_country_are_shown_on_that_country_only(page, url):
+    page.goto(url + "/country.html?code=SD")
+    page.wait_for_load_state("networkidle")
+    box = facts_box(page, "humanitarian")
+    expect(box.get_by_role("heading", name="From official sources: Sudan")).to_be_visible()
+    expect(box).to_contain_text("9.1 million")
+    expect(box).to_contain_text("refugees from Sudan grew to 2.8 million")
+    page.goto(url + "/country.html?code=CO")
+    page.wait_for_load_state("networkidle")
+    box = facts_box(page, "humanitarian")
+    expect(box).to_contain_text("Colombia hosted 2.8 million refugees")
+    expect(box).to_contain_text("7.2 million people living in internal displacement")
+    expect(box).not_to_contain_text("refugees from Sudan grew")
+
+
+def test_the_page_with_sourced_statements_passes_axe(make_page, url):
+    page = make_page(init=[INTRO_SEEN], bypass_csp=True)
+    page.goto(url + "/country.html?code=KE")
+    expect(page.locator("#sec-humanitarian .sourced-facts li.fact").first).to_be_visible()
+    assert violations(page) == []
 
 
 def test_the_comparison_page_works_from_the_saved_profiles(page, url, static_site):

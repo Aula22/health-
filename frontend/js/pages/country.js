@@ -260,6 +260,66 @@
     return box;
   }
 
+  // ---- statements from official sources (topics with no loaded statistics) -------------------------
+  var FACTS_URL = 'data/sourced-facts.json';
+  var KIND_KEY = { peer_reviewed: 'facts.kind.peer_reviewed', official_report: 'facts.kind.official_report', official_page: 'facts.kind.official_page' };
+
+  function validFact(f) {
+    return !!f && typeof f.topic === 'string' && typeof f.scope === 'string' && typeof f.statement === 'string' && f.statement !== '' &&
+      !!f.source && typeof f.source.url === 'string' && /^https:\/\//.test(f.source.url) && typeof f.source.title === 'string' &&
+      typeof f.source.publisher === 'string' && !!KIND_KEY[f.source.kind] && typeof f.period === 'string' && typeof f.read_on === 'string';
+  }
+
+  function factItem(f) {
+    var item = GA.el('li', { 'class': 'fact' });
+    item.appendChild(text('p', 'fact-text', f.statement));
+    var meta = GA.el('p', { 'class': 'fact-meta' });
+    meta.appendChild(document.createTextNode(GA.t('facts.source') + ' '));
+    meta.appendChild(link(f.source.url, f.source.title));
+    meta.appendChild(document.createTextNode(', ' + f.source.publisher + ' (' + GA.t(KIND_KEY[f.source.kind]) + '). ' +
+      GA.t('facts.period', { period: f.period }) + ' ' + GA.t('facts.read', { date: f.read_on })));
+    item.appendChild(meta);
+    if (typeof f.note === 'string' && f.note) item.appendChild(text('p', 'fact-meta', GA.t('facts.note') + ' ' + f.note));
+    return item;
+  }
+
+  function factGroup(box, topic, part, facts, title) {
+    if (!facts.length) return;
+    var id = 'facts-' + topic + '-' + part;
+    box.appendChild(GA.el('h3', { id: id, text: title }));
+    var list = GA.el('ul', { 'class': 'fact-list' });
+    list.setAttribute('aria-labelledby', id);
+    facts.forEach(function (f) { list.appendChild(factItem(f)); });
+    box.appendChild(list);
+  }
+
+  function fillFacts(country, doc) {
+    var all = (doc && Array.isArray(doc.facts) ? doc.facts : []).filter(validFact);
+    content.querySelectorAll('.sourced-facts').forEach(function (box) {
+      var topic = box.getAttribute('data-topic');
+      var own = all.filter(function (f) { return f.topic === topic && f.scope === country.iso3; });
+      var world = all.filter(function (f) { return f.topic === topic && f.scope === 'global'; });
+      box.textContent = '';
+      if (!own.length && !world.length) return;
+      box.appendChild(text('p', 'fact-intro', GA.t('facts.intro')));
+      factGroup(box, topic, 'country', own, GA.t('facts.title.country', { name: country.name }));
+      factGroup(box, topic, 'world', world, GA.t('facts.title.world'));
+    });
+  }
+
+  function loadFacts(country) {
+    if (!content.querySelector('.sourced-facts')) return;
+    fetch(FACTS_URL, { headers: { Accept: 'application/json' }, credentials: 'omit' }).then(function (res) {
+      if (!res.ok) throw new Error('facts ' + res.status);
+      return res.json();
+    }).then(function (doc) { fillFacts(country, doc); }, function () {
+      content.querySelectorAll('.sourced-facts').forEach(function (box) {
+        box.textContent = '';
+        box.appendChild(text('p', 'missing', GA.t('facts.error')));
+      });
+    });
+  }
+
   // Profile topic -> the section of issues.html that explains it.
   var EXPLAINER = { neglected_tropical_disease: 'ntd', rare_disease: 'rare' };
 
@@ -277,6 +337,10 @@
         notice.appendChild(GA.el('a', { href: 'issues.html#' + EXPLAINER[category], text: GA.t('profile.nodata.explainer', { topic: topic }) }));
       }
       wrapper.appendChild(notice);
+      // Statements from official sources fill in under the notice once the facts file has loaded (see fillFacts).
+      var facts = GA.el('div', { 'class': 'sourced-facts' });
+      facts.setAttribute('data-topic', category);
+      wrapper.appendChild(facts);
     });
     if (key === 'progress') wrapper.appendChild(progressSummary(all));
     if (!section.indicators.length) {
@@ -464,6 +528,7 @@
     content.hidden = false;
     loadWays(p.country);
     loadPhotos(p.country);
+    loadFacts(p.country);
   }
 
   function load() {

@@ -327,6 +327,13 @@ html.intro-open { overflow: hidden; }
 .section-intro { color: var(--ga-text-muted); }
 .fact-note { display: block; color: var(--ga-text-muted); font-size: .92rem; }
 .notice { padding: .6rem .9rem; border-left: 6px solid var(--ga-blue); background: var(--ga-sky); border-radius: 0 var(--radius-control) var(--radius-control) 0; max-width: 68ch; }
+.sourced-facts { margin: 1rem 0 1.5rem; max-width: 68ch; }
+.sourced-facts h3 { font-size: 1.1rem; margin: 1.25rem 0 .5rem; }
+.fact-intro { color: var(--ga-text-muted); font-size: .95rem; }
+.fact-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.fact { padding: .7rem .9rem; background: var(--ga-surface); border: 1px solid var(--ga-border); border-radius: var(--radius-control); }
+.fact-text { margin: 0 0 .35rem; }
+.fact-meta { margin: 0 0 .2rem; color: var(--ga-text-muted); font-size: .9rem; overflow-wrap: anywhere; }
 .alert-info { margin-bottom: 1.25rem; border-color: var(--ga-accent); }
 .stat-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); margin-top: 1rem; }
 .stat { background: var(--ga-bg); border: 1px solid var(--ga-border); border-radius: var(--radius-control); padding: 1rem 1.1rem; min-width: 0; }

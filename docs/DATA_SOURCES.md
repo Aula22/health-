@@ -101,6 +101,17 @@ WHO Data, WHO Global Health Observatory, UNICEF Data, UNESCO Institute for Stati
 
 Sources suggested in the research notes (IHME, JMP, FAOSTAT, NTD, Orphanet, GARD, UNHCR, HDX) stay **pending review** until a person approves them.
 
+### 4.1 Statements from official sources (added 19 December 2026)
+Three profile topics have no loaded country statistics: neglected tropical diseases, rare diseases and humanitarian figures (the World Bank archived its refugee and displacement series, see the status paragraph at the top, and nothing else on the approved list carries the other two). On 19 December 2026 the project owner asked in chat that the site "only add information you can get and use other credible peer reviewed articles, websites". Those pages therefore carry **statements and figures that a publisher states on its own page**, kept in `frontend/data/sourced-facts.json` and written by `tools/build_sourced_facts.py` (run it, commit the result; `--check` compares). They are not loaded statistics, never enter the database, and are shown under a separate heading, "From official sources", with the country's own statements first and the worldwide ones after (labelled as the same on every country page).
+
+Rules for an entry (enforced by `backend/tests/test_sourced_facts.py`):
+- It is written in our own words; any number must appear in the wording of the page or document itself. A figure known only from a tool's summary of a page is left out (several were, after two summaries mislabelled percentages). Where one page was unclear, a second page of the same publisher was read (for example UNHCR's press summary for the host-country figures).
+- It names the publisher, links to the page (https only, from a short list of hosts: WHO and its regional offices, UNHCR, IDMC and the Norwegian Refugee Council's press release on IDMC's report, and the DOI resolver for the one journal article), says the period it covers and the day it was read, and adds a note where the source itself states a limit.
+- It makes no claim the site cannot back: no "verified", no endorsement. A person at this project has not reviewed any of it, and the page says so.
+- A statement about one country is shown on that country only; a worldwide figure is never shown as a country figure.
+
+Sources used: the World Health Organization (neglected tropical diseases: the NTD Day 2026 page, Global Health Observatory page, questions and answers, the December 2025 progress update, the Kenya sleeping-sickness release, the African Region message, the 2025 lymphatic-filariasis report; rare diseases: the World Health Assembly daily update of 24 May 2025, with PAHO's summary of the resolution); one peer-reviewed article (Nguengang Wakap and others, *European Journal of Human Genetics* 28:165-173, 2020, doi 10.1038/s41431-019-0508-0, which also states its own limits); UNHCR (*Global Trends 2025*, published June 2026, its web summary, press release and refugee-statistics page); and the Internal Displacement Monitoring Centre (*Global Report on Internal Displacement 2026*, summary, with the Norwegian Refugee Council's press release repeating its country figures). These are intergovernmental agencies, an international monitoring body and a peer-reviewed journal; none is a campaigning group. Known limits: UNHCR and IDMC figures are reported by governments and agencies and IDMC itself says nearly three-quarters of the countries hosting conflict-displaced people lacked up-to-date data at the end of 2025; WHO's count of countries that have eliminated at least one NTD changes as countries are acknowledged (the file says "as of 1 December 2026"); the rare-disease prevalence is an estimate from partial data. To refresh: read the newer editions, edit `FACTS` in the script, and update `READ`.
+
 ## 5. How to load real data
 ```bash
 cd backend
@@ -123,6 +134,6 @@ Exit status is 1 if the run stopped early (the report says why and what was kept
 1. Re-read the World Bank terms of use (3.2) before launch; terms can change.
 2. Fill `sources.license_summary` for the World Bank from 3.2 (the About page already carries the CC BY 4.0 attribution text and links to the terms).
 3. A person reviews each loaded profile (the verification workflow is part of the later admin phase). Until then every figure says "unreviewed".
-4. Add approved sources for the topics that currently have none (section 3.1).
+4. Add approved sources for the topics that currently have none (section 3.1), and have a person review the statements in 4.1 (they are labelled unreviewed).
 5. Refresh `data/worldbank/` at least once a year (3.6) and commit it.
 6. Decide whether to approve a source for refugee and displacement figures (UNHCR is pending review; IDMC is on no list), since the World Bank has archived its own series (section 1, status paragraph). Optionally refresh the 24 Data360 series from the v2 API's newer release now that it answers again (3.6).
