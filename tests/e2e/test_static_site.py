@@ -117,6 +117,17 @@ def test_the_ways_to_help_directory_lists_the_real_listings_and_filters_them(pag
     assert real_problems(page) == []
 
 
+def test_a_country_page_lists_the_organizations_with_a_documented_program_there(page, url):
+    page.goto(url + "/country.html?code=KE")
+    expect(page.get_by_role("heading", level=1)).to_contain_text("Kenya")
+    ways = page.locator("#ways-list")
+    expect(ways.get_by_role("link", name=re.compile("Direct Relief"))).to_be_visible()
+    assert ways.locator("ul.ways > li").count() >= 3
+    expect(ways.locator("a[href*='help.html?country=KE']").first).to_be_visible()   # the full list for this country
+    page.goto(url + "/country.html?code=US")                                         # no listing names the United States
+    expect(page.locator("#ways-list")).to_contain_text("No organization with a documented program in")
+
+
 def test_a_listing_offers_a_link_to_the_public_issue_page_and_no_form(page, url):
     page.goto(url + "/help.html")
     expect(page.locator("article").first).to_be_visible()

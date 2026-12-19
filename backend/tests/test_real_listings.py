@@ -114,6 +114,9 @@ def test_the_public_api_serves_them_with_the_official_donation_link(client):
     for record in RECORDS:
         shown = by_slug[record["slug"]]
         assert shown["status"] == "website_identified" and shown["independent_audit_documented"] is False
-        for given, served in zip(record["programs"], shown["programs"]):
+        served_by_name = {s["name"]: s for s in shown["programs"]}  # the API orders programs itself, so match by name
+        assert set(served_by_name) == {g["name"] for g in record["programs"]}
+        for given in record["programs"]:
+            served = served_by_name[given["name"]]
             assert served["donation_url"] == given["donation_url"]
             assert sorted(c["iso2"] for c in served["countries"]) == sorted(given["countries"])

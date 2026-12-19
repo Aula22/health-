@@ -95,4 +95,4 @@ Every record states its source pages. The first real listings (read on 18 Decemb
 - No person has reviewed any listing; none is `verified`.
 - There is no administrator web page; the command line is the only admin tool until the community and accounts work (Phase 5).
 - Reports go to the database only; nobody is notified automatically.
-- The directory has two organizations. It is not a list of "the best" or "the most needed" charities and should not be read as one.
+- The directory has twelve organizations, a small and uneven sample (several of them describe themselves as faith-based relief charities, and large parts of the world have few or no listings). It is not a list of "the best" or "the most needed" charities and should not be read as one.

@@ -119,7 +119,7 @@ Full rules, labels, JSON import format and admin commands are in `docs/CHARITY_D
 
 **Frontend.** All text comes from `en.json` keys built from the codes (`help.issue.<code>` and so on; a static test checks that every code has text). Links from data are followed only if they are `https` (`httpsUrl` in `help.js`); donation buttons are plain links followed by the host name, never scripts; text is inserted with `textContent`; the URL keeps the filters so a view can be shared; unknown filter values from the address bar are ignored and never sent to the API.
 
-**Honesty about content.** The directory starts empty. The two organizations in `data/organizations/listings.json` were read from their own official pages and are labelled "Official website identified"; none is verified and nobody has reviewed them yet. Test fixtures (invented organizations named "TEST FIXTURE …" on `example.org`) exist only inside the test suites and are never loaded into a real database.
+**Honesty about content.** The directory starts empty. The twelve organizations in `data/organizations/listings.json` were read from their own official pages and are labelled "Official website identified"; none is verified and nobody has reviewed them yet. Test fixtures (invented organizations named "TEST FIXTURE …" on `example.org`) exist only inside the test suites and are never loaded into a real database.
 
 ## 3d. Phase 5: accounts, community and moderation
 
@@ -179,7 +179,7 @@ All interface text is in `frontend/locales/en.json`. Pages ship with the English
 1. **Foundation (done).** Project, API, database, navigation, design, responsive layout, country list and profile shell, source registry.
 2. **Interactive globe and opening intro (done).** Globe, country selection, non-globe navigation, intro, photo pipeline. Photographs themselves still need to be fetched and reviewed by a person (see `docs/MEDIA_POLICY.md`).
 3. **Country profiles (this release, built and tested; real data still to load).** Loader, profile and comparison API, profile page, charts with text alternatives, comparison page. Real World Bank figures are not loaded yet because the API host is blocked in the development sandbox (see `docs/DATA_SOURCES.md`).
-4. **Charity directory (built and tested; two unverified listings loaded).** Verification checks, public reports and admin commands are in place; no listing has been reviewed by a person yet.
+4. **Charity directory (built and tested; twelve unverified listings loaded).** Verification checks, public reports and admin commands are in place; no listing has been reviewed by a person yet.
 5. **Community with accounts and moderation (built and tested).** Backend, sixteen pages, administrator dashboard, privacy, terms and guidelines pages. Needs people (moderators) and a legal review before it is opened to the public; see `docs/COMMUNITY.md` section 7.
 6. **Security and accessibility (built and tested by software).** Hardening, access-rule tests, least-privilege database test, axe and keyboard tests, low-bandwidth tests, the three review documents. A person must still test with screen readers, and an outside security review has not happened.
 7. **Deployment (files written and tested as far as this workspace allows).** Migrations, production check, Docker/Compose/Caddy files, CI, the public website (plain files, no accounts) built for GitHub Pages. GitHub has not run the workflow yet, the server version has not been deployed anywhere, and Docker was never run.

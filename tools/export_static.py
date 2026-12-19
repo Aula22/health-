@@ -42,7 +42,7 @@ GITHUB_PRIVACY_URL = "https://docs.github.com/en/site-policy/privacy-policies/gi
 INDEXED_PAGES = ("index.html", "explore.html", "issues.html", "help.html", "about.html", "privacy.html", "terms.html")
 NOT_INDEXED_PAGES = ("search.html", "compare.html", "404.html")   # results pages and pages with nothing of their own to list
 READ_LINKS = (("index.html", "nav.home"), ("explore.html", "nav.explore"), ("issues.html", "nav.issues"), ("help.html", "nav.help"), ("about.html", "nav.about"))
-REVIEWER = "AI-assisted research, not a human review"      # the same label start.sh records for the two real listings
+REVIEWER = "AI-assisted research, not a human review"      # the same label start.sh records for the real listings
 LISTINGS = ROOT / "data" / "organizations" / "listings.json"
 
 
