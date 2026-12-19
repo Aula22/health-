@@ -1,8 +1,10 @@
-// First-visit introduction: an automatic tour. The globe makes one full 360-degree turn; as it passes the
-// countries, the credited photographs that a person has reviewed and approved appear on the globe and
-// beside it. When the turn is complete the overlay fades and the normal home page is underneath.
-// It can be skipped (button or Esc) or paused at any time, and it can be replayed from the home page.
-// With reduced motion, or without WebGL, the same photographs are shown as a still gallery instead.
+// First-visit introduction, in two short parts (about 25 seconds in all).
+//   1. A photo reel: a few credited photographs, one after another, each with its credit and license on screen.
+//   2. A tour of the globe: one full 360-degree turn that rests on a few more photographs, pinned on their countries.
+// Only photographs that a person has reviewed and approved are used. When the turn is complete the overlay
+// fades and the normal home page is underneath. The intro can be skipped (button or Esc) or paused at any time,
+// and it can be replayed from the home page. With reduced motion, the photographs are shown as a still gallery
+// instead; without WebGL, the reel plays and the globe is left out.
 (function () {
   'use strict';
 
@@ -13,10 +15,15 @@
 
   var KEY = 'ga.introSeen';
   var TIME_SCALE = Math.max(1, Number(GA.config && GA.config.introTimeScale) || 1);  // tests run the tour faster
-  var MAX_PHOTOS = 6;          // a longer tour stops being an introduction
-  var DWELL_S = 2.8;           // seconds the globe rests on each photograph
+  var REEL_MAX = 4;            // photographs in the reel
+  var REEL_MIN = 2;            // fewer than this is not a reel: those photographs go on the globe instead
+  var SLIDE_S = 3.75;          // seconds each reel photograph is on screen (4 x 3.75 = a 15 second reel)
+  var SLIDE_FADE_S = 0.7;      // seconds a photograph takes to fade in over the one before it
+  var TOUR_MAX = 3;            // photographs the globe rests on
+  var STILL_MAX = 6;           // photographs in the still gallery (reduced motion)
+  var DWELL_S = 1.8;           // seconds the globe rests on each photograph
   var DRIFT_DEG = 2;           // slow creep east while resting, so the picture never looks frozen
-  var SPIN_DPS = 50;           // average degrees per second while turning between photographs
+  var SPIN_DPS = 80;           // average degrees per second while turning between photographs
   var EMPTY_SPIN_S = 5;        // the turn when there are no photographs to show
   var FADE_MS = 500;
   var PRELOAD_MS = 4000;       // wait this long at most for the photographs to download
@@ -24,7 +31,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var els = {
-    globe: $('intro-globe'), cards: $('intro-cards'), skip: $('intro-skip'), toggle: $('intro-toggle'),
+    globe: $('intro-globe'), reel: $('intro-reel'), cards: $('intro-cards'), skip: $('intro-skip'), toggle: $('intro-toggle'),
     cont: $('intro-continue'), live: $('intro-live'), progress: $('intro-progress'), replay: $('replay-intro')
   };
   var openCount = 0;
@@ -33,7 +40,8 @@
   function freshState() {
     return {
       open: false, replay: false, token: 0, mode: 'closed', playing: true, t: 0, last: null, raf: 0, ending: null,
-      plan: null, photos: [], order: [], cards: [], pins: [], active: -1, globe: null, altitudes: null, returnFocus: null, inerted: []
+      plan: null, photos: [], order: [], cards: [], pins: [], active: -1, globe: null, altitudes: null, returnFocus: null, inerted: [],
+      reel: null, reelT: 0, reelActive: -1
     };
   }
   state = freshState();
@@ -185,9 +193,9 @@
 
   function separator(parent) { parent.appendChild(document.createTextNode(' · ')); }
 
-  function buildCard(photo) {
-    var img = GA.el('img', { alt: photo.alt_text, src: photo.url, decoding: 'async' });
-    var frame = GA.el('div', { class: 'intro-frame' }, [img]);
+  // The words under a photograph: caption, where and when, credit, license, and links to the original and the country profile.
+  // The reel and the globe's cards share this, so a photograph is credited the same way wherever it appears.
+  function buildCaption(photo) {
     var where = [];
     if (photo.country_name) where.push(photo.country_name);
     if (photo.taken_year) where.push(GA.t('intro.year', { year: photo.taken_year }));
@@ -204,8 +212,19 @@
         'country.html?code=' + encodeURIComponent(photo.country_iso2), false);
       profile.addEventListener('click', markSeen);
     }
-    var caption = GA.el('figcaption', {}, [GA.el('p', { class: 'intro-caption', text: photo.caption }), meta, links]);
-    return GA.el('figure', { class: 'intro-card' }, [frame, caption]);
+    return GA.el('figcaption', {}, [GA.el('p', { class: 'intro-caption', text: photo.caption }), meta, links]);
+  }
+
+  function buildCard(photo) {
+    var img = GA.el('img', { alt: photo.alt_text, src: photo.url, decoding: 'async' });
+    var frame = GA.el('div', { class: 'intro-frame' }, [img]);
+    return GA.el('figure', { class: 'intro-card' }, [frame, buildCaption(photo)]);
+  }
+
+  function buildSlide(photo) {
+    var img = GA.el('img', { alt: photo.alt_text, src: photo.url, decoding: 'async' });
+    var caption = buildCaption(photo);
+    return { el: GA.el('figure', { class: 'reel-slide' }, [img, caption]), img: img, caption: caption };
   }
 
   function buildPin(photo) {
@@ -257,8 +276,8 @@
   }
 
   // ---- loading -------------------------------------------------------------------------------
-  // One photograph per country in turn, so a capped tour still covers as many places as it can.
-  function pickVariety(list) {
+  // One photograph per country in turn, so a capped selection still covers as many places as it can.
+  function pickVariety(list, max) {
     var queues = [];
     var index = {};
     list.forEach(function (photo) {
@@ -267,8 +286,8 @@
       queues[index[key]].push(photo);
     });
     var picked = [];
-    while (picked.length < MAX_PHOTOS && queues.some(function (q) { return q.length; })) {
-      queues.forEach(function (q) { if (q.length && picked.length < MAX_PHOTOS) picked.push(q.shift()); });
+    while (picked.length < max && queues.some(function (q) { return q.length; })) {
+      queues.forEach(function (q) { if (q.length && picked.length < max) picked.push(q.shift()); });
     }
     return picked;
   }
@@ -294,6 +313,29 @@
     });
   }
 
+  // A different mix each visit, so a long list of photographs is not always represented by the same few.
+  function shuffled(list) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i -= 1) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var x = a[i]; a[i] = a[j]; a[j] = x;
+    }
+    return a;
+  }
+
+  // Which photographs go where. The reel and the globe get different photographs when there are enough of them,
+  // so the whole intro shows as many places as it can; with only a few photographs they are simply shared.
+  function chooseSets(valid) {
+    var all = shuffled(valid);
+    if (reduced) return { reel: [], tour: [], still: pickVariety(all, STILL_MAX) };
+    var reel = pickVariety(all, REEL_MAX);
+    var rest = all.filter(function (p) { return reel.indexOf(p) < 0; });
+    var places = {};
+    rest.forEach(function (p) { places[p.country_iso2 || ''] = true; });
+    // The globe takes the photographs the reel left over, unless those are all from one place (then it is not much of a tour).
+    return { reel: reel, tour: pickVariety(Object.keys(places).length >= 2 ? rest : all, TOUR_MAX), still: [] };
+  }
+
   function loadPhotos() {
     return GA.apiGet('/media/intro').then(function (list) {
       var seen = {};
@@ -302,8 +344,14 @@
         seen[p.url] = true;
         return true;
       });
-      return preload(pickVariety(valid));
-    }).catch(function () { return []; });  // no photographs is a normal, supported state
+      var sets = chooseSets(valid);
+      var wanted = [];
+      sets.reel.concat(sets.tour, sets.still).forEach(function (p) { if (wanted.indexOf(p) < 0) wanted.push(p); });
+      return preload(wanted).then(function (loaded) {
+        function usable(group) { return group.filter(function (p) { return loaded.indexOf(p) >= 0; }); }
+        return { reel: usable(sets.reel), tour: usable(sets.tour), still: usable(sets.still) };
+      });
+    }).catch(function () { return { reel: [], tour: [], still: [] }; });  // no photographs is a normal, supported state
   }
 
   function startGlobe() {
@@ -317,7 +365,7 @@
       .then(function (controller) { return controller; }, function () { return null; });
   }
 
-  // ---- the tour ------------------------------------------------------------------------------
+  // ---- the timeline: the reel, then the tour ---------------------------------------------------
   function updateToggle() {
     els.toggle.textContent = GA.t(state.playing ? 'intro.pause' : 'intro.play');
   }
@@ -327,33 +375,109 @@
     updateToggle();
   }
 
+  function playing() { return state.mode === 'reel' || state.mode === 'tour'; }
+
+  // How far through the whole intro (reel and tour together) we are, 0 to 1.
+  function progressNow() {
+    var reelLength = state.reel ? state.reel.duration : 0;
+    var tourLength = state.plan ? state.plan.duration : 0;
+    if (!(reelLength + tourLength)) return 0;
+    var done = state.mode === 'reel' ? state.reelT : reelLength + state.t;
+    return clamp(done / (reelLength + tourLength), 0, 1);
+  }
+
+  function showProgress() { els.progress.style.width = (progressNow() * 100).toFixed(1) + '%'; }
+
   function apply(t) {
     var pose = poseAt(state.plan, t);
     var altitude = lerp(state.altitudes.spin, state.altitudes.dwell, pose.zoom);
     state.globe.setView(pose.lat, ((pose.lng + 180) % 360 + 360) % 360 - 180, altitude);
     activate(pose.seg.kind === 'dwell' ? pose.seg.stop : -1);
-    els.progress.style.width = (clamp(t / state.plan.duration, 0, 1) * 100).toFixed(1) + '%';
+    showProgress();
+  }
+
+  function schedule() {
+    if (!state.raf && state.open) state.raf = window.requestAnimationFrame(tick);
   }
 
   function tick(now) {
     state.raf = 0;
-    if (!state.open || state.mode !== 'tour') return;
-    if (state.last !== null && state.playing && !document.hidden) state.t += Math.min(0.1, (now - state.last) / 1000);
+    if (!state.open || !playing()) return;
+    var step = state.last !== null && state.playing && !document.hidden ? Math.min(0.1, (now - state.last) / 1000) : 0;
     state.last = now;
-    if (state.t >= state.plan.duration) { state.t = state.plan.duration; apply(state.t); finishTour(); return; }
-    apply(state.t);
-    state.raf = window.requestAnimationFrame(tick);
+    if (state.mode === 'reel') {
+      state.reelT += step;
+      if (state.reelT >= state.reel.duration) leaveReel(); else applyReel(state.reelT);
+    } else {
+      state.t += step;
+      if (state.t >= state.plan.duration) { state.t = state.plan.duration; apply(state.t); finishIntro(); return; }
+      apply(state.t);
+    }
+    schedule();
   }
 
-  function finishTour() {
-    if (state.mode !== 'tour') return;
+  function finishIntro() {
+    if (!playing()) return;
     state.mode = 'ending';
     overlay.classList.add('is-ending');
     var token = state.token;
     state.ending = window.setTimeout(function () { if (token === state.token) close(); }, reduced ? 0 : FADE_MS);
   }
 
-  function startTour(photos, controller) {
+  // ---- the reel -------------------------------------------------------------------------------
+  // Each photograph fades in over the one before it and drifts slowly (a still picture kept alive), and its caption,
+  // credit and license sit on it in real text. Everything is a function of the reel's clock, so pausing freezes it.
+  function startReel(photos) {
+    var k = 1 / TIME_SCALE;
+    var slides = photos.map(buildSlide);
+    slides.forEach(function (slide) { els.reel.appendChild(slide.el); });
+    state.reel = { photos: photos, slides: slides, slide: SLIDE_S * k, fade: SLIDE_FADE_S * k, duration: SLIDE_S * k * photos.length };
+    state.mode = 'reel';
+    state.reelT = 0;
+    state.reelActive = -1;
+    state.last = null;
+    overlay.classList.add('is-reeling');
+    els.toggle.hidden = false;
+    updateToggle();
+    applyReel(0);
+    schedule();
+  }
+
+  function applyReel(t) {
+    var reel = state.reel;
+    var current = clamp(Math.floor(t / reel.slide), 0, reel.slides.length - 1);
+    reel.slides.forEach(function (slide, i) {
+      var local = t - i * reel.slide;                                            // seconds since this photograph began
+      var shown = i === 0 || local > 0;
+      var drift = clamp(local / (reel.slide + reel.fade), 0, 1);                 // keeps drifting while the next one fades in
+      var enter = clamp((local - reel.fade * 0.3) / reel.fade, 0, 1);            // caption in, once the picture is mostly there
+      var leave = i === reel.slides.length - 1 ? 1 : clamp(((i + 1) * reel.slide - t) / (reel.fade * 0.6), 0, 1);
+      slide.el.style.opacity = shown ? String(i === 0 ? 1 : clamp(local / reel.fade, 0, 1)) : '0';
+      slide.img.style.transform = 'scale(' + (1.04 + 0.07 * drift).toFixed(4) + ') translateX(' + ((i % 2 ? -1 : 1) * (1 - 2 * drift)).toFixed(3) + '%)';
+      slide.caption.style.opacity = String(Math.min(enter, leave));
+      slide.el.classList.toggle('is-current', i === current);
+      if (i === current) slide.el.removeAttribute('aria-hidden'); else slide.el.setAttribute('aria-hidden', 'true');  // one photograph at a time for a screen reader
+    });
+    if (current !== state.reelActive) {
+      state.reelActive = current;
+      var photo = reel.photos[current];
+      els.live.textContent = GA.t('intro.announce', {
+        n: current + 1, total: reel.photos.length, country: photo.country_name || '', caption: photo.caption
+      });
+    }
+    showProgress();
+  }
+
+  // The reel is over: on to the globe, or, with no globe, out of the intro.
+  function leaveReel() {
+    state.reelT = state.reel.duration;
+    applyReel(state.reelT);
+    if (state.plan) playTour(); else finishIntro();
+  }
+
+  // ---- the tour -------------------------------------------------------------------------------
+  // The tour is made ready first (so the globe is already at its starting view behind the reel) and played when the reel ends.
+  function prepareTour(photos, controller) {
     var placeable = photos.filter(function (p) { return p.country_iso2 && controller.hasCountry(p.country_iso2); });
     var stops = placeable.map(function (p) { return controller.countryPoint(p.country_iso2); });
     state.globe = controller;
@@ -364,18 +488,25 @@
     state.cards = placeable.map(buildCard);
     state.cards.forEach(function (card) { els.cards.appendChild(card); });
     if (placeable.length) placePins(placeable, controller);
+    state.t = 0;
+    state.active = -1;
+    apply(0);
+  }
+
+  function playTour() {
     state.mode = 'tour';
     state.t = 0;
     state.last = null;
-    state.active = -1;
+    overlay.classList.remove('is-reeling');  // the reel fades out over the globe
+    els.live.textContent = '';               // the tour announces its own photographs
     overlay.classList.add('is-touring');
     els.toggle.hidden = false;
     updateToggle();
     apply(0);
-    state.raf = window.requestAnimationFrame(tick);
+    schedule();
   }
 
-  // Reduced motion or no 3D: the same photographs, standing still, and the person decides when to go on.
+  // Reduced motion: the same photographs, standing still, and the person decides when to go on.
   function startStatic(photos) {
     state.mode = 'static';
     state.photos = photos;
@@ -387,14 +518,22 @@
     els.cont.focus();
   }
 
-  function begin(token, photos, controller) {
+  function begin(token, sets, controller) {
     if (token !== state.token || !state.open) { if (controller) controller.destroy(); return; }
-    if (controller) { startTour(photos, controller); return; }
-    if (photos.length) { startStatic(photos); return; }
+    var reelPhotos = sets.reel.length >= REEL_MIN ? sets.reel : [];
+    if (controller) {
+      // With a single photograph (too few for a reel) the globe gets it, as it always has.
+      prepareTour(sets.tour.length ? sets.tour : sets.reel, controller);
+      if (reelPhotos.length) startReel(reelPhotos); else playTour();
+      return;
+    }
+    if (reelPhotos.length) { startReel(reelPhotos); return; }       // no 3D: the reel is the whole intro
+    var still = sets.still.length ? sets.still : sets.reel.concat(sets.tour);
+    if (still.length) { startStatic(still); return; }
     close(!reduced);  // nothing to show: leave quietly, and try again next visit unless motion was switched off on purpose
   }
 
-  function onResize() { if (state.mode === 'tour') state.altitudes = computeAltitudes(); }
+  function onResize() { if (state.mode === 'tour' || state.mode === 'reel') state.altitudes = computeAltitudes(); }
 
   // ---- open / close --------------------------------------------------------------------------
   function open(isReplay) {
@@ -408,11 +547,12 @@
     state.returnFocus = document.activeElement;
 
     els.cards.textContent = '';
+    els.reel.textContent = '';
     els.live.textContent = '';
     els.progress.style.width = '0%';
     els.toggle.hidden = true;
     els.cont.hidden = true;
-    overlay.classList.remove('is-static', 'is-ending', 'is-touring', 'has-card');
+    overlay.classList.remove('is-static', 'is-ending', 'is-touring', 'is-reeling', 'has-card');
     root.classList.add('intro-open');
     setInert(true);
     document.addEventListener('keydown', onKey, true);
@@ -439,9 +579,10 @@
     document.removeEventListener('keydown', onKey, true);
     window.removeEventListener('resize', onResize);
     els.cards.textContent = '';
+    els.reel.textContent = '';
     els.globe.textContent = '';
     els.live.textContent = '';
-    overlay.classList.remove('is-static', 'is-ending', 'is-touring', 'has-card');
+    overlay.classList.remove('is-static', 'is-ending', 'is-touring', 'is-reeling', 'has-card');
     if (dontRemember !== true) markSeen();
 
     root.classList.remove('intro-open');
@@ -463,13 +604,15 @@
   els.cont.addEventListener('click', function () { close(); });
   els.toggle.addEventListener('click', function () { setPlaying(!state.playing); });
   // Someone reading a photograph's links should not have them vanish: focusing inside a card pauses the tour.
-  els.cards.addEventListener('focusin', function () { if (state.mode === 'tour' && state.playing) setPlaying(false); });
+  function pauseForReading() { if (playing() && state.playing) setPlaying(false); }
+  els.cards.addEventListener('focusin', pauseForReading);
+  els.reel.addEventListener('focusin', pauseForReading);
 
   window.GAIntro = {
     open: function () { open(true); },
     close: function () { close(); },
     isOpen: function () { return state.open; },
-    isPlaying: function () { return state.open && state.mode === 'tour' && state.playing; },
+    isPlaying: function () { return state.open && playing() && state.playing; },
     // For tests: what the tour is doing right now, and the camera path as plain data.
     status: function () {
       var pov = state.globe ? state.globe.world.pointOfView() : null;
@@ -478,12 +621,15 @@
         duration: state.plan ? state.plan.duration : 0,
         progress: state.plan ? state.t / state.plan.duration : 0,
         photos: state.photos ? state.photos.length : 0, pov: pov, order: state.order.slice(), pins: state.pins.length,
+        reel: state.reel ? { photos: state.reel.photos.length, duration: state.reel.duration, t: state.reelT, current: state.reelActive } : null,
         dwells: state.plan ? state.plan.segments.filter(function (s) { return s.kind === 'dwell'; })
           .map(function (s) { return { t0: s.t0, t1: s.t1, stop: s.stop }; }) : []
       };
     },
     _plan: function (stops) { return buildPlan(stops); },
-    _seek: function (t) { if (state.mode === 'tour') { state.t = clamp(t, 0, state.plan.duration); apply(state.t); } }
+    _seek: function (t) { if (state.mode === 'tour') { state.t = clamp(t, 0, state.plan.duration); apply(state.t); } },
+    _skipReel: function () { if (state.mode === 'reel') leaveReel(); },
+    _seekReel: function (t) { if (state.mode === 'reel') { state.reelT = clamp(t, 0, state.reel.duration); applyReel(state.reelT); } }
   };
 
   GA.ready.then(function () {

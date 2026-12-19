@@ -16,7 +16,7 @@ from playwright.sync_api import expect
 from conftest import INTRO_SEEN, real_problems
 
 SLOW = 20000  # software-rendered WebGL can take a few seconds to start
-FAST_TOUR = "window.GA_CONFIG = {introTimeScale: 20};"  # the tour runs 20 times faster
+FAST_TOUR = "window.GA_CONFIG = {introTimeScale: 10};"  # the reel and the tour run 10 times faster
 NO_WEBGL = "HTMLCanvasElement.prototype.getContext = function () { return null; };"
 SAVE_DATA = "Object.defineProperty(navigator, 'connection', {value: {saveData: true}, configurable: true});"
 TAGLINE = "Global Awareness towards causes that matter"
@@ -326,10 +326,30 @@ def wait_for_mode(page, mode, timeout_ms=SLOW):
     raise AssertionError(f"intro never reached mode {mode!r}: {status(page)}")
 
 
+def wait_for_modes(page, modes, timeout_ms=SLOW):
+    waited = 0
+    while waited < timeout_ms:
+        current = status(page)
+        if current and current["mode"] in modes:
+            return current
+        page.wait_for_timeout(200)
+        waited += 200
+    raise AssertionError(f"intro never reached any of {modes}: {status(page)}")
+
+
+def to_tour(page):
+    """From wherever the intro is (reel or tour), get to the tour: the reel is skipped through a test hook."""
+    if wait_for_modes(page, ("reel", "tour"))["mode"] == "reel":
+        page.evaluate("() => window.GAIntro._skipReel()")
+    return wait_for_mode(page, "tour")
+
+
 def start_tour(page, base_url, photos=PHOTOS, paused=True):
+    """Open the home page as a first visit and get to the globe tour. The photo reel that plays first is skipped
+    through a test hook (it has its own tests below), so these tests do not each wait for a 15 second reel."""
     mock_photos(page, photos)
     open_home(page, base_url)
-    current = wait_for_mode(page, "tour")
+    current = to_tour(page)
     if paused:
         page.get_by_role("button", name="Pause animation").click()
     return current
@@ -374,7 +394,7 @@ def test_first_visit_starts_an_automatic_tour_in_a_modal_dialog(make_page, base_
     for selector in ("header", "main", "footer"):
         assert page.evaluate(f"() => document.querySelector('{selector}').inert") is True, selector
     expect(page.locator("#intro-globe canvas")).to_have_count(1, timeout=SLOW)
-    current = wait_for_mode(page, "tour")
+    current = to_tour(page)
     assert current["photos"] == 3
     assert page.locator(".intro-card").count() == 3
     # It is a tour, not a slideshow: nothing to click through, nothing that must be pressed to get to the site.
@@ -431,7 +451,7 @@ def test_the_camera_path_is_one_continuous_eastward_turn(page, base_url, stops):
     for d in dwells:
         wanted = stops[d["stop"]]["lng"]
         assert 0 <= (d["lng0"] - wanted) % 360 <= 2 * len(stops) + 0.01, (d, wanted)  # rests on its own country
-    assert plan["duration"] < 30  # an introduction, not a film
+    assert plan["duration"] < 20  # the globe's turn is a short part of the intro (it never rests on more than three photographs)
     if stops:  # it starts inside the widest empty stretch, so there is a real approach to the first photograph and a real turn after the last
         # (with six photographs 60 degrees apart the widest stretch is 60, half of it is 30, less the 2 degrees the last rest drifts)
         assert segs[0]["kind"] == "move" and segs[0]["lng1"] - segs[0]["lng0"] >= 25, segs[0]
@@ -540,18 +560,19 @@ def test_the_globe_makes_room_for_the_photograph_and_gives_it_back(make_page, ba
     assert abs(holder.bounding_box()["x"] - resting) < 2
 
 
-def test_the_progress_bar_follows_the_tour(make_page, base_url):
+def test_the_progress_bar_follows_the_whole_intro_reel_and_tour_together(make_page, base_url):
     page = make_page()
-    start_tour(page, base_url)
-    duration = status(page)["duration"]
+    start_tour(page, base_url)  # the reel was skipped, so the bar already shows the reel as done
+    current = status(page)
+    duration, reel = current["duration"], current["reel"]["duration"]
 
     def width():
         return float(page.evaluate("() => document.getElementById('intro-progress').style.width").rstrip("%"))
 
     seek(page, 0)
-    assert width() == 0
+    assert abs(width() - 100 * reel / (reel + duration)) < 0.2
     seek(page, duration / 2)
-    assert abs(width() - 50) < 1
+    assert abs(width() - 100 * (reel + duration / 2) / (reel + duration)) < 0.2
     seek(page, duration)
     assert width() == 100
     assert page.locator(".intro-progress[aria-hidden=true]").count() == 1  # decoration only
@@ -648,14 +669,14 @@ def test_intro_can_be_replayed_and_focus_returns_to_the_replay_button(make_page,
     replay = page.get_by_role("button", name="Replay the intro")
     replay.click()
     expect(page.locator("#intro")).to_be_visible()
-    wait_for_mode(page, "tour")
+    to_tour(page)
     assert page.locator(".intro-card").count() == 3
     page.keyboard.press("Escape")
     expect(page.locator("#intro")).to_be_hidden()
     expect(replay).to_be_focused()
     assert page.evaluate("() => window.GA.globe.world !== undefined")  # the page globe resumed, not rebuilt
     replay.click()  # and again: a second run starts cleanly
-    wait_for_mode(page, "tour")
+    to_tour(page)
     assert page.locator(".intro-card").count() == 3 and page.locator("#intro-globe canvas").count() == 1
     page.keyboard.press("Escape")
     assert real_problems(page) == []
@@ -738,15 +759,15 @@ def test_a_country_the_globe_cannot_draw_is_left_out_of_the_tour_not_misplaced(m
     expect(page.locator(".intro-card .intro-caption")).to_have_text("TEST FIXTURE caption 2")
 
 
-def test_a_long_list_of_photos_is_cut_to_six_spread_over_different_countries(make_page, base_url):
+def test_a_long_list_of_photos_is_cut_down_and_spread_over_different_countries(make_page, base_url):
     many = ([fixture_photo(n, "IN", "India") for n in range(1, 8)]
             + [fixture_photo(8, "KE", "Kenya"), fixture_photo(9, "CD", "Congo")])
     page = make_page()
     start_tour(page, base_url, photos=many)
-    assert status(page)["photos"] == 6
+    assert status(page)["reel"]["photos"] == 4 and status(page)["photos"] == 3  # four in the reel, three on the globe
     countries = page.locator(".intro-card .intro-meta").evaluate_all("els => els.map(e => e.textContent)")
     assert any(c.startswith("Kenya") for c in countries) and any(c.startswith("Congo") for c in countries)
-    assert status(page)["pins"] == 3  # one pin per country, not a pile of six on India
+    assert status(page)["pins"] == 3  # one pin per country, not a pile on India
 
 
 def test_hostile_photo_data_is_shown_as_text_and_unsafe_entries_are_ignored(make_page, base_url):
@@ -772,11 +793,219 @@ def test_hostile_photo_data_is_shown_as_text_and_unsafe_entries_are_ignored(make
     expect(card.locator(".intro-links")).to_contain_text("License: CC BY 2.0")  # still named, just not a link
 
 
+# ---- the photo reel that plays before the globe --------------------------------------------------
+
+MANY = [fixture_photo(n, iso, name) for n, (iso, name) in enumerate(
+    [("KE", "Kenya"), ("IN", "India"), ("CD", "Congo"), ("BR", "Brazil"), ("BD", "Bangladesh"), ("GH", "Ghana"), ("PE", "Peru")], 1)]
+WATCH_MODES = ("window.__modes = [];"
+               "setInterval(() => { const s = window.GAIntro && window.GAIntro.status(); const m = window.__modes;"
+               " if (s && m[m.length - 1] !== s.mode) m.push(s.mode); }, 25);")
+
+
+def start_reel(page, base_url, photos=PHOTOS, paused=True):
+    mock_photos(page, photos)
+    open_home(page, base_url)
+    current = wait_for_mode(page, "reel")
+    if paused:
+        page.get_by_role("button", name="Pause animation").click()
+    return current
+
+
+def seek_reel(page, seconds):
+    page.evaluate("(t) => window.GAIntro._seekReel(t)", seconds)
+
+
+def seek_slide(page, k):
+    """Jump to the middle of the k-th reel photograph."""
+    reel = status(page)["reel"]
+    seek_reel(page, reel["duration"] * (k + 0.5) / reel["photos"])
+
+
+def test_the_intro_opens_with_a_short_photo_reel_before_the_globe(make_page, base_url):
+    page = make_page()
+    current = start_reel(page, base_url, photos=MANY)
+    reel = current["reel"]
+    assert reel["photos"] == 4 and page.locator(".reel-slide").count() == 4
+    assert 14 <= reel["duration"] <= 16  # "a video of 15 to 30 seconds", at the short end
+    assert reel["duration"] + current["duration"] < 30  # reel and globe together stay well under half a minute
+    assert current["t"] == 0  # the globe has not started its turn: the reel comes first
+    expect(page.locator("#intro")).to_have_class(re.compile("is-reeling"))
+    expect(page.locator("#intro-reel")).to_be_visible()
+    expect(page.get_by_role("group", name="Photo reel")).to_be_visible()
+    assert page.locator(".intro-card:visible").count() == 0
+    assert real_problems(page) == []
+
+
+def test_each_reel_photograph_is_credited_licensed_and_linked_while_it_is_on_screen(make_page, base_url):
+    page = make_page()
+    start_reel(page, base_url, photos=MANY)
+    for k in range(4):
+        seek_slide(page, k)
+        assert status(page)["reel"]["current"] == k
+        slide = page.locator(".reel-slide.is-current")
+        expect(slide).to_have_count(1)
+        expect(slide.locator("img")).to_have_attribute("alt", re.compile(r"^TEST FIXTURE image \d$"))
+        expect(slide.locator(".intro-caption")).to_have_text(re.compile(r"^TEST FIXTURE caption \d$"))
+        expect(slide.locator(".intro-meta")).to_have_text(re.compile(r"^.+ · taken 2012 · Photo: Test Fixture Credit$"))
+        license_link = slide.get_by_role("link", name=re.compile("License: CC BY 2.0"))
+        expect(license_link).to_have_attribute("href", "https://creativecommons.org/licenses/by/2.0/")
+        expect(license_link).to_have_attribute("target", "_blank")
+        assert "noopener" in license_link.get_attribute("rel")
+        expect(slide.get_by_role("link", name=re.compile("View original"))).to_have_attribute("href", re.compile("^https://commons"))
+        expect(slide.get_by_role("link", name=re.compile("Open the .+ profile"))).to_have_attribute("href", re.compile(r"^country\.html\?code=[A-Z]{2}$"))
+        # Only the photograph on show is exposed: one caption on screen, the others hidden from view and from a screen reader.
+        assert page.locator(".reel-slide figcaption:visible").count() == 1
+        assert page.locator(".reel-slide[aria-hidden=true]").count() == 3
+    assert real_problems(page) == []
+
+
+def test_a_screen_reader_is_told_about_each_reel_photograph_once(make_page, base_url):
+    page = make_page()
+    start_reel(page, base_url, photos=MANY)
+    live = page.locator("#intro-live")
+    expect(live).to_have_text(re.compile(r"^Photo 1 of 4\. .+\. TEST FIXTURE caption \d$"))
+    seek_slide(page, 2)
+    expect(live).to_have_text(re.compile(r"^Photo 3 of 4\. "))
+
+
+def test_the_reel_runs_through_its_photographs_in_turn_then_hands_over_to_the_globe(make_page, base_url):
+    page = make_page()
+    start_reel(page, base_url, photos=MANY)
+    captions = []
+    for k in range(4):
+        seek_slide(page, k)
+        captions.append(page.locator(".reel-slide.is-current .intro-caption").text_content())
+    assert len(set(captions)) == 4  # four different photographs
+    seek_reel(page, status(page)["reel"]["duration"] * 0.99)
+    page.get_by_role("button", name="Play animation").click()
+    current = wait_for_mode(page, "tour")  # the reel ended by itself
+    assert current["reel"]["t"] == current["reel"]["duration"]
+    expect(page.locator("#intro")).not_to_have_class(re.compile("is-reeling"))
+    expect(page.locator("#intro-reel")).to_be_hidden()  # faded away, leaving the globe
+    expect(page.locator("#intro-globe canvas")).to_be_visible()
+    assert real_problems(page) == []
+
+
+def test_the_whole_intro_runs_reel_then_globe_then_the_home_page_in_that_order(make_page, base_url):
+    page = make_page(init=[FAST_TOUR, WATCH_MODES])
+    mock_photos(page, MANY)
+    open_home(page, base_url)
+    expect(page.locator("#intro")).to_be_hidden(timeout=40000)
+    modes = page.evaluate("() => window.__modes")
+    assert modes[modes.index("reel"):] == ["reel", "tour", "ending", "closed"], modes
+    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
+    expect(page.locator("main h1")).to_be_focused()
+    assert page.locator(".reel-slide").count() == 0 and page.locator("#intro-globe canvas").count() == 0  # cleaned up
+    assert real_problems(page) == []
+
+
+def test_pause_freezes_the_reel_and_play_carries_on(make_page, base_url):
+    page = make_page()
+    start_reel(page, base_url, photos=MANY, paused=False)
+    assert page.evaluate("() => window.GAIntro.isPlaying()") is True
+    page.get_by_role("button", name="Pause animation").click()
+    expect(page.get_by_role("button", name="Play animation")).to_be_visible()
+    assert page.evaluate("() => window.GAIntro.isPlaying()") is False
+    frozen = status(page)["reel"]["t"]
+    page.wait_for_timeout(1500)
+    assert status(page)["reel"]["t"] == frozen
+    page.get_by_role("button", name="Play animation").click()
+    page.wait_for_timeout(1500)
+    assert status(page)["reel"]["t"] > frozen
+
+
+def test_reading_a_reel_photographs_links_pauses_the_reel(make_page, base_url):
+    page = make_page()
+    start_reel(page, base_url, photos=MANY, paused=False)
+    assert page.evaluate("() => window.GAIntro.isPlaying()") is True
+    page.locator(".reel-slide.is-current").get_by_role("link", name=re.compile("View original")).focus()
+    assert page.evaluate("() => window.GAIntro.isPlaying()") is False
+    held = status(page)["reel"]["t"]
+    page.wait_for_timeout(1000)
+    assert status(page)["reel"]["t"] == held
+
+
+def test_skip_and_escape_work_during_the_reel_and_the_intro_is_not_shown_again(make_page, base_url):
+    page = make_page()
+    start_reel(page, base_url, photos=MANY)
+    page.keyboard.press("Escape")
+    expect(page.locator("#intro")).to_be_hidden()
+    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
+    assert page.locator(".reel-slide").count() == 0
+    other = make_page()
+    start_reel(other, base_url, photos=MANY, paused=False)
+    other.get_by_role("button", name="Skip intro").click()
+    expect(other.locator("#intro")).to_be_hidden()
+    wait_for_globe(other)
+    assert other.locator("canvas").count() == 1 and real_problems(other) == []
+
+
+def test_the_reel_and_the_globe_show_different_photographs_when_there_are_enough(make_page, base_url):
+    page = make_page()
+    start_reel(page, base_url, photos=MANY)
+    on_reel = set(page.locator(".reel-slide .intro-caption").evaluate_all("els => els.map(e => e.textContent)"))
+    on_globe = set(page.locator(".intro-card .intro-caption").evaluate_all("els => els.map(e => e.textContent)"))
+    assert len(on_reel) == 4 and len(on_globe) == 3
+    assert not on_reel & on_globe  # seven photographs, seven different pictures: nothing is shown twice
+
+
+def test_with_two_photographs_the_reel_and_the_globe_share_them(make_page, base_url):
+    page = make_page()
+    start_reel(page, base_url, photos=PHOTOS[:2])
+    assert status(page)["reel"]["photos"] == 2 and status(page)["photos"] == 2
+    assert page.locator(".reel-slide").count() == 2 and page.locator(".intro-card").count() == 2
+
+
+def test_a_single_photograph_is_not_a_reel_it_goes_on_the_globe(make_page, base_url):
+    page = make_page()
+    start_tour(page, base_url, photos=PHOTOS[:1])
+    current = status(page)
+    assert current["reel"] is None and current["photos"] == 1
+    assert page.locator(".reel-slide").count() == 0 and page.locator(".intro-card").count() == 1
+
+
+def test_a_reel_that_cannot_load_a_photograph_drops_it_and_still_plays(make_page, base_url):
+    page = make_page()
+    mock_photos(page, PHOTOS, broken={"test-photo-2.png"})
+    open_home(page, base_url)
+    current = wait_for_mode(page, "reel")
+    assert current["reel"]["photos"] == 2  # never a broken picture
+    assert page.locator(".reel-slide img").count() == 2
+
+
+def test_without_3d_the_reel_plays_and_then_the_intro_leaves(make_page, base_url):
+    page = make_page(init=[NO_WEBGL])
+    start_reel(page, base_url, photos=MANY, paused=False)
+    current = status(page)
+    assert current["pov"] is None and current["photos"] == 0 and page.locator("#intro canvas").count() == 0
+    expect(page.locator("#intro-continue")).to_be_hidden()  # nothing to press: it is a short film, not a gallery
+    page.evaluate("() => window.GAIntro._skipReel()")  # the end of the reel
+    expect(page.locator("#intro")).to_be_hidden(timeout=10000)
+    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
+    assert real_problems(page) == []
+
+
+def test_the_reel_fits_a_small_phone_without_sideways_scrolling(make_page, base_url):
+    page = make_page(viewport={"width": 320, "height": 640}, has_touch=True, is_mobile=True)
+    start_reel(page, base_url, photos=MANY)
+    for k in range(4):
+        seek_slide(page, k)
+        page.wait_for_timeout(300)
+        assert page.evaluate("() => { const i = document.getElementById('intro'); return i.scrollWidth - i.clientWidth; }") <= 0
+        assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0
+        caption = page.locator(".reel-slide.is-current figcaption").bounding_box()
+        assert caption["x"] >= 0 and caption["x"] + caption["width"] <= 320
+        links = page.locator(".reel-slide.is-current .intro-links").bounding_box()
+        assert links["y"] + links["height"] <= 640 + 1  # the credits are on screen, not cut off
+    for name in ("Skip intro", "Play animation"):
+        box = page.get_by_role("button", name=name).bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= 320 and box["height"] >= 44, name
+
+
 # ---- no motion / no 3D: the same photographs, standing still -----------------------------------
 
-@pytest.mark.parametrize("how", ["reduced-motion", "no-webgl"])
-def test_without_motion_or_3d_the_photographs_are_a_still_gallery_the_person_leaves_when_ready(make_page, base_url, how):
-    page = make_page(init=[NO_WEBGL] if how == "no-webgl" else [], **({"reduced_motion": "reduce"} if how == "reduced-motion" else {}))
+def test_with_reduced_motion_the_photographs_are_a_still_gallery_the_person_leaves_when_ready(make_page, base_url):
+    page = make_page(reduced_motion="reduce")
     mock_photos(page, PHOTOS)
     open_home(page, base_url)
     wait_for_mode(page, "static")
@@ -785,6 +1014,7 @@ def test_without_motion_or_3d_the_photographs_are_a_still_gallery_the_person_lea
     assert page.locator("#intro canvas").count() == 0
     expect(page.locator("#intro-toggle")).to_be_hidden()  # nothing is moving, so nothing to pause
     expect(page.locator("#intro-progress")).to_be_hidden()
+    assert page.locator(".reel-slide").count() == 0  # no reel either: nothing moves
     page.wait_for_timeout(2500)
     expect(page.locator("#intro")).to_be_visible()  # it never closes on its own
     first = page.locator(".intro-card").first
@@ -821,14 +1051,15 @@ def test_without_webgl_and_with_nothing_to_show_it_leaves_quietly_and_tries_agai
     assert real_problems(page) == []
 
 
-def test_if_the_globe_script_fails_in_the_intro_the_photographs_still_appear(make_page, base_url):
+def test_if_the_globe_script_fails_in_the_intro_the_photographs_still_appear_in_the_reel(make_page, base_url):
     page = make_page()
     page.route("**/vendor/globe.gl.min.js", lambda r: r.abort())
     mock_photos(page, PHOTOS)
     open_home(page, base_url)
-    wait_for_mode(page, "static")
-    assert page.locator(".intro-card:visible").count() == 3
-    page.get_by_role("button", name="Continue to the site").click()
+    current = wait_for_mode(page, "reel")
+    assert current["reel"]["photos"] == 3 and current["pov"] is None
+    expect(page.locator(".reel-slide.is-current img")).to_be_visible()
+    page.get_by_role("button", name="Skip intro").click()
     expect(page.locator("#intro")).to_be_hidden()
 
 
@@ -936,7 +1167,7 @@ def test_the_tour_and_its_photo_pins_inject_no_styles_beyond_the_pinned_ones(bro
     page = context.new_page()
     mock_photos(page, PHOTOS)
     page.goto(base_url + "/")
-    wait_for_mode(page, "tour")
+    to_tour(page)
     page.get_by_role("button", name="Pause animation").click()
     visit_all(page)
     blocks = page.evaluate("() => Array.from(document.querySelectorAll('style')).map(s => s.textContent)")

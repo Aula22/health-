@@ -220,6 +220,24 @@ def test_a_first_visit_runs_the_opening_tour_with_the_reviewed_photos_and_can_sk
     assert real_problems(page) == []
 
 
+def test_the_opening_photo_reel_plays_first_names_every_creator_and_passes_axe(make_page, url, static_site):
+    photos = json.loads((static_site[1] / "api" / "media" / "intro.json").read_text(encoding="utf-8"))
+    page = make_page(init=[], bypass_csp=True)  # bypass_csp only so the accessibility checker can be injected
+    page.goto(url + "/")
+    page.wait_for_function("() => window.GAIntro && window.GAIntro.status().mode === 'reel'", timeout=30000)
+    page.get_by_role("button", name="Pause animation").click()
+    reel = page.evaluate("() => window.GAIntro.status().reel")
+    assert reel["photos"] == min(4, len(photos)) and reel["duration"] <= 16
+    page.evaluate("(t) => window.GAIntro._seekReel(t)", reel["duration"] * 0.5 / reel["photos"])
+    slide = page.locator(".reel-slide.is-current")
+    expect(slide.locator("img")).to_be_visible()
+    credits = {p["credit"] for p in photos}
+    assert any(c in slide.locator(".intro-meta").text_content() for c in credits)  # the photographer is named on screen
+    assert slide.get_by_role("link", name=re.compile("License:")).get_attribute("href").startswith("https://")
+    assert violations(page) == []
+    assert real_problems(page) == []
+
+
 @pytest.mark.parametrize("path", ["index.html", "explore.html", "country.html?code=IN", "help.html", "issues.html", "privacy.html", "terms.html", "nothing-here.html"])
 def test_the_site_passes_axe_too(make_page, url, path):
     page = make_page(init=[INTRO_SEEN], bypass_csp=True)
