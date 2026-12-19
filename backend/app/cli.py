@@ -135,6 +135,9 @@ def main(argv: list[str] | None = None) -> None:
     load.add_argument("--base-url", default=worldbank.DEFAULT_BASE_URL)
     load.add_argument("--pause", type=float, default=0.25, help="seconds to wait between requests (default: 0.25)")
     load.add_argument("--snapshot-dir", type=Path, help="also save every raw API response here, for the audit trail")
+    load.add_argument("--timeout", type=float, default=60.0,
+                      help="seconds to wait for one answer before trying again (default: 60; use a shorter time if some requests hang)")
+    load.add_argument("--retries", type=int, default=4, help="how many times to retry one request before giving up (default: 4)")
     imp = sub.add_parser("org-import", help="add or update charity listings from a JSON file")
     imp.add_argument("file", type=Path, help="a JSON object, or a list of objects (see docs/CHARITY_DIRECTORY.md)")
     imp.add_argument("--reviewer", required=True, help="your name; recorded in the audit log")
@@ -194,7 +197,7 @@ def main(argv: list[str] | None = None) -> None:
                 print("\nSome photos have not been downloaded. Run: python tools/fetch_media.py --contact you@example.org")
         elif args.command == "load-worldbank":
             try:
-                client = worldbank.Client(args.base_url, args.contact, pause=args.pause)
+                client = worldbank.Client(args.base_url, args.contact, pause=args.pause, timeout=args.timeout, retries=args.retries)
                 codes = None if args.countries.strip().lower() == "all" else args.countries.split(",")
                 report = worldbank.load_worldbank(session, client, codes, from_year=args.from_year,
                                                   snapshot_dir=args.snapshot_dir)

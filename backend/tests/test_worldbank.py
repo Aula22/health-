@@ -620,6 +620,24 @@ def test_cli_reports_an_unreachable_host_and_exits_nonzero(cli_env, capsys, monk
     assert "STOPPED EARLY" in capsys.readouterr().out
 
 
+def test_cli_passes_the_timeout_and_retry_options_to_the_client(cli_env, monkeypatch):
+    """Some connections hang instead of failing: a person must be able to shorten the wait and allow more retries."""
+    seen = []
+    real = wb.Client
+
+    def recording(*args, **kwargs):
+        seen.append(kwargs)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(wb, "Client", recording)
+    with LocalServer(FakeWorldBank()) as server:
+        cli.main(["load-worldbank", "--countries", "IN", "--base-url", server.base_url, "--pause", "0"])
+        cli.main(["load-worldbank", "--countries", "IN", "--base-url", server.base_url, "--pause", "0",
+                  "--timeout", "7.5", "--retries", "2"])
+    assert (seen[0]["timeout"], seen[0]["retries"]) == (60.0, 4)  # the documented defaults are unchanged
+    assert (seen[1]["timeout"], seen[1]["retries"]) == (7.5, 2)
+
+
 def test_cli_rejects_unknown_codes_and_bad_urls(cli_env):
     with pytest.raises(SystemExit, match="ZZ"):
         cli.main(["load-worldbank", "--countries", "IN,ZZ"])

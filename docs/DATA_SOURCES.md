@@ -99,6 +99,7 @@ python -m app.cli init-db && python -m app.cli seed
 python -m app.cli load-worldbank --contact you@example.org               # default countries: IN, KE, CD, BD, NG
 python -m app.cli load-worldbank --contact you@example.org --countries all
 python -m app.cli load-worldbank --contact you@example.org --snapshot-dir data/snapshots   # optional: keep raw responses
+python -m app.cli load-worldbank --contact you@example.org --timeout 12 --retries 8          # if some requests hang: wait less per try, try more often
 ```
 Exit status is 1 if the run stopped early (the report says why and what was kept). Review what was loaded before any profile is published; use a database that is **not** a test database.
 
