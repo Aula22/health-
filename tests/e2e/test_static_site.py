@@ -204,10 +204,16 @@ def test_every_request_stays_inside_the_site_and_none_fails(page, url):
     assert any(u.endswith("api/countries.json") for u in seen) and any(u.endswith("api/organizations.json") for u in seen)
 
 
-def test_a_first_visit_runs_the_opening_tour_without_photos_and_can_skip_it(make_page, url):
+def test_a_first_visit_runs_the_opening_tour_with_the_reviewed_photos_and_can_skip_it(make_page, url, static_site):
+    photos = json.loads((static_site[1] / "api" / "media" / "intro.json").read_text(encoding="utf-8"))
+    assert photos, "the public site publishes the reviewed photographs"
     page = make_page(init=[])
     page.goto(url + "/")
     expect(page.get_by_role("dialog")).to_be_visible()
+    first = page.get_by_role("dialog").locator("img").first
+    expect(first).to_be_attached()
+    page.wait_for_function("() => [...document.querySelectorAll('[role=dialog] img')].some(i => i.complete && i.naturalWidth > 0)")
+    expect(page.get_by_role("dialog")).to_contain_text(photos[0]["credit"])   # the creator is named next to the picture
     page.get_by_role("button", name="Skip intro").click()
     expect(page.get_by_role("dialog")).to_be_hidden()
     expect(page.get_by_role("heading", level=1)).to_be_visible()

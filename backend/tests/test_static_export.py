@@ -169,11 +169,18 @@ def test_the_saved_answers_are_all_there_and_there_is_no_personal_data(site):
     assert not list(out.rglob("*.db")) and not list(out.rglob(".env*"))
 
 
-def test_photographs_are_published_only_when_a_person_approved_them(site):
+def test_photographs_are_published_only_when_they_carry_a_recorded_review_and_show_no_one(site):
     out, summary = site
-    assert summary["photos"] == []                               # a fresh database has no approvals
-    assert list((out / "media").glob("*")) == [], "an unapproved photograph must never be copied (one of them shows identifiable people)"
-    assert not (out / "media" / "kibagare-nairobi-2022.jpg").exists()
+    manifest = json.loads((ROOT / "data" / "media_manifest.json").read_text(encoding="utf-8"))
+    reviewed = {c["id"]: c["prefilled_review"] for c in manifest["candidates"] if c.get("prefilled_review")}
+    shown = {p["slug"] for p in summary["photos"]}
+    assert shown == set(reviewed) and shown, "exactly the photographs with a recorded review are published, and there is at least one"
+    assert all(r["people_depicted"] == "none" and r["consent"] == "not_applicable" for r in reviewed.values())
+    copied = {p.name for p in (out / "media").glob("*")}
+    assert copied == {Path(p["url"]).name for p in summary["photos"]}, "only approved photographs are copied, and all of them"
+    assert not (out / "media" / "kibagare-nairobi-2022.jpg").exists(), "the photograph showing identifiable people is never published"
+    for photo in summary["photos"]:                              # every published photograph names its creator and licence
+        assert photo["credit"] and photo["license_name"] and photo["license_url"].startswith("https://") and photo["source_url"].startswith("https://")
 
 
 def test_the_real_listings_are_in_the_copy_with_their_honest_labels(site):

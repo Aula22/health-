@@ -11,7 +11,7 @@ and stores nothing about its visitors. Everything it shows is built into the fil
   freshly installed site shows them (a new empty database, the countries and sources, and the real listings in data/organizations/);
   the pages read these from saved files (api/*.json) through js/static-api.js, which applies the same filters the server applies;
 * privacy and terms pages that describe a site with no accounts (the full-server versions are not published);
-* the opening-tour photographs only if the database says a person approved them (a fresh database has none, so the tour shows the globe);
+* the opening-tour photographs only if they carry a recorded review in data/media_manifest.json (a photograph without one is never copied);
 * with --site-url: the sitemap, robots.txt, canonical and social-sharing tags that help search engines list the site, and a 404 page.
 
 It never reads a real database, so no person's data can end up in it. It refuses to finish if any page links to a file that is missing.
@@ -95,11 +95,11 @@ def render_api(client, out: Path) -> dict:
 
 
 def pre_render(out: Path) -> dict:
-    """Builds a fresh database in a temporary folder (countries, sources, the real listings) and saves what the API says about it."""
+    """Builds a fresh database in a temporary folder (countries, sources, the real listings, the reviewed photographs) and saves what the API says about it."""
     from fastapi.testclient import TestClient
     from sqlalchemy.orm import Session
 
-    from app import charity, models  # noqa: F401
+    from app import charity, media, models  # noqa: F401
     from app.config import Settings
     from app.database import Base, make_engine
     from app.main import create_app
@@ -114,6 +114,10 @@ def pre_render(out: Path) -> dict:
             records = json.loads(LISTINGS.read_text(encoding="utf-8")) if LISTINGS.exists() else []
             for record in records if isinstance(records, list) else [records]:
                 charity.import_organization(session, record, REVIEWER)
+            # The photographs that were reviewed and approved (see data/media_manifest.json): sync_manifest records only photos whose
+            # file is present and matches its recorded checksum, and approves only those that carry a recorded review. A photograph
+            # without one (for example the one showing identifiable people) is never approved, so it is never copied.
+            media.sync_manifest(session, media.load_json(media.MANIFEST_PATH, {"candidates": []}), media.load_json(media.LOCK_PATH, {}))
         client = TestClient(create_app(Settings(_env_file=None, database_url=url, serve_frontend=False), engine=engine))
         return render_api(client, out)
 

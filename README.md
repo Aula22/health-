@@ -75,7 +75,7 @@ python -m app.cli load-worldbank --contact you@example.org --countries all
 Use a real database, never a test database. Loaded profiles move to "in review"; a person must check them. Terms, what is assumed about the API and what is still to verify live are in `docs/DATA_SOURCES.md`.
 
 ## Intro photographs (needs internet access to Wikimedia Commons)
-Three photographs (a coal-plant sunrise and a polluted canal in India, and a NASA satellite view of Delhi haze) are bundled and pre-approved after a visual review, so a fresh `python -m app.cli load-media` shows them in the intro tour. All three are in India, so the tour rests on India three times; a worldwide tour needs approved photographs from more countries. To add more, from a machine that can reach `commons.wikimedia.org`, `upload.wikimedia.org` and `thumb.wikimedia.org`:
+Three photographs (a coal-plant sunrise and a polluted canal in India, and a NASA satellite view of Delhi haze) are bundled and pre-approved after a visual review, so a fresh `python -m app.cli load-media` shows them in the intro tour, and the public website build (`tools/export_static.py`) publishes them too (only photographs that carry a recorded review in `data/media_manifest.json`; the photograph with identifiable people is never copied). All three are in India, so the tour rests on India three times; a worldwide tour needs approved photographs from more countries. To add more, from a machine that can reach `commons.wikimedia.org`, `upload.wikimedia.org` and `thumb.wikimedia.org`:
 ```bash
 python tools/fetch_media.py --contact you@example.org    # verifies license and creator live, then downloads
 cd backend
