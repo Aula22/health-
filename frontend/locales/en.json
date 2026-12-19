@@ -167,6 +167,7 @@
   "profile.category.child_labor": "Child labor",
   "profile.category.humanitarian": "Humanitarian figures",
   "profile.category.development": "Development indicators such as life expectancy and income",
+  "profile.nodata.explainer": "Read about {topic} and where the official figures are published.",
   "profile.nodata.topic": "No approved data is loaded yet for this topic: {topic}. We add figures only from sources on our approved list, and we do not fill the gap with estimates.",
   "profile.nosection": "No indicators are loaded for this section yet.",
   "profile.compare": "Compare {name} with other countries",

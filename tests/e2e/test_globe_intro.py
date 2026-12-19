@@ -676,6 +676,7 @@ def test_intro_can_be_replayed_and_focus_returns_to_the_replay_button(make_page,
     open_home(page, base_url)
     wait_for_globe(page)
     replay = page.get_by_role("button", name="Replay the intro")
+    expect(page.locator(".hero-actions #replay-intro")).to_have_count(1)  # next to "Explore countries", where a returning visitor sees it
     replay.click()
     expect(page.locator("#intro")).to_be_visible()
     to_tour(page)

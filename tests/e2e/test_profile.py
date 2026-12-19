@@ -128,6 +128,12 @@ def test_topics_without_any_approved_data_are_named_not_hidden(page, loaded_url)
     expect(page.locator("#sec-child_labor")).to_contain_text("No approved data is loaded yet for this topic: Child labor.")
     expect(page.locator("#sec-education")).to_contain_text("Enrollment counts children registered at school")
     expect(page.locator("#sec-humanitarian")).to_contain_text("Interpretation is kept separate")
+    # Where the site has a sourced explainer for an empty topic, the notice points to it; where it has none, it does not invent one.
+    ntd = diseases.get_by_role("link", name="Read about Neglected tropical diseases and where the official figures are published.")
+    expect(ntd).to_have_attribute("href", "issues.html#ntd")
+    rare = diseases.get_by_role("link", name="Read about Rare diseases and where the official figures are published.")
+    expect(rare).to_have_attribute("href", "issues.html#rare")
+    expect(page.locator("#sec-humanitarian .notice a")).to_have_count(0)
 
 
 def test_a_country_with_nothing_loaded_is_honest_about_it(page, loaded_url):

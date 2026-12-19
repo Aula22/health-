@@ -112,6 +112,7 @@ home = '''  <section class="hero">
         <div class="hero-actions">
           <a class="btn btn-primary" href="explore.html" data-i18n="home.cta.explore">{{home.cta.explore}}</a>
           <a class="btn" href="about.html#sources" data-i18n="home.cta.standards">{{home.cta.standards}}</a>
+          <button type="button" class="btn js-only" id="replay-intro" data-i18n="intro.replay" hidden>{{intro.replay}}</button>
         </div>
         <form class="hero-search" action="explore.html" method="get" role="search">
           <h2 data-i18n="home.search.title">{{home.search.title}}</h2>
@@ -152,7 +153,6 @@ home = '''  <section class="hero">
           </div>
           <p id="finder-status" class="status-line" role="status"></p>
         </form>
-        <p class="hint"><button type="button" class="btn btn-small js-only" id="replay-intro" data-i18n="intro.replay" hidden>{{intro.replay}}</button></p>
         <p class="hint" id="after-globe"><a href="explore.html" data-i18n="home.browse">{{home.browse}}</a></p>
         <p class="hint globe-credit"><span data-i18n="home.globe.credit">{{home.globe.credit}}</span> <a href="third-party-notices.txt" data-i18n="home.globe.licenses">{{home.globe.licenses}}</a></p>
       </section>

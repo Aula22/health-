@@ -260,13 +260,23 @@
     return box;
   }
 
+  // Profile topic -> the section of issues.html that explains it.
+  var EXPLAINER = { neglected_tropical_disease: 'ntd', rare_disease: 'rare' };
+
   function renderSection(section, all) {
     var key = section.key;
     var wrapper = GA.el('section', { 'class': 'card profile-section', id: 'sec-' + key, 'aria-labelledby': 'h-' + key });
     wrapper.appendChild(GA.el('h2', { id: 'h-' + key, text: sectionTitle(key) }));
     wrapper.appendChild(text('p', 'section-intro', GA.t('profile.intro.' + key)));
     section.categories_without_data.forEach(function (category) {
-      wrapper.appendChild(text('p', 'notice', GA.t('profile.nodata.topic', { topic: GA.t('profile.category.' + category) })));
+      var topic = GA.t('profile.category.' + category);
+      var notice = text('p', 'notice', GA.t('profile.nodata.topic', { topic: topic }));
+      // Where the site has a sourced explainer for the topic, point to it (it names the official organizations that publish the figures).
+      if (EXPLAINER[category]) {
+        notice.appendChild(document.createTextNode(' '));
+        notice.appendChild(GA.el('a', { href: 'issues.html#' + EXPLAINER[category], text: GA.t('profile.nodata.explainer', { topic: topic }) }));
+      }
+      wrapper.appendChild(notice);
     });
     if (key === 'progress') wrapper.appendChild(progressSummary(all));
     if (!section.indicators.length) {
