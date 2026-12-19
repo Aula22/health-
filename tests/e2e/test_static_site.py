@@ -95,14 +95,63 @@ def test_the_country_list_and_its_search_work_from_saved_files(page, url):
     assert real_problems(page) == [] or all("404" not in p for p in real_problems(page))
 
 
-def test_a_country_profile_opens_and_says_that_no_statistics_are_loaded(page, url):
+def population(static_site, code):
+    """The latest recorded population of a country, read from the saved profile (World Bank series SP.POP.TOTL)."""
+    profile = json.loads((static_site[1] / "api" / "profiles" / f"{code}.json").read_text(encoding="utf-8"))
+    item = next(i for s in profile["sections"] for i in s["indicators"] if i["code"] == "wdi.SP.POP.TOTL")
+    return item["latest"]
+
+
+def test_a_country_profile_shows_the_recorded_statistics_with_their_source_and_says_so_where_there_are_none(page, url, static_site):
+    latest = population(static_site, "IN")
     page.goto(url + "/country.html?code=IN")
     expect(page.get_by_role("heading", level=1)).to_contain_text("India")
     page.wait_for_load_state("networkidle")
-    expect(page.locator("#country-content")).to_contain_text("No approved data is loaded yet for this topic")
+    content = page.locator("#country-content")
+    expect(content).to_contain_text(f"{latest['value']:,.0f}")                       # the recorded number, written with thousands separators
+    expect(content).to_contain_text(f"Reporting year {latest['year']}")
+    expect(content).to_contain_text("These figures were loaded automatically from World Bank data. A person has not reviewed them yet")
+    expect(content).to_contain_text("No approved data is loaded yet for this topic")  # topics with no series (rare diseases and so on) say so
+    assert latest["provenance"]["retrieval_date"] and latest["provenance"]["license_url"].startswith("https://data.worldbank.org/")
     assert real_problems(page) == []
     page.goto(url + "/country.html?code=IND")                     # the three-letter code works too
     expect(page.get_by_role("heading", level=1)).to_contain_text("India")
+
+
+def test_the_comparison_page_works_from_the_saved_profiles(page, url, static_site):
+    india, kenya = population(static_site, "IN"), population(static_site, "KE")
+    page.goto(url + "/compare.html?countries=IN,KE&indicator=wdi.SP.POP.TOTL")
+    result = page.locator("#compare-result")
+    expect(result).to_be_visible()
+    rows = result.locator("table tbody tr")
+    expect(rows).to_have_count(2)
+    expect(rows.nth(0)).to_contain_text("India")
+    expect(rows.nth(0)).to_contain_text(f"{india['value']:,.0f}")
+    expect(rows.nth(1)).to_contain_text(f"{kenya['value']:,.0f}")
+    expect(page.locator("#compare-heading")).to_have_text("Population, total")
+    assert real_problems(page) == []
+
+
+def test_choosing_countries_in_the_comparison_form_runs_the_comparison_without_a_server(page, url, static_site):
+    page.goto(url + "/compare.html")
+    expect(page.locator("#compare-indicator optgroup").first).to_be_attached()
+    assert page.locator("#compare-indicator option").count() > 2
+    page.get_by_label("Measure").select_option(value="wdi.SP.POP.TOTL")
+    page.locator("#compare-country-1").select_option(value="BR")
+    page.locator("#compare-country-2").select_option(value="NG")
+    page.locator("#compare-country-3").select_option(value="CD")
+    page.get_by_role("button", name="Compare").click()
+    expect(page.locator("#compare-result table tbody tr")).to_have_count(3)
+    expect(page.locator("#compare-heading")).to_be_focused()
+    expect(page).to_have_url(re.compile(r"compare\.html\?countries=BR%2CNG%2CCD&indicator=wdi\.SP\.POP\.TOTL"))
+    assert real_problems(page) == []
+
+
+def test_the_comparison_result_passes_axe_too(make_page, url):
+    page = make_page(init=[INTRO_SEEN], bypass_csp=True)
+    page.goto(url + "/compare.html?countries=IN,KE,CD&indicator=wdi.SP.POP.TOTL")
+    expect(page.locator("#compare-result table tbody tr")).to_have_count(3)
+    assert violations(page) == []
 
 
 def test_the_ways_to_help_directory_lists_the_real_listings_and_filters_them(page, url, static_site):
@@ -193,7 +242,8 @@ def test_every_request_stays_inside_the_site_and_none_fails(page, url):
     seen, failed = [], []
     page.on("request", lambda r: seen.append(r.url))
     page.on("response", lambda r: failed.append((r.status, r.url)) if r.status >= 400 else None)
-    for path in ("/", "/explore.html", "/country.html?code=KE", "/help.html", "/issues.html", "/search.html?q=ke", "/about.html", "/privacy.html", "/terms.html", "/compare.html"):
+    for path in ("/", "/explore.html", "/country.html?code=KE", "/help.html", "/issues.html", "/search.html?q=ke", "/about.html", "/privacy.html", "/terms.html", "/compare.html",
+                 "/compare.html?countries=IN,KE&indicator=wdi.SP.POP.TOTL"):
         page.goto(url + path)
         page.wait_for_load_state("networkidle")
     assert failed == [], failed

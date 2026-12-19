@@ -445,8 +445,10 @@ def _store_text_statistic(session: Session, country: Country, indicator: Indicat
 
 def load_worldbank(session: Session, client: Client, countries: Sequence[str] | None = None, *,
                    entries: Sequence[CatalogEntry] = CATALOG, from_year: int = 1990, today: dt.date | None = None,
-                   snapshot_dir: Path | None = None, chunk_size: int = 50) -> LoadReport:
-    """Load the catalog for the given ISO 3166-1 alpha-2 codes (None = every country in the database)."""
+                   snapshot_dir: Path | None = None, chunk_size: int = 50, country_facts: bool = True) -> LoadReport:
+    """Load the catalog for the given ISO 3166-1 alpha-2 codes (None = every country in the database).
+
+    `country_facts=False` skips the region and income-group step (used when loading recorded answers series by series)."""
     today = today or dt.datetime.now(dt.timezone.utc).date()
     report = LoadReport(retrieval_date=today)
     if not 1900 <= from_year <= today.year:
@@ -475,7 +477,10 @@ def load_worldbank(session: Session, client: Client, countries: Sequence[str] | 
     by_iso3 = {c.iso3: c for c in wanted}
 
     try:
-        _load_country_facts(session, client, source, wanted, by_iso3, report, today, chunk_size, snapshot_dir)
+        if country_facts:
+            _load_country_facts(session, client, source, wanted, by_iso3, report, today, chunk_size, snapshot_dir)
+        else:
+            report.countries_matched = len(wanted)
         for entry in entries:
             _load_indicator(session, client, source, entry, by_iso3, report, today, from_year, chunk_size, snapshot_dir)
     except FetchError as error:

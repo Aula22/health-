@@ -1,0 +1,27 @@
+{
+  "about": "Raw answers of the World Bank Indicators API, compressed, exactly as returned (see tools/worldbank_pack.py). backend/app/worldbank_replay.py loads them through the normal loader code; nothing here is edited by hand.",
+  "countries_retrieved": "2026-12-19",
+  "files": {
+    "EN.POP.DNST-2026-12-19.json.gz": {
+      "bytes": 79051,
+      "code": "EN.POP.DNST",
+      "retrieved": "2026-12-19",
+      "sha256": "19700976ca0f2a0ac0baa8757c6b82e0a03b6af28d70a9181406900308e64459"
+    },
+    "SP.POP.TOTL-2026-12-19.json.gz": {
+      "bytes": 53883,
+      "code": "SP.POP.TOTL",
+      "retrieved": "2026-12-19",
+      "sha256": "5429db02cb27667568dc3162e6ddc7710218f0b0aadecce63d532fd056fb5547"
+    },
+    "countries-2026-12-19.json.gz": {
+      "bytes": 8638,
+      "code": "countries",
+      "retrieved": "2026-12-19",
+      "sha256": "1e78259f1ad8262c1174ba42faa54fd6ceff616026570f664e0535f9fdc1c792"
+    }
+  },
+  "from_year": 2000,
+  "packed_on": "2026-12-18",
+  "source": "https://api.worldbank.org/v2"
+}

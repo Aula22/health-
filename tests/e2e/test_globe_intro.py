@@ -20,6 +20,15 @@ FAST_TOUR = "window.GA_CONFIG = {introTimeScale: 10};"  # the reel and the tour 
 NO_WEBGL = "HTMLCanvasElement.prototype.getContext = function () { return null; };"
 SAVE_DATA = "Object.defineProperty(navigator, 'connection', {value: {saveData: true}, configurable: true});"
 TAGLINE = "Global Awareness towards causes that matter"
+IN_ORDER = "window.GA_INTRO_RANDOM = function () { return 0.999999; };"  # the intro shuffles which photographs it shows; this keeps a list in the order given
+
+
+@pytest.fixture()
+def make_page(make_page):
+    """Every page here keeps the fixture photographs in the order the test gave them (the shuffle itself is tested separately)."""
+    def make(init=(), **options):
+        return make_page(init=[IN_ORDER, *init], **options)
+    return make
 
 
 def png(width=64, height=48, rgb=(90, 120, 130)):
@@ -947,6 +956,17 @@ def test_the_reel_and_the_globe_show_different_photographs_when_there_are_enough
     on_globe = set(page.locator(".intro-card .intro-caption").evaluate_all("els => els.map(e => e.textContent)"))
     assert len(on_reel) == 4 and len(on_globe) == 3
     assert not on_reel & on_globe  # seven photographs, seven different pictures: nothing is shown twice
+
+
+def test_the_mix_of_photographs_changes_from_visit_to_visit_and_is_repeatable_for_a_given_shuffle(make_page, base_url):
+    def reel_captions(shuffle):
+        page = make_page(init=[f"window.GA_INTRO_RANDOM = function () {{ return {shuffle}; }};"])  # later scripts win over IN_ORDER
+        start_reel(page, base_url, photos=MANY)
+        return page.locator(".reel-slide .intro-caption").evaluate_all("els => els.map(e => e.textContent)")
+
+    unshuffled, flipped = reel_captions(0.999999), reel_captions(0)
+    assert unshuffled == reel_captions(0.999999)  # the same shuffle picks the same photographs
+    assert set(flipped) != set(unshuffled)  # a different shuffle picks a different mix of the seven
 
 
 def test_with_two_photographs_the_reel_and_the_globe_share_them(make_page, base_url):

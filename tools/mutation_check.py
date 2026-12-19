@@ -28,11 +28,28 @@ SCREEN = ["tests/test_screening.py", "tests/test_community_api.py"]
 DEPLOY = ["tests/test_deployment.py"]
 RETENTION = ["tests/test_retention.py"]
 HARDENING = ["tests/test_security.py", "tests/test_low_bandwidth.py"]
+REPLAY = ["tests/test_worldbank_replay.py", "tests/test_worldbank_recorded_data.py"]
+STATIC_COMPARE = ["tests/test_static_api.py"]     # the copy must answer comparisons exactly as the server does
 PUBLIC = ["tests/test_static_export.py"]       # the public website built by tools/export_static.py
 ALL_ACCOUNT_SIDE = ACCOUNTS + COMMUNITY + MODERATION + ADMIN
 
 # (id, file under backend/, text to find (exactly once), replacement, tests that must notice)
 MUTATIONS: list[tuple[str, str, str, str, list[str]]] = [
+    # ---- statistics recorded from the World Bank, and comparisons in the public copy ---------------------------------
+    ('replay-ignores-the-checksum', 'app/worldbank_replay.py', 'if hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]:', 'if False:', REPLAY),
+    ('replay-ignores-the-countries-asked-for', 'app/worldbank_replay.py', 'and str(row.get("countryiso3code", "")).upper() in wanted', 'and True', REPLAY),
+    ('replay-ignores-the-years-asked-for', 'app/worldbank_replay.py', 'and year.isdigit() and first <= int(year) <= last):', 'and year.isdigit()):', REPLAY),
+    ('replay-forgets-the-retrieval-date', 'app/worldbank_replay.py', 'today=date, country_facts=False)', 'today=client.countries_date, country_facts=False)', REPLAY),
+    ('public-leaves-the-statistics-out', '../tools/export_static.py', 'worldbank_replay.load_recorded(session, WORLD_BANK)', 'pass', PUBLIC),
+    ('compare-accepts-six-countries', '../frontend/js/static-api.js', 'var MIN_COMPARE = 2, MAX_COMPARE = 5;', 'var MIN_COMPARE = 2, MAX_COMPARE = 6;', STATIC_COMPARE),
+    ('compare-year-gap-differs', '../frontend/js/static-api.js', 'var COMPARABLE_YEAR_GAP = 2;', 'var COMPARABLE_YEAR_GAP = 3;', STATIC_COMPARE),
+    ('compare-hides-missing-data', '../frontend/js/static-api.js', "if (missing.length) add('missing_data', 'warning', missing);", "if (false) add('missing_data', 'warning', missing);", STATIC_COMPARE),
+    ('compare-hides-old-figures', '../frontend/js/static-api.js', "if (old.length) add('outdated', 'warning', old);", "if (false) add('outdated', 'warning', old);", STATIC_COMPARE),
+    ('compare-hides-disagreeing-sources', '../frontend/js/static-api.js', "if (disputed.length) add('sources_disagree', 'warning', disputed);", "if (false) add('sources_disagree', 'warning', disputed);", STATIC_COMPARE),
+    ('compare-hides-different-sources', '../frontend/js/static-api.js', "add('different_sources', 'warning', iso);", "add('different_sources', 'note', iso);", STATIC_COMPARE),
+    ('compare-picks-the-earliest-common-year', '../frontend/js/static-api.js', 'common = Math.max.apply(null, shared);', 'common = Math.min.apply(null, shared);', STATIC_COMPARE),
+    ('compare-takes-text-facts-as-unknown', '../frontend/js/static-api.js', "failure(TEXT_FACTS.indexOf(p.indicator) !== -1 ? 422 : 404, 'indicator')", "failure(404, 'indicator')", STATIC_COMPARE),
+    ('compare-keeps-duplicate-countries', '../frontend/js/static-api.js', "if (!found.some(function (f) { return f.iso2 === c.iso2; })) found.push(c);", "found.push(c);", STATIC_COMPARE),
     # ---- sessions and sign-in -----------------------------------------------------------------------------
     ("session-never-expires", "app/accounts.py", "    if row.expires_at <= now or row.last_seen_at + dt.timedelta(days=settings.session_idle_days) <= now:", "    if False:", ACCOUNTS),
     ("session-no-absolute-limit", "app/accounts.py", "if row.expires_at <= now or row.last_seen_at", "if row.last_seen_at", ACCOUNTS),
@@ -167,12 +184,32 @@ def copy_backend(destination: Path) -> None:
     shutil.copytree(ROOT / "tools", destination / "tools", ignore=shutil.ignore_patterns("__pycache__", "node_modules"))   # a copy: tools/export_static.py can be broken here
 
 
+def make_private(destination: Path, relative: str) -> None:
+    """Replace the symlinks on the way to one file by real folders, and the file by a copy, so a mutation can never reach the real project."""
+    parts = Path(relative).parts
+    here, source = destination, ROOT
+    for index, part in enumerate(parts[:-1]):
+        link = here / part
+        if link.is_symlink():
+            link.unlink()
+            link.mkdir()
+            for entry in sorted((source / part).iterdir()):
+                (link / entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
+        here, source = link, source / part
+    last = here / parts[-1]
+    if last.is_symlink():
+        last.unlink()
+        shutil.copyfile(source / parts[-1], last)
+
+
 def run_one(mutation) -> str:
     mid, file, old, new, tests = mutation
     with tempfile.TemporaryDirectory(prefix="ga-mutation-") as tmp:
         tmp_path = Path(tmp)
         copy_backend(tmp_path)
         target = tmp_path / "backend" / file
+        if file.startswith("../frontend/"):
+            make_private(tmp_path, file[3:])
         text = target.read_text(encoding="utf-8")
         if text.count(old) != 1:
             return f"STALE (the text to break occurs {text.count(old)} times in {file})"

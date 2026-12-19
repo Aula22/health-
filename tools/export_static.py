@@ -44,6 +44,7 @@ NOT_INDEXED_PAGES = ("search.html", "compare.html", "404.html")   # results page
 READ_LINKS = (("index.html", "nav.home"), ("explore.html", "nav.explore"), ("issues.html", "nav.issues"), ("help.html", "nav.help"), ("about.html", "nav.about"))
 REVIEWER = "AI-assisted research, not a human review"      # the same label start.sh records for the real listings
 LISTINGS = ROOT / "data" / "organizations" / "listings.json"
+WORLD_BANK = ROOT / "data" / "worldbank"
 
 
 class ExportError(Exception):
@@ -99,7 +100,7 @@ def pre_render(out: Path) -> dict:
     from fastapi.testclient import TestClient
     from sqlalchemy.orm import Session
 
-    from app import charity, media, models  # noqa: F401
+    from app import charity, media, models, worldbank_replay  # noqa: F401
     from app.config import Settings
     from app.database import Base, make_engine
     from app.main import create_app
@@ -118,6 +119,9 @@ def pre_render(out: Path) -> dict:
             # file is present and matches its recorded checksum, and approves only those that carry a recorded review. A photograph
             # without one (for example the one showing identifiable people) is never approved, so it is never copied.
             media.sync_manifest(session, media.load_json(media.MANIFEST_PATH, {"candidates": []}), media.load_json(media.LOCK_PATH, {}))
+            # World Bank statistics: the recorded API answers in data/worldbank/ go through the same loader as a live load (see tools/worldbank_pack.py)
+            if (WORLD_BANK / worldbank_replay.MANIFEST_NAME).is_file():
+                worldbank_replay.load_recorded(session, WORLD_BANK)
         client = TestClient(create_app(Settings(_env_file=None, database_url=url, serve_frontend=False), engine=engine))
         return render_api(client, out)
 
@@ -207,7 +211,7 @@ def seo_tags(html: str, name: str, site_url: str) -> str:
     return html
 
 
-def transform_page(html: str, name: str, locale: dict, built_on: dt.date, compare_unavailable: bool,
+def transform_page(html: str, name: str, locale: dict, built_on: dt.date,
                    site_url: str | None = None, issues_url: str = DEFAULT_REPO_URL + "/issues") -> str:
     """Makes one page public-site ready: no account links, honest legal pages, saved answers instead of a server, a page policy, search tags."""
     from app.main import PAGE_CSP
@@ -217,8 +221,6 @@ def transform_page(html: str, name: str, locale: dict, built_on: dt.date, compar
         replacement = privacy_main(locale, issues_url)
     elif name == "terms.html":
         replacement = terms_main(locale, issues_url)
-    elif name == "compare.html" and compare_unavailable:
-        replacement = notice_main(locale, "static.compare.title", "static.compare.body", "static.notfound.read")
     elif name == "404.html":
         replacement = notice_main(locale, "static.notfound.title", "static.notfound.body", "static.notfound.read")
     if replacement is not None:
@@ -227,7 +229,7 @@ def transform_page(html: str, name: str, locale: dict, built_on: dt.date, compar
             raise ExportError(f'{name}: no <main id="main"> to replace')
         html = re.sub(r'<script src="js/(?:forms\.js|pages/[a-z-]+\.js)" defer></script>\n?', "", html)
         replaced = {"privacy.html": ("privacy.title", "static.privacy.lede"), "terms.html": ("terms.title", "static.terms.lede"),
-                    "compare.html": ("static.compare.title", "static.compare.body"), "404.html": ("static.notfound.title", "static.notfound.body")}[name]
+                    "404.html": ("static.notfound.title", "static.notfound.body")}[name]
         html = re.sub(r"<title>.*?</title>", lambda _: f"<title>{tx(locale, replaced[0])} – {tx(locale, 'site.name')}</title>", html, count=1, flags=re.S)
         html = re.sub(r'<meta name="description" content="[^"]*">', lambda _: f'<meta name="description" content="{tx(locale, replaced[1])}">', html, count=1)
 
@@ -346,7 +348,7 @@ def export(out: Path, built_on: dt.date | None = None, site_url: str | None = No
     if site_url:
         shutil.copyfile(out / "about.html", out / "404.html")
     for page in sorted(out.glob("*.html")):
-        page.write_text(transform_page(page.read_text(encoding="utf-8"), page.name, locale, built_on, summary["indicators"] > 0, site_url, issues_url), encoding="utf-8")
+        page.write_text(transform_page(page.read_text(encoding="utf-8"), page.name, locale, built_on, site_url, issues_url), encoding="utf-8")
     if site_url:
         countries = json.loads((out / "api" / "countries.json").read_text(encoding="utf-8"))["items"]
         (out / "sitemap.xml").write_text(sitemap_xml(site_url, countries, built_on), encoding="utf-8")

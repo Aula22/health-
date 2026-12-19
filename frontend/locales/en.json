@@ -1132,8 +1132,6 @@
   "static.terms.service.1": "The site is provided as it is, without promises that it will always be available or free of mistakes. We may change or remove pages. To the extent the law allows, we are not responsible for losses from using the site.",
   "static.help.how.5": "If something looks wrong, use “Suggest a correction” on that listing.",
   "help.fix.link": "Suggest a correction (opens the project's public issue page)",
-  "static.compare.title": "Comparing countries is not available yet",
-  "static.compare.body": "Country comparisons need statistics from approved sources, and this site does not show them side by side yet. Each country's own page lists the figures that are available for it.",
   "static.notfound.title": "Page not found",
   "static.notfound.body": "That page does not exist on this site. It may have moved or the address may have a typing mistake.",
   "static.notfound.read": "Try one of these pages:",

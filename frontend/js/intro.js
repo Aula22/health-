@@ -314,10 +314,12 @@
   }
 
   // A different mix each visit, so a long list of photographs is not always represented by the same few.
+  // (Tests set window.GA_INTRO_RANDOM so that the mix is predictable.)
+  function random() { return typeof window.GA_INTRO_RANDOM === 'function' ? window.GA_INTRO_RANDOM() : Math.random(); }
   function shuffled(list) {
     var a = list.slice();
     for (var i = a.length - 1; i > 0; i -= 1) {
-      var j = Math.floor(Math.random() * (i + 1));
+      var j = Math.floor(random() * (i + 1));
       var x = a[i]; a[i] = a[j]; a[j] = x;
     }
     return a;

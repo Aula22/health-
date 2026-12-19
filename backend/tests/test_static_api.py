@@ -14,14 +14,17 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import clock
+from app import clock, profile
 from app.config import Settings
 from app.database import Base, make_engine
+from app.models import Country, CountryStatistic, Indicator, Source, SourceDataset
 from app.main import create_app
 from app.seed import seed_reference_data
 from tests import charity_fixtures as fx
+from worldbank_fake import load_into
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -156,9 +159,8 @@ def test_single_listings_match_and_unknown_paths_are_not_found(site):
     # The one deliberate difference: the server answers a suspended listing's address with an empty shell; the copy does not contain it at all.
     server, script = both(site, [{"path": "/organizations/fixture-delta", "params": {}}])
     assert server[0]["status"] == 200 and server[0]["body"]["mission"] == "" and script[0]["status"] == 404
-    server, script = both(site, [{"path": "/auth/me", "params": {}}, {"path": "/compare", "params": {"countries": "IN,KE", "indicator": "wdi.x"}},
-                                 {"path": "/community/posts", "params": {}}])
-    assert [a["status"] for a in script] == [404, 404, 404]
+    server, script = both(site, [{"path": "/auth/me", "params": {}}, {"path": "/community/posts", "params": {}}])
+    assert [a["status"] for a in script] == [404, 404]
 
 
 def test_the_script_answers_with_nothing_but_the_saved_files(site):
@@ -167,3 +169,93 @@ def test_the_script_answers_with_nothing_but_the_saved_files(site):
     for name in ("countries", "indicators", "sources", "media/intro", "organizations", "organizations/filters"):
         json.loads((api_dir / f"{name}.json").read_text(encoding="utf-8"))
     assert len(list((api_dir / "profiles").glob("*.json"))) == json.loads((api_dir / "countries.json").read_text(encoding="utf-8"))["total"]
+
+
+# ------------------------------------------------------------------------------------------------ comparisons
+def add_other_source(session, name, iso2, value, year=2022, data_type="estimated", code="wdi.SH.DYN.MORT"):
+    """One more approved source with one invented figure (a test database only)."""
+    import datetime as dt
+    other = Source(name=name, publisher="Other", homepage_url="https://example.org/", source_type="intergovernmental",
+                   approval_status="approved", approved_at=dt.datetime(2026, 1, 1))
+    session.add(other)
+    session.flush()
+    dataset = SourceDataset(source_id=other.source_id, title="TEST FIXTURE data", dataset_url="https://example.org/d", retrieval_date=dt.date(2026, 12, 1))
+    session.add(dataset)
+    session.flush()
+    session.add(CountryStatistic(country_id=session.scalar(select(Country.country_id).where(Country.iso2 == iso2)),
+                                 indicator_id=session.scalar(select(Indicator.indicator_id).where(Indicator.code == code)),
+                                 dataset_id=dataset.dataset_id, value_numeric=value, reporting_year=year, data_type=data_type))
+    session.commit()
+
+
+@pytest.fixture(scope="module")
+def stats_site(tmp_path_factory):
+    """A second copy, this time with statistics: the simulated World Bank answers (invented numbers) and two more sources, so that every kind of
+    caveat the server can give (different years, outdated, different types, different sources, sources that disagree, missing data) occurs."""
+    tmp = tmp_path_factory.mktemp("static-stats")
+    patch = pytest.MonkeyPatch()
+    patch.setattr(clock, "today", lambda: fx.TODAY)
+    engine = make_engine(f"sqlite:///{tmp / 'db.sqlite'}")
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        seed_reference_data(session)
+        load_into(session, countries=("IN", "KE", "CD", "NA", "BR", "CI"), today=fx.TODAY)
+        add_other_source(session, "TEST FIXTURE source one", "IN", 40.0)                                 # disagrees with the World Bank value in 2022
+        add_other_source(session, "TEST FIXTURE source two", "KE", 50.0, year=2023, data_type="modeled")   # another source, another type, another year
+    client = TestClient(create_app(Settings(_env_file=None, serve_frontend=False), engine=engine))
+    out = tmp / "site"
+    export_static.render_api(client, out)
+    yield client, out / "api"
+    patch.undo()
+    engine.dispose()
+
+
+def test_the_script_uses_the_same_year_gap_as_the_server():
+    text = (ROOT / "frontend" / "js" / "static-api.js").read_text(encoding="utf-8")
+    assert f"var COMPARABLE_YEAR_GAP = {profile.COMPARABLE_YEAR_GAP};" in text
+
+
+def test_the_statistics_fixture_covers_every_kind_of_caveat(stats_site):
+    client, _ = stats_site
+    seen = set()
+    for code in client.get("/api/indicators").json():
+        for countries in ("IN,KE", "IN,KE,CD", "IN,BR", "CD,KE,NA", "IN,KE,CD,NA,BR"):
+            body = client.get("/api/compare", params={"countries": countries, "indicator": code["code"]}).json()
+            seen |= {c["kind"] for c in body["caveats"]}
+    assert seen == {"missing_data", "different_years", "outdated", "different_data_types", "different_sources", "sources_disagree"}
+
+
+def test_comparisons_match_the_server_for_every_measure_and_many_groups_of_countries(stats_site):
+    client, _ = stats_site
+    measures = [i["code"] for i in client.get("/api/indicators").json()]
+    assert len(measures) >= 4
+    pool = ["IN", "KE", "CD", "NA", "BR", "CI", "FR", "in", "ke", "IND", "KEN"]
+    groups = [[a, b] for a, b in itertools.combinations(pool, 2)]
+    rng = random.Random(11)
+    groups += [rng.sample(pool, rng.randint(3, 5)) for _ in range(120)]
+    questions = [{"path": "/compare", "params": {"countries": ",".join(g), "indicator": m}} for g in groups for m in measures]
+    answers = same(stats_site, questions)
+    ok = [a["body"] for a in answers if a["status"] == 200]
+    assert len(ok) > 500
+    assert any(b["common_year"] for b in ok) and any(b["common_year"] is None for b in ok)
+    assert any(c["severity"] == "note" for b in ok for c in b["caveats"]) and any(c["severity"] == "warning" for b in ok for c in b["caveats"])
+
+
+def test_wrong_comparison_requests_fail_the_same_way(stats_site):
+    good = "wdi.SH.DYN.MORT"
+    cases = [("IN", good), ("", good), ("IN,IN", good), ("IN,in,IND", good), ("IN,KE,CD,NA,BR,FR", good), ("IN,K", good), ("IN,KEN1", good),
+             ("IN;KE", good), ("IN,,KE", good), ("IN,ZZ", good), ("ZZ,YY", good), ("IN,KE", "wdi.NOPE"), ("IN,KE", "wb.income_group"),
+             ("IN,KE", "wb.region"), ("IN,KE", "bad code!"), ("IN,KE", "x" * 81), ("IN,KE", ""), ("x" * 61, good), ("x" * 60, good),
+             (" IN , KE ", good), ("IN,KE,", good), ("1N,KE", good), ("IN,KE", "wdi.SH.DYN.MORT "), ("in,KEN", good), ("KE,IN", good)]
+    questions = [{"path": "/compare", "params": {"countries": c, "indicator": i}} for c, i in cases]
+    questions += [{"path": "/compare", "params": {"countries": "IN,KE"}}, {"path": "/compare", "params": {"indicator": good}}, {"path": "/compare", "params": {}}]
+    answers = same(stats_site, questions)
+    statuses = [a["status"] for a in answers]
+    assert 200 in statuses and 404 in statuses and 422 in statuses
+
+
+def test_the_order_asked_for_and_the_countries_chosen_are_kept(stats_site):
+    questions = [{"path": "/compare", "params": {"countries": c, "indicator": "wdi.SH.DYN.MORT"}} for c in ("KE,IN,CD", "CD,IN,KE", "IN,KEN")]
+    answers = same(stats_site, questions)
+    assert [c["iso2"] for c in answers[0]["body"]["countries"]] == ["KE", "IN", "CD"]
+    assert [c["iso2"] for c in answers[1]["body"]["countries"]] == ["CD", "IN", "KE"]

@@ -12,7 +12,7 @@
 
 ## 2. What is loaded today
 
-**Real World Bank data is not loaded yet.** The `api.worldbank.org` host is not reachable from the development sandbox (the agent proxy answers 403), so the loader has been built and tested only against a **simulated** API (`backend/tests/worldbank_fake.py`). Every number in that simulation is invented and labelled "TEST FIXTURE"; test databases are separate from the real one and fixtures must never be loaded into it. Until someone with network access runs `load-worldbank` (section 5), every profile page says that no approved data is loaded.
+**Real World Bank statistics are loaded into the public website** from recorded API answers committed in `data/worldbank/` (see 3.6). The list of series, the day each was retrieved and a SHA-256 for every file are in `data/worldbank/MANIFEST.json`. Where the World Bank has no figure for a country, or a series was not recorded, the profile says so and nothing is estimated. Numbers in `backend/tests/worldbank_fake.py` are invented and labelled "TEST FIXTURE"; they live only in test databases and must never be loaded into the real one (a test checks that the committed recording contains no fixture text).
 
 ## 3. The World Bank loader
 
@@ -87,6 +87,15 @@ Taken from the public documentation (WebSearch results opened with WebFetch). Wh
 - **Assumed, not documented in JSON:** the shape of a JSON error (`[{"message":[{"id","key","value"}]}]`). Only the XML form is documented. The client treats any HTTP 400/404 as an error either way.
 - The loader sends a `User-Agent` containing the contact address given with `--contact`. Do not fabricate one.
 
+### 3.6 How the public website gets its statistics
+The website is a static build with no server, so it cannot call the World Bank when someone visits. Instead:
+1. Someone with network access runs `python -m app.cli load-worldbank --countries all --from-year 2000 --contact you@example.org --snapshot-dir DIR`. The loader saves every raw API answer in `DIR` (one file per series, plus the country list).
+2. `python tools/worldbank_pack.py DIR` checks each recording, compresses it (no other change) and writes it to `data/worldbank/` with `MANIFEST.json` (series code, retrieval date taken from the file name, SHA-256 and size). Nothing is typed in or edited by hand.
+3. `tools/export_static.py` loads that folder through the **same loader code** (`backend/app/worldbank_replay.py` answers the loader's requests from the recording, `requests_made` is 0), so the same checks, units, definitions, labels ("estimated" or "modeled", never "observed"), `unreviewed` status, source links and retrieval dates apply. A recording whose checksum no longer matches, or whose series is missing or not in the catalog, stops the build.
+4. To refresh, repeat step 1 and 2 and commit the new folder. A refresh keeps old dataset records in a database, but the website is always built from the newest recording.
+
+What was observed live (December 2026): the countries answer, the indicator record and the observation rows have the shapes listed in 3.5 (`id`, `name`, `unit`, `source`, `sourceNote`, `sourceOrganization`, `topics`; rows with `countryiso3code`, `date`, `value`, `unit`, `obs_status`, `decimal`; header with `lastupdated`). The JSON error shape is still not observed (the errors seen were gateway errors, HTTP 502, with no JSON body).
+
 ## 4. Other approved sources (registry only, nothing loaded)
 WHO Data, WHO Global Health Observatory, UNICEF Data, UNESCO Institute for Statistics, ILOSTAT and UNDP Human Development Reports (approved in the manual, seeded as approved). Each needs the same steps as the World Bank before use: read the terms of use from the publisher's own page, confirm the API or download format, write a loader with tests, load into a fixture first, and record the licence summary. Each additional host must be allowed in the sandbox by the project owner; the agent does not work around network blocks.
 
@@ -111,8 +120,8 @@ Exit status is 1 if the run stopped early (the report says why and what was kept
 - **Changes over time** need at least 5 years between the first and last stored value; the shown change is first to last stored value, not a trend line.
 
 ## 7. Open items before real data goes live
-1. Allow `api.worldbank.org` (project owner), run the loader, and re-check 3.5 against the live responses.
-2. Fill `sources.license_summary` for the World Bank from 3.2 after re-reading the terms.
-3. Add the attribution line to the footer and the About page.
-4. A person reviews each loaded profile (the verification workflow is part of the later admin phase).
-5. Add approved sources for the topics that currently have none (section 3.1).
+1. Re-read the World Bank terms of use (3.2) before launch; terms can change.
+2. Fill `sources.license_summary` for the World Bank from 3.2 (the About page already carries the CC BY 4.0 attribution text and links to the terms).
+3. A person reviews each loaded profile (the verification workflow is part of the later admin phase). Until then every figure says "unreviewed".
+4. Add approved sources for the topics that currently have none (section 3.1).
+5. Refresh `data/worldbank/` at least once a year (3.6) and commit it.

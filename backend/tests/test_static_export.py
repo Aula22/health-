@@ -48,6 +48,19 @@ def test_every_page_of_the_site_is_in_the_copy_except_those_for_accounts_and_the
     assert {"index", "explore", "country", "compare", "help", "issues", "about", "search", "privacy", "terms"} <= exported
 
 
+def test_the_copy_carries_the_recorded_world_bank_statistics_with_their_provenance(site):
+    manifest = json.loads((ROOT / "data" / "worldbank" / "MANIFEST.json").read_text(encoding="utf-8"))
+    series = {e["code"] for e in manifest["files"].values() if e["code"] != "countries"}
+    listed = json.loads((site[0] / "api" / "indicators.json").read_text(encoding="utf-8"))
+    assert {i["code"] for i in listed} == {"wdi." + c for c in series} and site[1]["indicators"] == len(series)
+    profile = json.loads((site[0] / "api" / "profiles" / "KE.json").read_text(encoding="utf-8"))
+    latest = [i["latest"] for s in profile["sections"] for i in s["indicators"] if i["latest"]]
+    assert latest and all(x["provenance"]["source_name"] == "World Bank Open Data" and x["provenance"]["retrieval_date"]
+                          and x["provenance"]["license_url"] and x["verification_status"] == "unreviewed" for x in latest)
+    assert profile["region"]["value"] and profile["income_group"]["value"]
+    assert "TEST FIXTURE" not in (site[0] / "api" / "profiles" / "KE.json").read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize("name", sorted(REMOVED))
 def test_a_page_for_accounts_or_the_community_does_not_exist_in_the_copy(site, name):
     assert not (site[0] / f"{name}.html").exists()
@@ -122,7 +135,7 @@ def test_the_ways_to_help_page_points_to_the_public_issue_page_instead_of_a_repo
 def test_the_pages_that_only_read_keep_their_own_content_and_scripts(site):
     for name in ("index", "explore", "country", "help", "about", "search", "compare"):
         assert re.search(r'<script src="js/pages/[a-z-]+\.js" defer></script>', page(site, name)), name
-    assert LOCALE["static.compare.title"] not in page(site, "compare")           # no statistics are loaded, so the page works as it is
+    assert "static-api.js" in page(site, "compare")                               # the copy answers comparisons itself (js/static-api.js)
 
 
 def test_the_copy_carries_its_own_page_policy_and_no_other_host(site):
@@ -263,13 +276,13 @@ def test_a_repository_address_that_is_not_a_github_repository_is_refused(address
 
 def test_a_page_that_cannot_be_transformed_stops_the_export_instead_of_shipping_half_a_page():
     with pytest.raises(export_static.ExportError):
-        export_static.transform_page("<html><body>no landmarks here</body></html>", "x.html", LOCALE, BUILT_ON, False)
+        export_static.transform_page("<html><body>no landmarks here</body></html>", "x.html", LOCALE, BUILT_ON)
 
 
-def test_the_comparison_page_is_replaced_once_there_are_statistics_it_cannot_serve():
+def test_the_comparison_page_stays_a_working_page_whether_or_not_there_are_statistics():
     html = (ROOT / "frontend" / "compare.html").read_text(encoding="utf-8")
-    assert LOCALE["static.compare.title"] in export_static.transform_page(html, "compare.html", LOCALE, BUILT_ON, True)
-    assert LOCALE["static.compare.title"] not in export_static.transform_page(html, "compare.html", LOCALE, BUILT_ON, False)
+    out = export_static.transform_page(html, "compare.html", LOCALE, BUILT_ON)
+    assert 'js/pages/compare.js' in out and "<form" in out
 
 
 # ---- where the tool may write. These tests only ask the guard a question: none of them can delete or change anything.
