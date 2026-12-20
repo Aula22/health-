@@ -94,6 +94,19 @@ def test_the_menu_has_the_five_reading_pages_and_the_footer_the_two_legal_pages(
         assert re.findall(r'href="(?:/[a-z0-9-]+/)?([a-z]+\.html)"', legal) == ["privacy.html", "terms.html"], path.name
 
 
+def test_the_footer_can_name_the_build_so_a_stale_copy_is_easy_to_spot(tmp_path):
+    out = tmp_path / "_site"
+    export_static.export(out, built_on=BUILT_ON, site_url=SITE_URL, repo_url=REPO_URL, commit="5b4d993abcdef0123456789")
+    for path in out.glob("*.html"):
+        html = path.read_text(encoding="utf-8").replace("/global-awareness/", "")
+        built = re.search(r'<p class="footer-built">(.*?)</p>', html).group(1)
+        assert built == LOCALE["static.built.commit"].replace("{date}", "18 December 2026").replace("{commit}", "5b4d993"), path.name
+    assert export_static.check_commit(None) is None and export_static.check_commit("") is None
+    for bad in ("main", "5b4d993; rm -rf", "<script>", "5b4d99", "GHIJKLM"):
+        with pytest.raises(export_static.ExportError, match="build code"):
+            export_static.check_commit(bad)
+
+
 def test_every_page_says_when_the_site_was_published_and_loads_its_saved_answers_first(site):
     for path in site[0].glob("*.html"):
         html = path.read_text(encoding="utf-8").replace("/global-awareness/", "")       # the 404 page names files from the site's folder

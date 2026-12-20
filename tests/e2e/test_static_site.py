@@ -300,7 +300,8 @@ def test_visiting_the_whole_site_sets_no_cookies_and_keeps_one_note_at_most(page
         page.wait_for_load_state("networkidle")
     assert page.context.cookies() == []
     assert page.evaluate("document.cookie") == ""
-    assert len(page.evaluate("Object.keys(localStorage)")) <= 1 and page.evaluate("Object.keys(sessionStorage)") == []
+    assert page.evaluate("Object.keys(localStorage)") == []                       # nothing is kept beyond the tab
+    assert page.evaluate("Object.keys(sessionStorage)") in ([], ["ga.introSeen"])  # at most the note that the intro has played in this tab
 
 
 def test_every_request_stays_inside_the_site_and_none_fails(page, url):

@@ -97,6 +97,7 @@ intro = '''<div id="intro" class="intro" role="dialog" aria-modal="true" aria-la
     </div>
   </div>
   <div class="intro-globe" id="intro-globe" aria-hidden="true"></div>
+  <p class="intro-loading" id="intro-loading" aria-hidden="true" data-i18n="intro.loading">{{intro.loading}}</p>
   <div class="intro-reel" id="intro-reel" role="group" aria-label="{{a:intro.reel.label}}" data-i18n-aria-label="intro.reel.label"></div>
   <div class="intro-cards" id="intro-cards" role="group" aria-label="{{a:intro.photos.label}}" data-i18n-aria-label="intro.photos.label"></div>
   <button type="button" class="btn btn-primary intro-continue" id="intro-continue" data-i18n="intro.continue" hidden>{{intro.continue}}</button>

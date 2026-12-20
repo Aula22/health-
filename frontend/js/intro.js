@@ -1,4 +1,5 @@
-// First-visit introduction, in two short parts (about 25 seconds in all).
+// The introduction, in two short parts (about 25 seconds in all). It plays whenever the site is opened or the home page is refreshed
+// (boot.js decides), and it can always be skipped.
 //   1. A photo reel: a few credited photographs, one after another, each with its credit and license on screen.
 //   2. A tour of the globe: one full 360-degree turn that rests on a few more photographs, pinned on their countries.
 // Only photographs that a person has reviewed and approved are used. When the turn is complete the overlay
@@ -26,7 +27,9 @@
   var SPIN_DPS = 80;           // average degrees per second while turning between photographs
   var EMPTY_SPIN_S = 5;        // the turn when there are no photographs to show
   var FADE_MS = 500;
-  var PRELOAD_MS = 4000;       // wait this long at most for the photographs to download
+  var PRELOAD_PARALLEL = 3;    // photographs downloaded at the same time (they are large, so a few at a time arrive sooner than all at once)
+  var PRELOAD_SOFT_MS = 5000;  // after this long, start with what has arrived if that is enough for a reel and a tour
+  var PRELOAD_HARD_MS = 15000; // after this long, start with whatever has arrived
   var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   var $ = function (id) { return document.getElementById(id); };
@@ -46,9 +49,9 @@
   }
   state = freshState();
 
+  // The note that the intro has played lives in this tab only, so opening the site again later plays it again (see boot.js).
   function markSeen() {
-    try { window.localStorage.setItem(KEY, '1'); return; } catch (e) { /* fall through */ }
-    try { window.sessionStorage.setItem(KEY, '1'); } catch (e) { /* nothing more to try */ }
+    try { window.sessionStorage.setItem(KEY, '1'); } catch (e) { /* storage blocked: it simply plays again next time */ }
   }
 
   function safeUrl(value) { return typeof value === 'string' && /^https?:\/\//i.test(value) ? value : null; }
@@ -292,24 +295,62 @@
     return picked;
   }
 
-  function preload(photos) {
-    var loaded = photos.map(function () { return false; });
+  // Photographs are large (many are around half a megabyte, a few a megabyte), so on a slower connection they cannot all arrive within
+  // a few seconds. They are fetched a few at a time, in the order the intro needs them (reel and globe alternating, so both get their
+  // first photographs early). The intro starts when everything has arrived, or, once PRELOAD_SOFT_MS has passed, as soon as there is
+  // enough for a reel (two photographs) and a tour (two), or at PRELOAD_HARD_MS with whatever there is. A photograph that has not
+  // arrived by then is left out of this run (never shown half-loaded); it keeps downloading, so the next run finds it ready.
+  // sets: { reel: [photo], tour: [photo], still: [photo] }. Resolves with the same shape, holding only the photographs that arrived.
+  function preload(sets) {
+    var all = [];
+    var longest = Math.max(sets.reel.length, sets.tour.length, sets.still.length);
+    for (var n = 0; n < longest; n += 1) {
+      [sets.reel[n], sets.tour[n], sets.still[n]].forEach(function (p) { if (p && all.indexOf(p) < 0) all.push(p); });
+    }
+    var status = all.map(function () { return 0; });   // 0: not arrived yet, 1: arrived, -1: could not be loaded
+    function stateOf(p) { return status[all.indexOf(p)]; }
+    function enough(group, wanted) {
+      var possible = group.filter(function (p) { return stateOf(p) >= 0; }).length;
+      var got = group.filter(function (p) { return stateOf(p) === 1; }).length;
+      return got >= Math.min(wanted, possible);
+    }
     return new Promise(function (resolve) {
-      var pending = photos.length;
+      var next = 0;
+      var running = 0;
       var done = false;
+      var soft = false;
+      var softTimer = 0;
+      var hardTimer = 0;
       function finish() {
         if (done) return;
         done = true;
-        resolve(photos.filter(function (p, i) { return loaded[i]; }));
+        window.clearTimeout(softTimer);
+        window.clearTimeout(hardTimer);
+        function arrived(group) { return group.filter(function (p) { return stateOf(p) === 1; }); }
+        resolve({ reel: arrived(sets.reel), tour: arrived(sets.tour), still: arrived(sets.still) });
       }
-      if (!pending) { finish(); return; }
-      window.setTimeout(finish, PRELOAD_MS);
-      photos.forEach(function (photo, i) {
-        var image = new Image();
-        image.onload = function () { loaded[i] = true; pending -= 1; if (!pending) finish(); };
-        image.onerror = function () { pending -= 1; if (!pending) finish(); };
-        image.src = photo.url;
-      });
+      function check() {
+        if (done) return;
+        if (status.every(function (s) { return s !== 0; })) { finish(); return; }
+        if (soft && enough(sets.reel, REEL_MIN) && enough(sets.tour, 2) && enough(sets.still, 2)) finish();
+      }
+      function pump() {
+        while (!done && running < PRELOAD_PARALLEL && next < all.length) {
+          (function (i) {
+            running += 1;
+            var image = new Image();
+            function settle(ok) { status[i] = ok ? 1 : -1; running -= 1; pump(); check(); }
+            image.onload = function () { settle(true); };
+            image.onerror = function () { settle(false); };
+            image.src = all[i].url;
+          })(next);
+          next += 1;
+        }
+      }
+      softTimer = window.setTimeout(function () { soft = true; check(); }, PRELOAD_SOFT_MS / TIME_SCALE);   // (tests shorten the waits, like the tour)
+      hardTimer = window.setTimeout(finish, PRELOAD_HARD_MS / TIME_SCALE);
+      if (!all.length) { finish(); return; }
+      pump();
     });
   }
 
@@ -346,13 +387,7 @@
         seen[p.url] = true;
         return true;
       });
-      var sets = chooseSets(valid);
-      var wanted = [];
-      sets.reel.concat(sets.tour, sets.still).forEach(function (p) { if (wanted.indexOf(p) < 0) wanted.push(p); });
-      return preload(wanted).then(function (loaded) {
-        function usable(group) { return group.filter(function (p) { return loaded.indexOf(p) >= 0; }); }
-        return { reel: usable(sets.reel), tour: usable(sets.tour), still: usable(sets.still) };
-      });
+      return preload(chooseSets(valid));
     }).catch(function () { return { reel: [], tour: [], still: [] }; });  // no photographs is a normal, supported state
   }
 
@@ -522,6 +557,8 @@
 
   function begin(token, sets, controller) {
     if (token !== state.token || !state.open) { if (controller) controller.destroy(); return; }
+    overlay.classList.remove('is-loading');
+    els.live.textContent = '';
     var reelPhotos = sets.reel.length >= REEL_MIN ? sets.reel : [];
     if (controller) {
       // With a single photograph (too few for a reel) the globe gets it, as it always has.
@@ -550,11 +587,12 @@
 
     els.cards.textContent = '';
     els.reel.textContent = '';
-    els.live.textContent = '';
+    els.live.textContent = GA.t('intro.loading');
     els.progress.style.width = '0%';
     els.toggle.hidden = true;
     els.cont.hidden = true;
     overlay.classList.remove('is-static', 'is-ending', 'is-touring', 'is-reeling', 'has-card');
+    overlay.classList.add('is-loading');   // "Loading the photographs..." until there is something to show
     root.classList.add('intro-open');
     setInert(true);
     document.addEventListener('keydown', onKey, true);
@@ -584,7 +622,7 @@
     els.reel.textContent = '';
     els.globe.textContent = '';
     els.live.textContent = '';
-    overlay.classList.remove('is-static', 'is-ending', 'is-touring', 'is-reeling', 'has-card');
+    overlay.classList.remove('is-static', 'is-ending', 'is-touring', 'is-reeling', 'is-loading', 'has-card');
     if (dontRemember !== true) markSeen();
 
     root.classList.remove('intro-open');

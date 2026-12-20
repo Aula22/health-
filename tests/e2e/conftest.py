@@ -91,7 +91,7 @@ def browser():
         b.close()
 
 
-INTRO_SEEN = "window.localStorage.setItem('ga.introSeen', '1');"
+INTRO_SEEN = "window.sessionStorage.setItem('ga.introSeen', '1');"
 # The globe makes the driver print performance notes (software rendering in CI); they are not site problems.
 GL_NOISE = "GL Driver Message"
 

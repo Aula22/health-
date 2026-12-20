@@ -616,28 +616,27 @@ def test_the_tour_ends_by_itself_fades_out_and_hands_over_to_the_home_page(make_
         assert page.evaluate(f"() => document.querySelector('{selector}').inert") is False, selector
     expect(page.locator("main h1")).to_be_focused()
     expect(page.get_by_role("heading", level=1, name=TAGLINE)).to_be_visible()
-    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
+    assert page.evaluate("() => window.sessionStorage.getItem('ga.introSeen')") == "1"
     wait_for_globe(page)  # the normal page, with its own globe
     assert page.locator("canvas").count() == 1  # the tour's globe is gone
     assert page.evaluate("() => window.GAIntro.isOpen()") is False
-    page.reload()
+    # Back to the home page from another page of the site: it has played in this tab, so it stays out of the way.
+    page.goto(base_url + "/explore.html")
+    page.locator("a.brand").click()
     expect(page.locator(".globe-controls")).to_be_visible(timeout=SLOW)
     expect(page.locator("#intro")).to_be_hidden()
     assert real_problems(page) == []
 
 
-def test_escape_and_skip_close_the_intro_at_any_point_and_it_is_not_shown_again(make_page, base_url):
+def test_escape_and_skip_close_the_intro_at_any_point(make_page, base_url):
     page = make_page()
     start_tour(page, base_url)
     seek_dwell(page, 1)
     page.keyboard.press("Escape")
     expect(page.locator("#intro")).to_be_hidden()
-    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
+    assert page.evaluate("() => window.sessionStorage.getItem('ga.introSeen')") == "1"
     expect(page.locator("main h1")).to_be_focused()
     assert page.evaluate("() => document.documentElement.style.overflow") == ""  # scrolling is back
-    page.reload()
-    expect(page.locator(".globe-controls")).to_be_visible(timeout=SLOW)
-    expect(page.locator("#intro")).to_be_hidden()
 
     other = make_page()
     start_tour(other, base_url, paused=False)
@@ -725,7 +724,7 @@ def test_with_no_approved_photos_it_is_one_calm_turn_of_the_globe_then_the_home_
     current = wait_for_mode(page, "tour")
     assert current["photos"] == 0 and current["pins"] == 0 and page.locator(".intro-card").count() == 0
     expect(page.locator("#intro")).to_be_hidden(timeout=40000)
-    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
+    assert page.evaluate("() => window.sessionStorage.getItem('ga.introSeen')") == "1"
     wait_for_globe(page)
     assert real_problems(page) == []
 
@@ -903,7 +902,7 @@ def test_the_whole_intro_runs_reel_then_globe_then_the_home_page_in_that_order(m
     expect(page.locator("#intro")).to_be_hidden(timeout=40000)
     modes = page.evaluate("() => window.__modes")
     assert modes[modes.index("reel"):] == ["reel", "tour", "ending", "closed"], modes
-    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
+    assert page.evaluate("() => window.sessionStorage.getItem('ga.introSeen')") == "1"
     expect(page.locator("main h1")).to_be_focused()
     assert page.locator(".reel-slide").count() == 0 and page.locator("#intro-globe canvas").count() == 0  # cleaned up
     assert real_problems(page) == []
@@ -935,12 +934,12 @@ def test_reading_a_reel_photographs_links_pauses_the_reel(make_page, base_url):
     assert status(page)["reel"]["t"] == held
 
 
-def test_skip_and_escape_work_during_the_reel_and_the_intro_is_not_shown_again(make_page, base_url):
+def test_skip_and_escape_work_during_the_reel_and_it_is_noted_for_this_tab(make_page, base_url):
     page = make_page()
     start_reel(page, base_url, photos=MANY)
     page.keyboard.press("Escape")
     expect(page.locator("#intro")).to_be_hidden()
-    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
+    assert page.evaluate("() => window.sessionStorage.getItem('ga.introSeen')") == "1"
     assert page.locator(".reel-slide").count() == 0
     other = make_page()
     start_reel(other, base_url, photos=MANY, paused=False)
@@ -1002,7 +1001,7 @@ def test_without_3d_the_reel_plays_and_then_the_intro_leaves(make_page, base_url
     expect(page.locator("#intro-continue")).to_be_hidden()  # nothing to press: it is a short film, not a gallery
     page.evaluate("() => window.GAIntro._skipReel()")  # the end of the reel
     expect(page.locator("#intro")).to_be_hidden(timeout=10000)
-    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
+    assert page.evaluate("() => window.sessionStorage.getItem('ga.introSeen')") == "1"
     assert real_problems(page) == []
 
 
@@ -1043,7 +1042,7 @@ def test_with_reduced_motion_the_photographs_are_a_still_gallery_the_person_leav
     expect(first.locator("img")).to_have_attribute("alt", "TEST FIXTURE image 1")
     page.get_by_role("button", name="Continue to the site").click()
     expect(page.locator("#intro")).to_be_hidden()
-    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
+    assert page.evaluate("() => window.sessionStorage.getItem('ga.introSeen')") == "1"
     assert real_problems(page) == []
 
 
@@ -1059,7 +1058,7 @@ def test_reduced_motion_with_nothing_to_show_does_not_flash_an_empty_overlay_and
     page = make_page(reduced_motion="reduce")  # real API: no approved photos
     open_home(page, base_url)
     expect(page.locator("#intro")).to_be_hidden()
-    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") == "1"
+    assert page.evaluate("() => window.sessionStorage.getItem('ga.introSeen')") == "1"
     expect(page.locator("main h1")).to_be_visible()
 
 
@@ -1067,7 +1066,7 @@ def test_without_webgl_and_with_nothing_to_show_it_leaves_quietly_and_tries_agai
     page = make_page(init=[NO_WEBGL])  # real API: no approved photos
     open_home(page, base_url)
     expect(page.locator("#intro")).to_be_hidden()
-    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") is None  # it showed nothing, so it asks again
+    assert page.evaluate("() => window.sessionStorage.getItem('ga.introSeen')") is None  # it showed nothing, so it asks again
     expect(page.locator("#globe-finder")).to_be_visible()
     assert real_problems(page) == []
 
@@ -1212,3 +1211,117 @@ def test_the_tour_and_home_page_talk_only_to_this_site(make_page, base_url):
     wait_for_globe(page)
     hosts = {urlparse(u).netloc for u in seen if not u.startswith(("data:", "blob:"))}
     assert hosts == {urlparse(base_url).netloc}, hosts
+
+
+# ---- when the intro plays, and how it copes with slow photographs ---------------------------------------------
+
+def test_a_refresh_of_the_home_page_plays_the_intro_again(make_page, base_url):
+    page = make_page()
+    start_tour(page, base_url, paused=False)
+    page.get_by_role("button", name="Skip intro").click()
+    expect(page.locator("#intro")).to_be_hidden()
+    assert page.evaluate("() => window.sessionStorage.getItem('ga.introSeen')") == "1"
+    page.reload()                                           # opening the site again, by refreshing it
+    expect(page.locator("#intro")).to_be_visible()
+    current = to_tour(page)
+    assert current["photos"] == 3 and page.locator(".intro-card").count() == 3
+    page.get_by_role("button", name="Skip intro").click()
+    expect(page.locator("#intro")).to_be_hidden()
+    assert real_problems(page) == []
+
+
+def test_a_new_tab_plays_the_intro_even_when_another_tab_has_already_seen_it(make_page, base_url):
+    page = make_page()
+    mock_photos(page, PHOTOS)
+    open_home(page, base_url)
+    page.get_by_role("button", name="Skip intro").click()
+    expect(page.locator("#intro")).to_be_hidden()
+    other = page.context.new_page()                         # the same browser, a new tab: its own session
+    mock_photos(other, PHOTOS)
+    open_home(other, base_url)
+    expect(other.locator("#intro")).to_be_visible()
+    expect(page.locator("#intro")).to_be_hidden()
+
+
+def test_the_note_an_older_version_kept_for_good_no_longer_keeps_the_intro_away(make_page, base_url):
+    page = make_page(init=["window.localStorage.setItem('ga.introSeen', '1');"])   # what an earlier visit left behind
+    mock_photos(page, PHOTOS)
+    open_home(page, base_url)
+    expect(page.locator("#intro")).to_be_visible()
+    assert page.evaluate("() => window.localStorage.getItem('ga.introSeen')") is None   # and the old note is cleared away
+    page.get_by_role("button", name="Skip intro").click()
+    assert page.evaluate("() => window.localStorage.length") == 0                       # nothing is kept beyond this tab
+
+
+def hold_photographs(page, photos):
+    """The photograph list arrives at once; each picture then waits until the test lets it through, like a slow connection."""
+    page.route("**/api/media/intro", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(photos)))
+    held = []
+    page.route("**/media/test-photo-*", lambda route: held.append(route))
+    return held
+
+
+def let_through(page, held, how_many):
+    for _ in range(how_many):
+        held.pop(0).fulfill(status=200, content_type="image/png", body=FIXTURE_PNG)
+    page.wait_for_timeout(150)
+
+
+def wait_until_asked_for(page, held, how_many):
+    for _ in range(100):
+        if len(held) >= how_many:
+            return
+        page.wait_for_timeout(50)
+    raise AssertionError(f"only {len(held)} photographs were asked for, expected {how_many}")
+
+
+def test_the_loading_message_shows_while_the_photographs_are_on_their_way_and_goes_when_they_are_here(make_page, base_url):
+    page = make_page()
+    held = []
+    mock_photos(page, PHOTOS)
+    page.route("**/api/media/intro", lambda route: held.append(route))
+    open_home(page, base_url)
+    wait_until_asked_for(page, held, 1)
+    expect(page.locator("#intro-loading")).to_be_visible()
+    expect(page.locator("#intro-loading")).to_have_text("Loading the photographs…")
+    held[0].fulfill(status=200, content_type="application/json", body=json.dumps(PHOTOS))
+    wait_for_modes(page, ("reel", "tour"))
+    expect(page.locator("#intro-loading")).to_be_hidden()
+
+
+def test_slow_photographs_are_fetched_a_few_at_a_time_and_the_intro_starts_with_what_has_arrived(make_page, base_url):
+    page = make_page(init=["window.GA_CONFIG = {introTimeScale: 2};"])    # the 5 second wait becomes 2.5 seconds
+    held = hold_photographs(page, MANY)
+    open_home(page, base_url)
+    wait_until_asked_for(page, held, 3)
+    page.wait_for_timeout(300)
+    assert len(held) == 3, "seven large photographs must not all be asked for at once"
+    let_through(page, held, 3)                                  # reel, globe, reel: the first three in the order they are needed
+    wait_until_asked_for(page, held, 3)
+    let_through(page, held, 1)                                  # a fourth: now two for the reel and two for the globe have arrived...
+    assert status(page)["mode"] == "loading"                    # ...but the intro gives the rest a moment before it starts without them
+    expect(page.locator("#intro-loading")).to_be_visible()
+    current = wait_for_modes(page, ("reel", "tour"), timeout_ms=8000)
+    assert current["mode"] == "reel"
+    assert current["reel"]["photos"] == 2 and current["photos"] == 2 and current["pins"] == 2
+    assert page.locator(".reel-slide").count() == 2 and page.locator(".intro-card").count() == 2
+    expect(page.locator("#intro-loading")).to_be_hidden()
+    for image in page.locator(".reel-slide img").all():
+        assert image.evaluate("i => i.complete && i.naturalWidth > 0"), "a photograph that has not arrived must never be put on screen"
+    to_tour(page)
+    assert status(page)["photos"] == 2
+    let_through(page, held, len(held))
+    page.keyboard.press("Escape")
+    assert real_problems(page) == []
+
+
+def test_when_no_photograph_arrives_at_all_the_intro_still_starts_and_the_globe_turns(make_page, base_url):
+    page = make_page(init=["window.GA_CONFIG = {introTimeScale: 10};"])   # the 15 second limit becomes 1.5 seconds
+    held = hold_photographs(page, MANY)
+    open_home(page, base_url)
+    wait_until_asked_for(page, held, 3)
+    current = wait_for_mode(page, "tour")
+    assert current["photos"] == 0 and current["reel"] is None
+    expect(page.locator("#intro")).to_be_hidden(timeout=40000)
+    wait_for_globe(page)
+    assert real_problems(page) == []

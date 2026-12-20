@@ -212,7 +212,7 @@ def seo_tags(html: str, name: str, site_url: str) -> str:
 
 
 def transform_page(html: str, name: str, locale: dict, built_on: dt.date,
-                   site_url: str | None = None, issues_url: str = DEFAULT_REPO_URL + "/issues") -> str:
+                   site_url: str | None = None, issues_url: str = DEFAULT_REPO_URL + "/issues", commit: str | None = None) -> str:
     """Makes one page public-site ready: no account links, honest legal pages, saved answers instead of a server, a page policy, search tags."""
     from app.main import PAGE_CSP
 
@@ -243,7 +243,8 @@ def transform_page(html: str, name: str, locale: dict, built_on: dt.date,
         html = re.sub(r'(<meta name="viewport"[^>]*>\n)', lambda m: m.group(1) + f'<meta name="ga-issues-url" content="{esc(issues_url)}">\n', html, count=1)
 
     when = f"{built_on.day} {built_on.strftime('%B %Y')}"
-    built = f'    <p class="footer-built">{esc(locale["static.built"].replace("{date}", when))}</p>\n'
+    sentence = locale["static.built.commit"].replace("{commit}", commit) if commit else locale["static.built"]
+    built = f'    <p class="footer-built">{esc(sentence.replace("{date}", when))}</p>\n'
     html, count = re.subn(r'(    <p class="footer-tagline"[^>]*>.*?</p>\n)', lambda m: m.group(1) + built, html, count=1, flags=re.S)
     if count != 1:
         raise ExportError(f"{name}: no footer tagline to put the publication date after")
@@ -331,9 +332,20 @@ def check_repo_url(repo_url: str) -> str:
     return repo_url
 
 
-def export(out: Path, built_on: dt.date | None = None, site_url: str | None = None, repo_url: str = DEFAULT_REPO_URL) -> dict:
+def check_commit(commit: str | None) -> str | None:
+    """The short build code shown in the footer (the first seven characters of the commit the site was built from)."""
+    if not commit:
+        return None
+    if not re.fullmatch(r"[0-9a-f]{7,64}", commit):
+        raise ExportError(f"the build code must be a commit hash (hexadecimal), not {commit!r}")
+    return commit[:7]
+
+
+def export(out: Path, built_on: dt.date | None = None, site_url: str | None = None, repo_url: str = DEFAULT_REPO_URL,
+           commit: str | None = None) -> dict:
     out = out.resolve()
     check_target(out)
+    commit = check_commit(commit)
     site_url, repo_url = check_site_url(site_url), check_repo_url(repo_url)
     if out.exists() and (out / MARKER).exists():
         shutil.rmtree(out)                                       # only ever a folder that this tool made
@@ -348,7 +360,7 @@ def export(out: Path, built_on: dt.date | None = None, site_url: str | None = No
     if site_url:
         shutil.copyfile(out / "about.html", out / "404.html")
     for page in sorted(out.glob("*.html")):
-        page.write_text(transform_page(page.read_text(encoding="utf-8"), page.name, locale, built_on, site_url, issues_url), encoding="utf-8")
+        page.write_text(transform_page(page.read_text(encoding="utf-8"), page.name, locale, built_on, site_url, issues_url, commit), encoding="utf-8")
     if site_url:
         countries = json.loads((out / "api" / "countries.json").read_text(encoding="utf-8"))["items"]
         (out / "sitemap.xml").write_text(sitemap_xml(site_url, countries, built_on), encoding="utf-8")
@@ -368,7 +380,7 @@ def main() -> None:
                         help="the project's GitHub address; its issue page is where corrections are sent")
     args = parser.parse_args()
     try:
-        summary = export(args.out, site_url=args.site_url, repo_url=args.repo_url)
+        summary = export(args.out, site_url=args.site_url, repo_url=args.repo_url, commit=os.environ.get("GITHUB_SHA"))
     except ExportError as error:
         sys.exit(f"Not done: {error}")
     print(f"Wrote {args.out}: {summary['countries']} countries, {summary['organizations']} directory listings, "

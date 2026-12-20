@@ -220,7 +220,7 @@ def test_a_held_post_is_private_until_a_moderator_approves_it(page, community):
 
     # The moderator sees it with the reason it was held, and approves it with a reason.
     mod_page = page.context.browser.new_context()
-    mod_page.add_init_script("window.localStorage.setItem('ga.introSeen', '1');")
+    mod_page.add_init_script("window.sessionStorage.setItem('ga.introSeen', '1');")
     view = mod_page.new_page()
     sign_in_with_the_form(view, community, moderator, next_page="moderation.html")
     item = view.locator("#mod-held .mod-item", has_text=title)
@@ -346,7 +346,7 @@ def _user_id(site, person):
 # ------------------------------------------------------------------ moderation: decisions and appeals
 def _open_as(browser, site, person, next_page):
     context = browser.new_context(viewport={"width": 1280, "height": 800})
-    context.add_init_script("window.localStorage.setItem('ga.introSeen', '1');")
+    context.add_init_script("window.sessionStorage.setItem('ga.introSeen', '1');")
     view = context.new_page()
     view.problems = []
     view.on("console", lambda m: view.problems.append(m.text) if m.type in ("error", "warning") else None)
